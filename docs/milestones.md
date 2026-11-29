@@ -397,6 +397,7 @@ against `c2patool` before it becomes a spec.
 | §14.11.3.2 | an ingredient's own `relatedAssertions` | not checked |
 | §13.4.2 | a TSA anchor not used for a time-stamp asserting a time outside its "notBefore"/"notAfter" | judged at `genTime` since SPEC-079; an `untrusted` stretch applied, a `trusted` start not (SPEC-079 amendments 1 and 4) |
 | §13.2, §13.5 | either label (33 or `"x5chain"`) accepted; label 33 wins when both are present; the credential in the protected header | an unprotected chain is refused in a claim v2 (SPEC-047), a chain in both headers refused; `c2pa` 0.92.0 applies the label rule and trusts both shapes (step 549) |
+| §13.4.3 | an `allowed_list` only in a `manifest` entry | refused in a `tsa` or `cawg` entry (SPEC-031); `c2pa` 0.92.2 ignores it there (step 564) |
 
 | step | what | status |
 |---|---|---|
@@ -404,6 +405,7 @@ against `c2patool` before it becomes a spec.
 | 417 | §14.10.4.2.4 and §14.11.3.2, action and ingredient references | done 2026-10-25 |
 | 418 | §13.4.2, TSA anchor dates: SPEC-079 amendment 4 | done 2026-10-25 |
 | 549 | every row against `c2pa` 0.92.0 / `c2patool` 0.29.0: only §13.2/§13.5 is applied upstream; the others keep waiting | done 2026-11-22 |
+| 564 | the `c2pa` 0.92.1–0.92.3 fixes read (no new `c2patool`): only `/free` and `/skip` as BMFF exclusions will differ, an informational code; SPEC-072 amendment when `c2patool` carries it | done 2026-11-29 |
 
 ## Before 2.5: is all of 2.4 there?
 

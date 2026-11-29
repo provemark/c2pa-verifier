@@ -12730,3 +12730,11 @@ README are where the disclosure lives.
 - Measured: the COSE headers of the active manifest in the 932 corpus files, read with the verifier's own parser; `openssl verify -partial_chain` (4.1.0) with and without `-x509_strict` on three probes and two controls.
 - Reasoned: `c2pa`'s native chain check, read in the 0.92.0 source and not run. The OpenSSL version inside the `c2patool` binary is unknown.
 - Decided by Maurice: correct the published texts. The overclaims (a byte scan's files called real writers' files, and one refusal's cause given without a measurement) were the model's own, found by it after they were pushed.
+
+## 2026-11-29 — Step 564: five c2pa-rs fixes after 0.92.0 read (docs only)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "is deze verifier nog up to date?"; "lees de vijf fixes maar door"; "ja, leg het vast als step 564".
+- Produced: `notes/step-564-c2pa-rs-0.92.3-fixes-read.md`, `NOTES.md`, `docs/milestones.md` (a §13.4.3 row and the step row).
+- Measured: `git tag`, `gh release list` for `contentauth/c2pa-rs` and `contentauth/c2patool` (latest stable `c2patool` still 0.29.0; `c2pa` 0.92.1–0.92.3 since), `gh api .../compare/c2pa-v0.92.0...c2pa-v0.92.3`.
+- Reasoned: the diffs of pull requests 2922, 3088, 3091, 3121 and 3146, read against `JpegManifestStoreExtractor`, `DataHashCheck`, `TrustAnchorSet`, `ChainCheck` and `BmffHashCheck`; no corpus run, since no `c2patool` carries the fixes.
+- Decided by Maurice: record the reading as step 564. That fix 4 waits for a `c2patool` carrying it is the model's proposal, recorded with the step.
