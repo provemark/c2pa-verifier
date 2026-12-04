@@ -71,6 +71,12 @@ final readonly class IngredientManifestCheck
         private ActionsCheck $actions = new ActionsCheck,
     ) {}
 
+    /** The same check with ML-DSA on for the claim signature, the profile and the chain; not for time-stamps (SPEC-092). */
+    public function withMlDsa(): self
+    {
+        return new self($this->signature->withMlDsa(), $this->hashedUris, $this->trust->withMlDsa(), $this->certificate->withMlDsa(), $this->timestamp, $this->actions);
+    }
+
     /**
      * Every manifest the graph reached, in walk order, each scoped to the assertion that named it first;
      * the hash of every assertion that names it, each under that assertion (SPEC-021 amendment 7).

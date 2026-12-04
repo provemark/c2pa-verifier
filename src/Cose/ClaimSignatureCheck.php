@@ -24,6 +24,12 @@ final readonly class ClaimSignatureCheck
         private SignatureVerifier $verifier = new SignatureVerifier,
     ) {}
 
+    /** The same check with ML-DSA on (SPEC-092). */
+    public function withMlDsa(): self
+    {
+        return new self($this->verifier->withMlDsa());
+    }
+
     /** @return list<ValidationStatus> */
     public function check(Manifest $manifest): array
     {

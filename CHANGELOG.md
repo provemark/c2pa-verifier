@@ -5,6 +5,27 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
+## Unreleased
+
+For the next minor (0.12.0): the `Verifier` takes an optional last
+constructor argument. No contract symbol is added or removed (217).
+
+### Added
+
+- **ML-DSA claim signatures, off by default (SPEC-092).** C2PA 2.5
+  §12.3.1 adds ML-DSA-44, -65 and -87 (FIPS 204; COSE −48, −49, −50 in
+  RFC 9964), the first post-quantum signatures in C2PA. `c2patool` does not
+  verify them yet, so the default answer stays `algorithm.unsupported`, as
+  it gives. `new Verifier(mlDsa: true)` verifies them: pure ML-DSA with an
+  empty context, the key's parameter set matched to the algorithm, and the
+  certificate profile and the chain accepting ML-DSA keys and ML-DSA
+  certificate signatures (C2PA 2.5 §13.5.1.1). Time-stamps signed with
+  ML-DSA are not affected. It needs OpenSSL 3.5 or later and a PHP that
+  verifies without a digest: measured on PHP 8.5, refused on PHP 8.3, where
+  ML-DSA stays `algorithm.unsupported` with the option on. The arithmetic
+  agrees with all 610 empty-context Wycheproof ML-DSA verify vectors; the
+  verdict is **not** measured against `c2patool`.
+
 ## 0.11.5 — 2026-11-23
 
 A patch release that follows the status-code moves of `c2patool` 0.29.0 on

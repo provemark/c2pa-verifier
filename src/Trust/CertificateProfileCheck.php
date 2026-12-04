@@ -34,11 +34,35 @@ final readonly class CertificateProfileCheck
 
     public const SIGNATURE_ALGORITHMS = ['sha256WithRSAEncryption', 'sha384WithRSAEncryption', 'sha512WithRSAEncryption', 'ecdsa-with-SHA256', 'ecdsa-with-SHA384', 'ecdsa-with-SHA512', 'ED25519', 'rsassaPss'];
 
+    /** SPEC-092: C2PA 2.5 §13.5.1.1's ML-DSA signature algorithms, by OpenSSL's long name; accepted only with ML-DSA on. */
+    public const ML_DSA_SIGNATURE_ALGORITHMS = ['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'];
+
     public const CURVES = ['prime256v1', 'secp384r1', 'secp521r1'];
 
     private const EKU_TIME_STAMPING = '1.3.6.1.5.5.7.3.8';
 
     private const EKU_OCSP_SIGNING = '1.3.6.1.5.5.7.3.9';
+
+    /** @param  bool  $mlDsa  SPEC-092: accept ML-DSA keys and ML-DSA certificate signatures */
+    public function __construct(
+        public bool $mlDsa = false,
+    ) {}
+
+    /** The same check with ML-DSA on (SPEC-092). */
+    public function withMlDsa(): self
+    {
+        return new self(true);
+    }
+
+    /**
+     * The certificate signature algorithms this profile accepts: SIGNATURE_ALGORITHMS, and with ML-DSA on its three.
+     *
+     * @return list<string>
+     */
+    public static function signatureAlgorithms(bool $mlDsa): array
+    {
+        return $mlDsa ? [...self::SIGNATURE_ALGORITHMS, ...self::ML_DSA_SIGNATURE_ALGORITHMS] : self::SIGNATURE_ALGORITHMS;
+    }
 
     /**
      * @param  int|null  $at  the epoch to judge validity at — a trusted timestamp's time (SPEC-017); null = now
@@ -129,8 +153,8 @@ final readonly class CertificateProfileCheck
             ));
         }
         // 4. the signature algorithm
-        if (! in_array($leaf->signatureAlgorithm, self::SIGNATURE_ALGORITHMS, true)) {
-            $faults[] = $invalid(sprintf('signature algorithm %s is not one of %s (C2PA 2.4 §14.5)', $leaf->signatureAlgorithm, implode(', ', self::SIGNATURE_ALGORITHMS)));
+        if (! in_array($leaf->signatureAlgorithm, self::signatureAlgorithms($this->mlDsa), true)) {
+            $faults[] = $invalid(sprintf('signature algorithm %s is not one of %s (C2PA 2.4 §14.5)', $leaf->signatureAlgorithm, implode(', ', self::signatureAlgorithms($this->mlDsa))));
         }
         // … and RSASSA-PSS by its hash: over SHA-1 or MD5, explicit or by default, it is weak (SPEC-048)
         if ($leaf->signatureAlgorithm === 'rsassaPss' && $leaf->x509->weakHash() !== null) {
@@ -188,6 +212,8 @@ final readonly class CertificateProfileCheck
                 RsaExponent::fault($leaf->rsaExponent),
             ], is_string(...))),
             'Ed25519' => [],
+            // SPEC-092: C2PA 2.5 §13.5.1.1, with ML-DSA on; the key's own form is PublicKey's (AC6)
+            'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87' => $this->mlDsa ? [] : [sprintf('key of type %s; ML-DSA (C2PA 2.5) is accepted only when turned on (SPEC-092)', $leaf->keyType)],
             default => [sprintf('key of type %s (%d bits); C2PA 2.4 §14.5 allows EC on P-256/384/521, RSA of 2048 bits or more, Ed25519', $leaf->keyType, $leaf->keyBits)],
         };
     }

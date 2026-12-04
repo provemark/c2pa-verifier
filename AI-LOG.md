@@ -12770,3 +12770,11 @@ README are where the disclosure lives.
 - Measured: NIST ACVP `ML-DSA-sigVer-FIPS204` case counts by interface and context; the Wycheproof ML-DSA verify vectors (SHA-256 recorded) through `openssl_verify(..., 0)` on PHP 8.5.12 and 8.3.36 (OpenSSL 4.0.3); OpenSSL's long names for ML-DSA certificate signatures; the SPKI shape with `openssl asn1parse`.
 - Reasoned: C2PA 2.5 and RFC 9964 read through a fetching subagent (C2PA quotes paraphrased, Appendix D not read); that `openssl_verify(..., 0)` is pure ML-DSA with an empty context (consistent with the vectors, source not read).
 - Decided by Maurice: the middle way (opt-in, off by default, not measured against `c2patool`). The spec's content is the model's proposal and waits for his approval.
+
+## 2026-12-04 — Step 569: SPEC-092 built (ML-DSA, opt-in)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, goedgekeurd met beide voorstellen"; "ok, maak stap 569 af".
+- Produced: `src/Cose/MlDsa.php` (new); changes in `src/Cose/{PublicKey,SignatureVerifier,ClaimSignatureCheck}.php`, `src/Trust/{Certificate,CertificateExtensions,CertificateProfileCheck,ChainCheck}.php`, `src/Verifier/{Verifier,IngredientManifestCheck}.php`; `bin/make-ml-dsa-variants.php`; `tests/Unit/Cose/MlDsaTest.php`; `tests/Fixtures/ml-dsa/` (five probes, settings, README, Wycheproof vectors with their Apache-2.0 licence); `tests/Fixtures/c2patool/ml-dsa/`; SPEC-092 approved, then implemented; `README.md`, `CHANGELOG.md`, `docs/milestones.md`, `NOTES.md`, `notes/step-569-ml-dsa-opt-in-built.md`.
+- Measured: the probes made with throw-away keys (OpenSSL 4.1.0 CLI; keys deleted by the script), `c2patool` 0.29.0 on each; the 9 tests red, then green on PHP 8.5.12, and 2 passed with 7 skipped on PHP 8.3.36; 610/610 Wycheproof cases; the corpus before and after with the option off (2,268 runs equal); 11 mutations (8 red, 3 green, named in the note); `composer check` (1,799 passed).
+- Reasoned: that the three surviving mutations are covered by OpenSSL's own answer (length, parameters) or not covered at all (ingredients, stated as untested); that ML-DSA time-stamps stay outside, as the spec scopes them.
+- Decided by Maurice: approval of SPEC-092 with open questions 1 (one `Verifier` option) and 4 (throw-away fixture script) as proposed.

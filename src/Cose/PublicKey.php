@@ -27,6 +27,18 @@ final readonly class PublicKey
 
     public const KIND_ED25519 = 'ed25519';
 
+    /** SPEC-092: an ML-DSA key; $parameterSet says which (44, 65, 87). */
+    public const KIND_ML_DSA = 'ml-dsa';
+
+    /**
+     * id-ml-dsa-44/65/87 (RFC 9881 §3) => [parameter set, public key length in bytes (FIPS 204 Table 2)].
+     */
+    public const ML_DSA = [
+        '2.16.840.1.101.3.4.3.17' => [44, 1312],
+        '2.16.840.1.101.3.4.3.18' => [65, 1952],
+        '2.16.840.1.101.3.4.3.19' => [87, 2592],
+    ];
+
     private const OID_EC = '1.2.840.10045.2.1';
 
     private const OID_RSA = '1.2.840.113549.1.1.1';
@@ -44,6 +56,7 @@ final readonly class PublicKey
         public int $bits,
         public \OpenSSLAsymmetricKey $key,
         public string $spki,
+        public ?int $parameterSet = null,
     ) {}
 
     /** @throws CoseException when the certificate or its key cannot be read, or the key is of no known kind */
@@ -54,6 +67,29 @@ final readonly class PublicKey
         if ($key === false) {
             throw new CoseException('the leaf certificate\'s public key cannot be read', StatusCode::SigningCredentialInvalid);
         }
+
+        return self::classify($key);
+    }
+
+    /**
+     * A bare SubjectPublicKeyInfo (DER), as test vectors give a key (SPEC-092 AC3).
+     *
+     * @throws CoseException when the key cannot be read, or is of no known kind
+     */
+    public static function fromSubjectPublicKeyInfo(string $der): self
+    {
+        $pem = "-----BEGIN PUBLIC KEY-----\n".chunk_split(base64_encode($der), 64, "\n")."-----END PUBLIC KEY-----\n";
+        $key = OpenSsl::quiet(static fn () => openssl_pkey_get_public($pem));
+        if ($key === false) {
+            throw new CoseException('the public key cannot be read', StatusCode::SigningCredentialInvalid);
+        }
+
+        return self::classify($key);
+    }
+
+    /** @throws CoseException */
+    private static function classify(\OpenSSLAsymmetricKey $key): self
+    {
         $details = OpenSsl::quiet(static fn () => openssl_pkey_get_details($key));
         if ($details === false || ! is_string($details['key']) || ! is_int($details['bits'])) {
             throw new CoseException('the leaf certificate\'s public key has no readable details', StatusCode::SigningCredentialInvalid);
@@ -65,9 +101,29 @@ final readonly class PublicKey
         // The kind is the SPKI's AlgorithmIdentifier, read as a field (RFC 5280 §4.1.2.7): searched for
         // as bytes, an EC key whose X began with Ed25519's OID was read as Ed25519 (SPEC-009 amendment 7).
         try {
-            $algorithm = (new DerReader)->read($spki)->element(0)->element(0)->oid();
+            $info = (new DerReader)->read($spki);
+            $algorithm = $info->element(0)->element(0)->oid();
         } catch (Asn1Exception $e) {
             throw new CoseException('the leaf certificate\'s SubjectPublicKeyInfo names no algorithm: '.$e->getMessage(), StatusCode::SigningCredentialInvalid);
+        }
+        if (isset(self::ML_DSA[$algorithm])) {
+            // SPEC-092 AC6: parameters absent (RFC 9881 §3), and the key its set's length (§4; FIPS 204 Table 2),
+            // read from the DER OpenSSL gives back, so that nothing it tolerated passes unseen
+            [$set, $length] = self::ML_DSA[$algorithm];
+            try {
+                $parameters = count($info->element(0)->sequence()) - 1;
+                $bits = $info->element(1)->contents();
+            } catch (Asn1Exception $e) {
+                throw new CoseException('the ML-DSA SubjectPublicKeyInfo cannot be read: '.$e->getMessage(), StatusCode::SigningCredentialInvalid);
+            }
+            if ($parameters !== 0) {
+                throw new CoseException(sprintf('the ML-DSA-%d key\'s algorithm identifier carries parameters, which RFC 9881 §3 says must be absent', $set), StatusCode::SigningCredentialInvalid);
+            }
+            if (strlen($bits) !== $length + 1 || $bits[0] !== "\0") {
+                throw new CoseException(sprintf('the ML-DSA-%d key is %d bytes, not %d (FIPS 204)', $set, strlen($bits) - 1, $length), StatusCode::SigningCredentialInvalid);
+            }
+
+            return new self(self::KIND_ML_DSA, null, $details['bits'], $key, $spki, $set);
         }
         if ($algorithm === self::OID_RSA_PSS) {
             return new self(self::KIND_RSA_PSS, null, $details['bits'], $key, $spki);
@@ -87,7 +143,7 @@ final readonly class PublicKey
 
             return new self(self::KIND_EC, $curve, $details['bits'], $key, $spki);
         }
-        throw new CoseException('the leaf certificate\'s public key is of no kind this verifier knows (not EC, RSA, RSA-PSS or Ed25519)', StatusCode::SigningCredentialInvalid);
+        throw new CoseException('the leaf certificate\'s public key is of no kind this verifier knows (not EC, RSA, RSA-PSS, Ed25519 or ML-DSA)', StatusCode::SigningCredentialInvalid);
     }
 
     /**
@@ -183,6 +239,7 @@ final readonly class PublicKey
             self::KIND_EC => sprintf('EC key on %s', (string) $this->curve),
             self::KIND_RSA => sprintf('RSA key of %d bits', $this->bits),
             self::KIND_RSA_PSS => sprintf('RSA-PSS key of %d bits', $this->bits),
+            self::KIND_ML_DSA => sprintf('ML-DSA-%d key', (int) $this->parameterSet),
             default => 'Ed25519 key',
         };
     }

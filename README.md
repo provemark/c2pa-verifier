@@ -277,6 +277,24 @@ its store — a second wrapper, a store cut short, a length field under 8
 bytes, a store with an extended LBox — is refused with `general.error`
 rather than read past (SPEC-060 amendments 1 and 2).
 
+### ML-DSA, post-quantum signatures (opt-in)
+
+C2PA 2.5 §12.3.1 allows ML-DSA-44, -65 and -87 (FIPS 204) as claim
+signatures. `c2patool` does not verify them yet, so here they are
+`algorithm.unsupported` unless you turn them on:
+
+```php
+$verifier = new Verifier(mlDsa: true);
+```
+
+With it on, the claim signature is verified as RFC 9964 says (pure ML-DSA,
+empty context), and ML-DSA keys and ML-DSA-signed certificates pass the
+certificate profile and the chain (C2PA 2.5 §13.5.1.1). It needs OpenSSL
+3.5 or later and PHP 8.5; on PHP 8.3 the verifier finds that it cannot and
+keeps `algorithm.unsupported`. PHP 8.4 has not been measured. The arithmetic
+is checked against the Wycheproof test vectors; the verdict is not compared
+with `c2patool`, because `c2patool` cannot produce one yet (SPEC-092).
+
 ## Trying it, and what to send back
 
 If you are reading this because you might use it, the most valuable thing

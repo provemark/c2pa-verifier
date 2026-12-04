@@ -9,6 +9,7 @@ use Provemark\C2paVerifier\Asn1\DerReader;
 use Provemark\C2paVerifier\Asn1\TagClass;
 use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Cose\CoseSign1;
+use Provemark\C2paVerifier\Cose\PublicKey;
 use Provemark\C2paVerifier\Support\Bytes;
 
 /**
@@ -67,7 +68,7 @@ final readonly class Certificate
     /** OpenSSL's long name: ecdsa-with-SHA256, rsassaPss, sha256WithRSAEncryption, ED25519, … */
     public string $signatureAlgorithm;
 
-    /** EC | RSA | Ed25519 | other */
+    /** EC | RSA | Ed25519 | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 | other */
     public string $keyType;
 
     public int $keyBits;
@@ -340,6 +341,19 @@ final readonly class Certificate
         return $spki === false ? null : RsaExponent::fromSubjectPublicKeyInfo($spki);
     }
 
+    /** 'ML-DSA-44' / '-65' / '-87' when the SubjectPublicKeyInfo's algorithm is id-ml-dsa-* (RFC 9881 §3), else null. */
+    private static function mlDsaKeyType(string $spki): ?string
+    {
+        try {
+            $oid = (new DerReader)->read($spki)->element(0)->element(0)->oid();
+        } catch (Asn1Exception) {
+            return null;
+        }
+        $set = PublicKey::ML_DSA[$oid][0] ?? null;
+
+        return $set === null ? null : 'ML-DSA-'.$set;
+    }
+
     /**
      * @param  array<string, mixed>  $key
      * @return array{0: string, 1: int, 2: ?string}
@@ -366,6 +380,11 @@ final readonly class Certificate
         // path for one question; CI on 8.4 is what proves it, since that is where the details exist.
         if (is_string($key['key'] ?? null)) {
             $spki = base64_decode(preg_replace('/-----[^-]+-----|\s/', '', $key['key']) ?? '', true);
+            // SPEC-092: an ML-DSA key by its OID, read as the AlgorithmIdentifier's field (as PublicKey reads it)
+            $mlDsa = $spki === false ? null : self::mlDsaKeyType($spki);
+            if ($mlDsa !== null) {
+                return [$mlDsa, $bits, null];
+            }
             if ($spki !== false && str_contains(substr($spki, 0, 32), "\x06\x03\x2b\x65\x70")) {
                 return ['Ed25519', $bits === 0 ? 256 : $bits, null];
             }

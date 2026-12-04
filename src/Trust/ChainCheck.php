@@ -26,6 +26,17 @@ final readonly class ChainCheck
 {
     private const EKU_TIME_STAMPING = '1.3.6.1.5.5.7.3.8';
 
+    /** @param  bool  $mlDsa  SPEC-092: certificates above the leaf may be signed with, and hold, ML-DSA */
+    public function __construct(
+        public bool $mlDsa = false,
+    ) {}
+
+    /** The same check with ML-DSA on (SPEC-092). */
+    public function withMlDsa(): self
+    {
+        return new self(true);
+    }
+
     /** @return list<ValidationStatus> */
     public function check(Manifest $manifest, TrustSettings $settings, ?int $at = null): array
     {
@@ -153,7 +164,7 @@ final readonly class ChainCheck
                 // depth = links walked from the leaf to the anchor: the leaf itself an anchor is 0, the leaf signed by one is 1
                 if ($current->sameAs($anchor)) {
                     $path = array_reverse(array_slice($chain, 0, $depth + 1));
-                    $fault = self::listedFault($settings, $anchor, $at) ?? self::pathFault($path) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
+                    $fault = self::listedFault($settings, $anchor, $at) ?? self::pathFault($path, $this->mlDsa) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
                     if ($fault !== null) {
                         return [[new ValidationStatus(StatusCode::SigningCredentialUntrusted, $url, sprintf('signing certificate untrusted: %s', $fault))], null, null];
                     }
@@ -170,7 +181,7 @@ final readonly class ChainCheck
                     }
                     // the path, then a stapled OCSP response about a CA of it (SPEC-066), then the caller's source (SPEC-087)
                     $path = [$anchor, ...array_reverse(array_slice($chain, 0, $depth + 1))];
-                    $fault = self::pathFault($path) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
+                    $fault = self::pathFault($path, $this->mlDsa) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
                     if ($fault !== null) {
                         return [[new ValidationStatus(StatusCode::SigningCredentialUntrusted, $url, sprintf('signing certificate untrusted: %s', $fault))], null, null];
                     }
@@ -402,13 +413,13 @@ final readonly class ChainCheck
      * and, when $at is given (an x5chain intermediate, not an anchor), be valid then.
      */
     /** The first way a certificate above the leaf falls outside §14.5.1.1's profile, or null. */
-    private static function profileFault(Certificate $certificate): ?string
+    private static function profileFault(Certificate $certificate, bool $mlDsa): ?string
     {
         if ($certificate->version !== 3) {
             return sprintf('X.509 version %d, not 3', $certificate->version);
         }
-        if (! in_array($certificate->signatureAlgorithm, CertificateProfileCheck::SIGNATURE_ALGORITHMS, true)) {
-            return sprintf('signature algorithm %s is not one of %s', $certificate->signatureAlgorithm, implode(', ', CertificateProfileCheck::SIGNATURE_ALGORITHMS));
+        if (! in_array($certificate->signatureAlgorithm, CertificateProfileCheck::signatureAlgorithms($mlDsa), true)) {
+            return sprintf('signature algorithm %s is not one of %s', $certificate->signatureAlgorithm, implode(', ', CertificateProfileCheck::signatureAlgorithms($mlDsa)));
         }
         $pss = $certificate->x509->algorithmFaults();
         if ($pss !== []) {
@@ -418,6 +429,7 @@ final readonly class ChainCheck
             'EC' => in_array($certificate->curve, CertificateProfileCheck::CURVES, true) ? null : sprintf('EC key on %s; the profile allows %s', $certificate->curve ?? '(unknown curve)', implode(', ', CertificateProfileCheck::CURVES)),
             'RSA' => $certificate->keyBits >= 2048 ? null : sprintf('RSA key of %d bits; the profile requires at least 2048', $certificate->keyBits),
             'Ed25519' => null,
+            'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87' => $mlDsa ? null : sprintf('key of type %s; ML-DSA (C2PA 2.5) is accepted only when turned on (SPEC-092)', $certificate->keyType),
             default => sprintf('key of type %s; the profile allows EC on P-256/384/521, RSA of 2048 bits or more, Ed25519', $certificate->keyType),
         };
         if ($key !== null) {
@@ -440,7 +452,7 @@ final readonly class ChainCheck
      *
      * @param  list<Certificate>  $path  the anchor or the first certificate first, the leaf last
      */
-    private static function pathFault(array $path): ?string
+    private static function pathFault(array $path, bool $mlDsa): ?string
     {
         foreach ($path as $certificate) {
             $unknown = $certificate->x509->unknownCritical();
@@ -476,7 +488,7 @@ final readonly class ChainCheck
         // C2PA 2.4 §14.5.1.1: "All certificates shall fulfill" the profile, the anchor included (SPEC-014
         // amendment 8, stricter than c2pa-rs, which holds only the leaf to it); the leaf's is SPEC-015's
         for ($i = 0; $i < $last; $i++) {
-            $fault = self::profileFault($path[$i]);
+            $fault = self::profileFault($path[$i], $mlDsa);
             if ($fault !== null) {
                 return sprintf('%s does not meet the certificate profile of C2PA 2.4 §14.5.1.1: %s', $path[$i]->subjectCn(), $fault);
             }

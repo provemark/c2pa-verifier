@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-04 ("akkoord, goedgekeurd met beide voorstellen": open questions 1 and 4 as proposed) |
 | Supersedes | SPEC-009 AC9, in part (ML-DSA when the option is on) |
 
 ## Problem
@@ -182,40 +182,55 @@ not a patch.
 
 ## Open questions
 
-1. **How a caller turns it on** (blocker). Either through the existing
+1. **How a caller turns it on** — *decided 2026-12-04: one `Verifier` option, as proposed.* Either through the existing
    constructor objects (`SignatureVerifier`, `CertificateProfileCheck`,
    `ChainCheck` each get the flag; the caller wires three), or one
    `Verifier` option that passes it on. Proposal: one `Verifier` option,
    last in the constructor like SPEC-060's text extractor, so the three
    checks cannot disagree.
+   *Status 2026-12-04:* settled as proposed (Maurice): `Verifier(mlDsa: true)`, last in the constructor.
+
 2. **CLI flag** (non-blocker). Proposal: `--ml-dsa`, named in `--help` as
    "C2PA 2.5, not measured against c2patool".
+   *Status 2026-12-04:* open, not blocking; not built in this step. The command line has no flag yet.
+
 3. **Saying so in the report** (non-blocker). An own status code is not
    allowed (no second vocabulary). Proposal: the explanation of
    `claimSignature.validated` names ML-DSA and that it is opt-in. Report
    codes stay as they are.
-4. **Fixtures** (blocker for AC2). They need a signed C2PA file, and this
+   *Status 2026-12-04:* open, not blocking; not built in this step. The explanation names the alg number, as for every algorithm.
+
+4. **Fixtures** — *decided 2026-12-04: a throw-away script, as proposed.* They need a signed C2PA file, and this
    repository never signs. Proposal: a throw-away script outside the
    repository builds three JPEGs with a key and chain made for the occasion.
    The keys are deleted, and only the files and the public certificates are
    committed, as for the existing probe fixtures. The README under
    `tests/Fixtures/ml-dsa/` records the commands.
+   *Status 2026-12-04:* settled as proposed (Maurice): `bin/make-ml-dsa-variants.php`, keys deleted after the run.
+
 5. **PHP 8.4** (non-blocker). It was not measured. The availability check
    (AC8) decides at runtime, so 8.4 needs no rule. Measuring it once in CI
    tells the README what to promise.
+   *Status 2026-12-04:* open, not blocking. The availability check decides at runtime; CI on 8.4 will show what it answers.
 
 ## Traceability
 
-Filled when status becomes `implemented`.
+Filled when status becomes `implemented`. Every acceptance criterion maps to at
+least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1 | — | — |
-| AC2 | — | — |
-| AC3 | — | — |
-| AC4 | — | — |
-| AC5 | — | — |
-| AC6 | — | — |
-| AC7 | — | — |
-| AC8 | — | — |
-| AC9 | — | — |
+| AC1 | tests/Unit/Cose/MlDsaTest.php :: AC1: off by default … / SPEC-092; the corpus before and after, 2,268 runs equal (notes/step-569-ml-dsa-opt-in-built.md) | src/Cose/SignatureVerifier.php :: mlDsaClaim() (off); src/Verifier/Verifier.php :: `$mlDsa` |
+| AC2 | tests/Unit/Cose/MlDsaTest.php :: AC2: on — ML-DSA-44, -65 and -87 verify … / SPEC-092 | src/Verifier/Verifier.php :: verify() (the four `withMlDsa()` calls); src/Cose/SignatureVerifier.php :: verifyMlDsa(); src/Trust/CertificateProfileCheck.php :: signatureAlgorithms(), keyFaults(); src/Trust/ChainCheck.php :: profileFault(); src/Trust/Certificate.php :: mlDsaKeyType() |
+| AC3 | tests/Unit/Cose/MlDsaTest.php :: AC3: on — every Wycheproof ML-DSA verify case … (610) / SPEC-092 | src/Cose/SignatureVerifier.php :: verifyMlDsa(); src/Cose/PublicKey.php :: fromSubjectPublicKeyInfo(), classify() |
+| AC4 | tests/Unit/Cose/MlDsaTest.php :: AC4: on — one changed claim byte is claimSignature.mismatch … / SPEC-092 | src/Cose/SignatureVerifier.php :: verifyMlDsa() |
+| AC5 | tests/Unit/Cose/MlDsaTest.php :: AC5: on — a key that does not fit the identifier … / SPEC-092 | src/Cose/SignatureVerifier.php :: verifyMlDsa() (parameter set), requireFit() (ES256 over ML-DSA) |
+| AC6 | tests/Unit/Cose/MlDsaTest.php :: AC6: a malformed ML-DSA key is signingCredential.invalid … / SPEC-092 | src/Cose/PublicKey.php :: classify() (`ML_DSA`); OpenSSL refuses the parameters-present key first (a mutation of the own check stays green) |
+| AC7 | tests/Unit/Cose/MlDsaTest.php :: AC7: on — a signature one byte short or one byte long … / SPEC-092 | src/Cose/SignatureVerifier.php :: verifyMlDsa() (length); OpenSSL answers 0 too (a mutation of the own check stays green) |
+| AC8 | tests/Unit/Cose/MlDsaTest.php :: AC8: on, but this PHP cannot … / SPEC-092; measured on PHP 8.3.36 | src/Cose/MlDsa.php :: available(), probe(); src/Cose/SignatureVerifier.php :: mlDsaClaim() |
+| AC9 | tests/Unit/Cose/MlDsaTest.php :: AC9: the profile accepts an ML-DSA certificate signature only with the option on … / SPEC-092 | src/Trust/CertificateProfileCheck.php :: signatureAlgorithms(), keyFaults(); src/Trust/CertificateExtensions.php :: algorithmFaults() (`mlDsaParameters`); src/Trust/ChainCheck.php :: pathFault(), profileFault() |
+
+Not covered by a test: ingredient manifests signed with ML-DSA
+(`IngredientManifestCheck::withMlDsa()`). No fixture has one, and a mutation that
+drops the option there stays green. Fragmented BMFF (`FragmentedVerifier`) does
+not take the option.

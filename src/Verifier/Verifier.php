@@ -115,6 +115,10 @@ final readonly class Verifier
         private RevocationSource $revocationSource = new NoRevocationSource,
         // SPEC-090: last, for the same reason as SPEC-055's
         private BoxHashCheck $boxHash = new BoxHashCheck,
+        // SPEC-092: last, for the same reason; off is c2patool's answer (algorithm.unsupported). On, ML-DSA claim
+        // signatures (C2PA 2.5 §12.3.1) are verified, and the profile and the chain accept ML-DSA certificates;
+        // time-stamps are not affected. Not measured against c2patool, which does not verify ML-DSA yet.
+        private bool $mlDsa = false,
     ) {}
 
     /**
@@ -322,7 +326,7 @@ final readonly class Verifier
             $statuses = $timestamp->statuses;
             $checks[] = 'timestamp';
         }
-        $statuses = [...$statuses, ...$this->signature->check($manifest)];
+        $statuses = [...$statuses, ...($this->mlDsa ? $this->signature->withMlDsa() : $this->signature)->check($manifest)];
         $checks[] = 'signature';
 
         // the certificate's profile, always: it is the signature's, not the operator's (SPEC-015);
@@ -336,7 +340,7 @@ final readonly class Verifier
             $timestamp->time === null => 'the timestamp did not validate',
             default => "the timestamp's TSA is not trusted",
         };
-        $profile = $this->certificate->check($manifest, $settings, $at, $reason, $trusted === null ? ($now !== null ? 'the given validation time' : 'now') : null);
+        $profile = ($this->mlDsa ? $this->certificate->withMlDsa() : $this->certificate)->check($manifest, $settings, $at, $reason, $trusted === null ? ($now !== null ? 'the given validation time' : 'now') : null);
         $statuses = [...$statuses, ...$profile];
         $checks[] = 'certificate';
         $statuses = ClaimSignatureCheck::withinValidity($statuses);   // SPEC-039 amendment 3: not inside beside expired
@@ -347,7 +351,7 @@ final readonly class Verifier
         $anchor = null;
         $issuer = null;
         if ($trustSettings->verifyTrust) {
-            [$trust, $anchor, $issuer] = $this->trust->checkWithAnchor($manifest, $trustSettings, $at, $source);   // SPEC-087: the source for the CAs of the path
+            [$trust, $anchor, $issuer] = ($this->mlDsa ? $this->trust->withMlDsa() : $this->trust)->checkWithAnchor($manifest, $trustSettings, $at, $source);   // SPEC-087: the source for the CAs of the path
             $statuses = [...$statuses, ...$trust];
             $checks[] = 'trust';
         }
@@ -424,7 +428,7 @@ final readonly class Verifier
         // the manifests the graph found: their box hash and everything the active manifest gets
         // except the data hash, scoped to the assertion that named them (SPEC-021)
         if ($graph !== null && $graph->referenced !== []) {
-            $statuses = [...$statuses, ...$this->ingredients->check($manifestStore, $graph, $settings, $now, $clock, $evidence, $source)];
+            $statuses = [...$statuses, ...($this->mlDsa ? $this->ingredients->withMlDsa() : $this->ingredients)->check($manifestStore, $graph, $settings, $now, $clock, $evidence, $source)];
             $checks[] = 'ingredients';
         }
 

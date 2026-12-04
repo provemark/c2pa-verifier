@@ -34,6 +34,16 @@ final readonly class SignatureVerifier
 
     public const EDDSA = -8;
 
+    /** SPEC-092: ML-DSA (C2PA 2.5 §12.3.1, RFC 9964 §8.1.1), verified only when the option is on. */
+    public const ML_DSA_44 = -48;
+
+    public const ML_DSA_65 = -49;
+
+    public const ML_DSA_87 = -50;
+
+    /** ML-DSA alg => [its name, the key's parameter set, the signature's length in bytes (FIPS 204 Table 2)]. */
+    private const ML_DSA = [self::ML_DSA_44 => ['ML-DSA-44', 44, 2420], self::ML_DSA_65 => ['ML-DSA-65', 65, 3309], self::ML_DSA_87 => ['ML-DSA-87', 87, 4627]];
+
     private const NAMES = [self::ES256 => 'ES256', self::ES384 => 'ES384', self::ES512 => 'ES512', self::PS256 => 'PS256', self::PS384 => 'PS384', self::PS512 => 'PS512', self::EDDSA => 'EdDSA'];
 
     private const HASHES = [self::ES256 => 'sha256', self::ES384 => 'sha384', self::ES512 => 'sha512', self::PS256 => 'sha256', self::PS384 => 'sha384', self::PS512 => 'sha512'];
@@ -50,10 +60,22 @@ final readonly class SignatureVerifier
 
     private const RSA_MAX_BITS = 16384;
 
+    /**
+     * @param  bool  $mlDsa  SPEC-092: verify ML-DSA claim signatures; off, they are algorithm.unsupported, as in c2patool
+     * @param  bool|null  $mlDsaAvailable  whether this PHP can (SPEC-092 AC8); null asks MlDsa::available(), a bool is for tests
+     */
     public function __construct(
         public bool $useSodium = true,
         public bool $useOpensslEd25519 = true,
+        public bool $mlDsa = false,
+        public ?bool $mlDsaAvailable = null,
     ) {}
+
+    /** The same verifier with ML-DSA on (SPEC-092). */
+    public function withMlDsa(): self
+    {
+        return new self($this->useSodium, $this->useOpensslEd25519, true, $this->mlDsaAvailable);
+    }
 
     /**
      * @throws CoseException
@@ -61,6 +83,9 @@ final readonly class SignatureVerifier
     public function verify(CoseSign1 $cose, string $claimBytes): bool
     {
         $alg = $cose->alg;
+        if (isset(self::ML_DSA[$alg])) {
+            return $this->mlDsaClaim($cose, $claimBytes);
+        }
         if (! isset(self::NAMES[$alg])) {
             throw new CoseException(sprintf('alg %d is not supported (C2PA 2.4 §13.2.1 allows ES256/384/512, PS256/384/512, EdDSA)', $alg), StatusCode::AlgorithmUnsupported);
         }
@@ -73,6 +98,48 @@ final readonly class SignatureVerifier
             self::PS256, self::PS384, self::PS512 => $this->rsaPss($message, $cose->signature, $key, self::HASHES[$alg]),
             default => $this->ed25519($message, $cose->signature, $key),
         };
+    }
+
+    /**
+     * SPEC-092: off, or on where this PHP cannot, ML-DSA is algorithm.unsupported, as any alg outside the
+     * seven; on, the key must be ML-DSA of the alg's own parameter set (C2PA 2.5 §12.3.1) before any arithmetic.
+     *
+     * @throws CoseException
+     */
+    private function mlDsaClaim(CoseSign1 $cose, string $claimBytes): bool
+    {
+        [$name] = self::ML_DSA[$cose->alg];
+        if (! $this->mlDsa) {
+            throw new CoseException(sprintf('alg %d (%s, C2PA 2.5 §12.3.1) is not verified unless ML-DSA is turned on (SPEC-092)', $cose->alg, $name), StatusCode::AlgorithmUnsupported);
+        }
+        if (! ($this->mlDsaAvailable ?? MlDsa::available())) {
+            throw new CoseException(sprintf('alg %d (%s) is turned on, but this PHP cannot verify ML-DSA (it needs OpenSSL 3.5 or later and openssl_verify without a digest)', $cose->alg, $name), StatusCode::AlgorithmUnsupported);
+        }
+        $key = PublicKey::fromCertificateDer($cose->chain[0]->bytes);
+
+        return $this->verifyMlDsa($cose->alg, $cose->sigStructure($claimBytes), $cose->signature, $key);
+    }
+
+    /**
+     * Pure ML-DSA with an empty context (RFC 9964 §5), over $message as it is. A signature that is not the
+     * parameter set's length is false without asking OpenSSL (SPEC-092 AC7).
+     *
+     * @throws CoseException when $alg is not ML-DSA or the key is not of its parameter set
+     */
+    public function verifyMlDsa(int $alg, string $message, string $signature, PublicKey $key): bool
+    {
+        if (! isset(self::ML_DSA[$alg])) {
+            throw new CoseException(sprintf('alg %d is not ML-DSA', $alg), StatusCode::AlgorithmUnsupported);
+        }
+        [$name, $set, $length] = self::ML_DSA[$alg];
+        if ($key->kind !== PublicKey::KIND_ML_DSA || $key->parameterSet !== $set) {
+            throw new CoseException(sprintf('key does not fit %s (alg %d): %s; C2PA 2.5 §12.3.1 requires an %s key', $name, $alg, $key->describe(), $name), StatusCode::SigningCredentialInvalid);
+        }
+        if (strlen($signature) !== $length) {
+            return false;
+        }
+
+        return $this->opensslVerify($message, $signature, $key, 0);
     }
 
     /** C2PA 2.4 §13.2.1: refuse before verifying when the key is not right for the algorithm. */

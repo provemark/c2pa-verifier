@@ -34,6 +34,9 @@ final readonly class CertificateExtensions
 
     private const OID_ED25519 = '1.3.101.112';
 
+    /** id-ml-dsa-44, -65, -87 (RFC 9881 §3; SPEC-092). */
+    private const OID_ML_DSA = ['2.16.840.1.101.3.4.3.17', '2.16.840.1.101.3.4.3.18', '2.16.840.1.101.3.4.3.19'];
+
     private const OID_AUTHORITY_INFO_ACCESS = '1.3.6.1.5.5.7.1.1';
 
     private const OID_AD_OCSP = '1.3.6.1.5.5.7.48.1';
@@ -112,6 +115,7 @@ final readonly class CertificateExtensions
      * @param  bool  $algorithmMatchesTbs  the outer signatureAlgorithm is byte-equal to tbsCertificate's signature (RFC 5280 §4.1.1.2)
      * @param  list<'issuerUniqueID'|'subjectUniqueID'>  $uniqueIds  the optional unique-ID fields the tbsCertificate carries (SPEC-015 amendment 9)
      * @param  bool  $ed25519Parameters  the outer signatureAlgorithm is id-Ed25519 with parameters, which RFC 8410 §3 says must be absent (SPEC-015 amendment 11)
+     * @param  bool  $mlDsaParameters  the outer signatureAlgorithm is id-ml-dsa-44/65/87 with parameters, which RFC 9881 §3 says must be absent (SPEC-092 AC9)
      */
     private function __construct(
         public array $extensions,
@@ -124,6 +128,7 @@ final readonly class CertificateExtensions
         public bool $algorithmMatchesTbs = true,
         public array $uniqueIds = [],
         public bool $ed25519Parameters = false,
+        public bool $mlDsaParameters = false,
     ) {}
 
     /** @throws TrustException when the DER does not hold a readable tbsCertificate */
@@ -160,6 +165,7 @@ final readonly class CertificateExtensions
             $versioned = $fields !== [] && $fields[0]->is(TagClass::ContextSpecific, 0);
             $algorithmMatchesTbs = $tbs->element($versioned ? 2 : 1)->encoded() === $algorithm->encoded();
             $ed25519Parameters = $signatureOid === self::OID_ED25519 && count($algorithm->sequence()) > 1;
+            $mlDsaParameters = in_array($signatureOid, self::OID_ML_DSA, true) && count($algorithm->sequence()) > 1;
             $uniqueIds = [];
             foreach ($fields as $field) {
                 if ($field->is(TagClass::ContextSpecific, 1)) {
@@ -207,7 +213,7 @@ final readonly class CertificateExtensions
                 }
             }
 
-            return new self($extensions, $rdns, array_values(array_unique($emails)), $constraints, $signatureOid, $pssHashOid, $pssMgf1HashOid, $algorithmMatchesTbs, $uniqueIds, $ed25519Parameters);
+            return new self($extensions, $rdns, array_values(array_unique($emails)), $constraints, $signatureOid, $pssHashOid, $pssMgf1HashOid, $algorithmMatchesTbs, $uniqueIds, $ed25519Parameters, $mlDsaParameters);
         } catch (Asn1Exception $e) {
             throw new TrustException(sprintf('the extensions or names of a certificate of %d bytes could not be read: %s', strlen($der), $e->getMessage()));
         }
@@ -239,6 +245,9 @@ final readonly class CertificateExtensions
         $faults = [];
         if (! $this->algorithmMatchesTbs) {
             $faults[] = 'the signatureAlgorithm differs from the signature field of tbsCertificate (RFC 5280 §4.1.1.2)';
+        }
+        if ($this->mlDsaParameters) {
+            $faults[] = 'the signature is ML-DSA with parameters, which RFC 9881 §3 says must be absent (C2PA 2.5 §13.5.1.1)';
         }
         if ($this->signatureOid !== self::OID_RSASSA_PSS || $this->weakHash() !== null) {
             return $faults;
