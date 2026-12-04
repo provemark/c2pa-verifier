@@ -1058,7 +1058,7 @@ final readonly class BmffHashCheck
                 continue;
             }
             $headIncluded = $spans !== [] && $spans[0]['offset'] === $box['offset'];
-            if (! $headIncluded && $first !== null && $last !== null && $box['offset'] > $first && $box['offset'] < $last) {
+            if (! $headIncluded && $first !== null && $box['offset'] > $first && $box['offset'] < $last) {
                 $plan[] = ['offset' => $box['offset'], 'length' => 0, 'marker' => true];
             }
             foreach ($spans as $k => $span) {

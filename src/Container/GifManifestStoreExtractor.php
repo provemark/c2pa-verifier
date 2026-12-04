@@ -138,7 +138,7 @@ final readonly class GifManifestStoreExtractor
             $storeEnd = $reader->tell();
         }
 
-        if ($store === null || $storeOffset === null || $storeEnd === null) {
+        if ($store === null) {
             return null;
         }
         if (strlen($store) < self::BOX_HEADER_LENGTH) {

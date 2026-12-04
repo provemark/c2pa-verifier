@@ -178,7 +178,7 @@ final readonly class PngManifestStoreExtractor
             $storeOffset = $offset;
         }
 
-        if ($store === null || $storeOffset === null) {
+        if ($store === null) {
             return null;
         }
 

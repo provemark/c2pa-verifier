@@ -230,7 +230,7 @@ final readonly class Id3ManifestStoreExtractor
             $offset = $bodyEnd;
         }
 
-        if ($store === null || $storeAt === null) {
+        if ($store === null) {
             return null;
         }
 

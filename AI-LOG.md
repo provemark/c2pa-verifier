@@ -12754,3 +12754,11 @@ README are where the disclosure lives.
 - Measured: `gh search issues` and `gh search prs` on `contentauth/c2pa-rs` (no ML-DSA or post-quantum work); throw-away ML-DSA-44/65/87 keys and certificates with the OpenSSL 4.1.0 CLI in a scratch directory; a PHP script on PHP 8.3.36 and 8.5.12 (both OpenSSL 4.0.3) calling `openssl_x509_parse`, `openssl_pkey_get_details`, `openssl_verify` (good, flipped bit, changed message, wrong digest) and `openssl_x509_verify`.
 - Reasoned: what the results mean for `SignatureVerifier`, `CertificateProfileCheck` and shared hosts; that OpenSSL 3.5 is the first release with ML-DSA (from its release notes, not measured); PHP 8.4 not measured.
 - Decided by Maurice: measure only, no spec and no code (option 2 of the model's proposal).
+
+## 2026-12-04 — Step 567: PHPStan 2.4.0, redundant null checks removed
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, doe stap 567" (after the model reported that CI on step 566 was red through PHPStan 2.4.0).
+- Produced: five one-line changes in `src/Container/{Gif,Id3,Jpeg,Png}ManifestStoreExtractor.php` and `src/Hash/BmffHashCheck.php`; `notes/step-567-phpstan-2.4.md`, `NOTES.md`.
+- Measured: `gh run view 47365376752 --log-failed` (7 PHPStan messages, PHPStan 2.4.0 installed in CI); the same 7 locally with PHPStan 2.4.0; after the change PHPStan clean, `composer check` and `vendor/bin/pest --parallel` 1,790 passed.
+- Reasoned: each removed check tests a variable set in the same branch as the one still checked, so it could never decide; no corpus run.
+- Decided by Maurice: remove the checks rather than pin PHPStan (the model's proposal).

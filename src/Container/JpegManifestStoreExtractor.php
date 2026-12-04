@@ -178,7 +178,7 @@ final readonly class JpegManifestStoreExtractor
                     $fields['z'],
                 ));
             }
-            if ($instanceNumber === null || $lBox === null || $tBox === null) {
+            if ($instanceNumber === null) {
                 $instanceNumber = $fields['en'];
                 $lBox = $fields['lbox'];
                 $tBox = $pieceTBox;
