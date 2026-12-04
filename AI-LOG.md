@@ -12738,3 +12738,11 @@ README are where the disclosure lives.
 - Measured: `git tag`, `gh release list` for `contentauth/c2pa-rs` and `contentauth/c2patool` (latest stable `c2patool` still 0.29.0; `c2pa` 0.92.1–0.92.3 since), `gh api .../compare/c2pa-v0.92.0...c2pa-v0.92.3`.
 - Reasoned: the diffs of pull requests 2922, 3088, 3091, 3121 and 3146, read against `JpegManifestStoreExtractor`, `DataHashCheck`, `TrustAnchorSet`, `ChainCheck` and `BmffHashCheck`; no corpus run, since no `c2patool` carries the fixes.
 - Decided by Maurice: record the reading as step 564. That fix 4 waits for a `c2patool` carrying it is the model's proposal, recorded with the step.
+
+## 2026-12-04 — Step 565: c2pa 0.92.4 and 0.92.5 read (docs only)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "Moet deze verifier niet weer eens een update? Zijn er geen wijzigingen in c2pa en moet er iets gedaan worden met post-quantum encryptie?"; then "akkoord, doe 1 en 2".
+- Produced: `notes/step-565-c2pa-rs-0.92.5-read.md`, `NOTES.md`, `docs/milestones.md` (step row).
+- Measured: `git tag`; `gh release list` for `contentauth/c2pa-rs` and `contentauth/c2patool` (latest stable `c2patool` still 0.29.0; `c2pa` 0.92.4 and 0.92.5 since step 564); `gh release view` on both; `gh api .../pulls/3158`.
+- Reasoned: the changes judged from their titles against `src/Container/` (no ZIP or Office container) and `SignatureVerifier::ed25519()` (no Rust code); no corpus run.
+- Decided by Maurice: no update or release now; record the reading as a step (option 1 of the model's proposal).
