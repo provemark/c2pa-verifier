@@ -194,6 +194,45 @@ function spec067EditDataBoxStore(string $from, string $to): string
     return substr_replace($store, $to, $edit, strlen($from));
 }
 
+it('resolves nothing when a box of a type this verifier does not know shares the label (amendment 2)', function () {
+    // bin/make-databox-variants.php: a second c2pa.data with an unknown type UUID before the real one, the
+    // signature's pad shorter by as much; the claim, its signature and the PNG's hard binding are untouched
+    $report = spec067Verify('databox-twin-unknown-uuid');
+
+    expect(spec067DataBoxStatuses($report))->toBe([
+        'assertion.missing self#jumbf=/c2pa/'.SPEC067_ACTIVE.'/c2pa.databoxes/c2pa.data',
+    ])->and($report->result->state->value)->toBe('Invalid');
+    // the original, for contrast
+    expect(spec067Verify('c2pasign-logo')->result->state->value)->toBe('Trusted');
+})->group('SPEC-067');
+
+it('resolves nothing when a store of a type this verifier does not know shares the c2pa.databoxes label (amendment 2)', function () {
+    $store = spec067Store();
+    $manifest = spec067Manifests($store)[SPEC067_ACTIVE];
+    $databoxes = $manifest->box->child('c2pa.databoxes');
+    assert($databoxes !== null);
+    // a copy of the store with its type UUID unknown, inserted after it; every enclosing superbox grows
+    $copy = substr($store, $databoxes->offset, $databoxes->length);
+    $copy = substr($copy, 0, 16).str_repeat("\xAB", 16).substr($copy, 32);
+    $at = $databoxes->offset + $databoxes->length;
+    $store = substr($store, 0, $at).$copy.substr($store, $at);
+    foreach ([0, $manifest->box->offset] as $enclosing) {
+        $length = unpack('N', substr($store, $enclosing, 4));
+        assert(is_array($length) && is_int($length[1]));
+        $store = substr_replace($store, pack('N', $length[1] + strlen($copy)), $enclosing, 4);
+    }
+
+    $grown = spec067Manifests($store)[SPEC067_ACTIVE];
+    expect(IconReferenceCheck::dataBox(spec067Manifests()[SPEC067_ACTIVE], 'self#jumbf=/c2pa/'.SPEC067_ACTIVE.'/c2pa.databoxes/c2pa.data'))->not->toBeNull()
+        ->and(IconReferenceCheck::dataBox($grown, 'self#jumbf=/c2pa/'.SPEC067_ACTIVE.'/c2pa.databoxes/c2pa.data'))->toBeNull();
+})->group('SPEC-067');
+
+it('resolves nothing, and does not throw, when the only c2pa.databoxes store is of a type this verifier does not know (amendment 2)', function () {
+    $manifest = spec067Manifests(spec067EditDataBoxStore((string) hex2bin('63326462'), "\xAB\xAB\xAB\xAB"))[SPEC067_ACTIVE];
+
+    expect(IconReferenceCheck::dataBox($manifest, 'self#jumbf=/c2pa/'.SPEC067_ACTIVE.'/c2pa.databoxes/c2pa.data'))->toBeNull();
+})->group('SPEC-067');
+
 it('reads a data box only from a store of the data box type', function () {
     // The store's UUID becomes the CBOR assertion's, a superbox type the parser
     // walks: labelled c2pa.databoxes, but not a data box store.

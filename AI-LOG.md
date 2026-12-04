@@ -12786,3 +12786,11 @@ README are where the disclosure lives.
 - Measured: `gh run view 47371551544 --log-failed`; SPEC-092 tests in `php:8.4-cli` (OpenSSL 3.5.9) and `php:8.4-cli-bookworm` (OpenSSL 3.0.22) under colima, step 569's test file red under 3.0.22; locally on PHP 8.5.12 and 8.3.36.
 - Reasoned: that refusing settings with an unreadable anchor is the existing fail-closed behaviour, so the test, not the source, was wrong.
 - Decided by Maurice: the fix as proposed.
+
+## 2026-12-04 — Step 571: a data box twin of unknown type (SPEC-067 amendment 2)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "kan je deze verifier nog goed reviewen?" (scope chosen: all of `src/` since 0.10.0); then "ja, push 570 en doe stap 571".
+- Produced: `src/Manifest/IconReferenceCheck.php` (`dataBox()`, `labelled()`); `bin/make-databox-variants.php` (new variant); `tests/Fixtures/databox/databox-twin-unknown-uuid.png`; three tests in `tests/Unit/Manifest/DataBoxIconTest.php`; SPEC-067 amendment 2; `CHANGELOG.md`, `notes/step-571-databox-twin-unknown-type.md`, `NOTES.md`.
+- Measured: the review by two subagents with fresh context (scope split: hash and report code; signature, trust, time-stamp, verifier and ML-DSA code), each finding reproduced by the agent and again by the model; the twin file under this verifier and `c2patool` 0.29.0 before the fix; the tests red, then green; 4 mutations; the corpus before and after (2,280 runs equal); `composer check` and `pest --parallel`.
+- Reasoned: the severity (the hashed box was always the real one; the risk is a renderer taking the first box with the label); that one reviewer note on `signingCredential.trusted` beside a signature-check refusal matches `c2patool` 0.29.0 (checked on `ecdsa-pairing/es256-p384`), so it is no finding.
+- Decided by Maurice: the review's scope; the fix as proposed.

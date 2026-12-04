@@ -7,6 +7,7 @@ namespace Provemark\C2paVerifier\Manifest;
 use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Jumbf\JumbfParser;
 use Provemark\C2paVerifier\Jumbf\Superbox;
+use Provemark\C2paVerifier\Jumbf\UnknownBox;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 
@@ -91,19 +92,29 @@ final readonly class IconReferenceCheck
         // A deeper path cannot match: JumbfParser refuses a label holding '/'.
         $label = substr($url, strlen($prefix));
 
-        $stores = array_values(array_filter(
-            $manifest->box->superboxes(),
-            static fn (Superbox $box): bool => $box->description->label === 'c2pa.databoxes' && $box->description->uuid === JumbfParser::UUID_DATABOX_STORE,
-        ));
-        if (count($stores) !== 1) {
+        // SPEC-067 amendment 2: every child carrying the label counts, whatever its type, so that a twin of an
+        // unknown type (kept as an UnknownBox) or of another type cannot stand beside the real one unseen
+        $stores = self::labelled($manifest->box, 'c2pa.databoxes');
+        if (count($stores) !== 1 || ! $stores[0] instanceof Superbox || $stores[0]->description->uuid !== JumbfParser::UUID_DATABOX_STORE) {
             return null;
         }
-        $boxes = array_values(array_filter(
-            $stores[0]->superboxes(),
-            static fn (Superbox $box): bool => $box->description->label === $label,
-        ));
+        $boxes = self::labelled($stores[0], $label);
 
-        return count($boxes) === 1 ? $boxes[0] : null;
+        return count($boxes) === 1 && $boxes[0] instanceof Superbox ? $boxes[0] : null;
+    }
+
+    /**
+     * The children of $box that carry $label: superboxes of any known type and superboxes of an unknown one alike.
+     *
+     * @return list<Superbox|UnknownBox>
+     */
+    private static function labelled(Superbox $box, string $label): array
+    {
+        return array_values(array_filter(
+            $box->children,
+            static fn ($child): bool => ($child instanceof Superbox && $child->description->label === $label)
+                || ($child instanceof UnknownBox && $child->label === $label),
+        ));
     }
 
     /**

@@ -181,6 +181,31 @@ if (str_starts_with($url, $databoxPrefix)) {
    or not a byte string, is `assertion.hashedURI.mismatch`. New tests.
 5. Cosmetic: a misplaced docblock, a `sprintf` without arguments.
 
+### Amendment 2 — a twin of unknown type (approved by Maurice, 2026-12-04)
+
+The review of 2026-12-04 (step 571) reproduced a way around AC5. A second
+box labelled `c2pa.data`, its type UUID one this verifier does not know,
+was parsed as an `UnknownBox` and never counted. So the real box was hashed
+and the file stayed `Trusted`, where AC5 says two boxes under one label
+resolve nothing. The c2db store is not covered by the claim, so anyone can
+insert such a box without breaking a signature. `c2patool` 0.29.0 also says
+`Trusted`, but it checks no data box at all. Nothing wrong was hashed; the
+risk is a renderer that shows the first box with the label, the attacker's.
+
+1. **Every child carrying the label counts, whatever its type.** The
+   icon's box resolves only when exactly one child of the store has the
+   label and that child is a superbox. A superbox of unknown type, or of
+   another known type, under the same label means nothing resolves:
+   `assertion.missing`.
+2. **The same for the store itself:** the manifest's children labelled
+   `c2pa.databoxes` are counted whatever their type. Only exactly one, and
+   of the `c2db` type, is read.
+
+New tests: the reviewer's file as `databox-twin-unknown-uuid.png`
+(`bin/make-databox-variants.php`; the signature's unprotected pad shrinks by
+the twin's length, so the claim, its signature and the PNG's hard binding
+are untouched), and a store twin of unknown type built in the test.
+
 ## Open questions
 
 - **The consolidation period** (no new features until about 22 October).
@@ -211,6 +236,7 @@ if (str_starts_with($url, $databoxPrefix)) {
 | AC5 | tests/Unit/Manifest/DataBoxIconTest.php :: resolves nothing for a child that is not a superbox; resolves nothing when two data boxes share the label; reads a data box only from a store of the data box type; resolves nothing when the manifest has two data box stores / SPEC-067 | src/Manifest/IconReferenceCheck.php :: dataBox() |
 | AC6 | the corpus before and after (notes/step-342-icons-in-data-boxes.md); every existing test unchanged | bin/make-databox-variants.php |
 | Amendment 1 | tests/Unit/Manifest/DataBoxIconTest.php :: hashes one data box once, however many icons name it; checks a redaction that names a data box; refuses the store when a data box breaks the JUMBF rules, named or not; handles the icon's alg as a claim entry's (6 cases) / SPEC-067 | src/Manifest/IconReferenceCheck.php :: check() ($digests), checkDataBox(), ALGORITHMS |
+| Amendment 2 | tests/Unit/Manifest/DataBoxIconTest.php :: resolves nothing when a box of a type this verifier does not know shares the label (amendment 2); resolves nothing when a store of a type this verifier does not know shares the c2pa.databoxes label (amendment 2); resolves nothing, and does not throw, when the only c2pa.databoxes store is of a type this verifier does not know (amendment 2) / SPEC-067 | src/Manifest/IconReferenceCheck.php :: dataBox(), labelled() |
 
 The SPEC-067 tests were run red first (8 failed: every data-box url was
 `assertion.missing`, in both C2PA Sign manifests). Mutations watched

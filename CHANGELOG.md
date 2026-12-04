@@ -28,6 +28,17 @@ constructor argument. No contract symbol is added or removed (217).
   agrees with all 610 empty-context Wycheproof ML-DSA verify vectors; the
   verdict is **not** measured against `c2patool`.
 
+### Fixed
+
+- **A data box twin of unknown type no longer slips past SPEC-067's
+  one-box rule (amendment 2).** A second box labelled like the icon's data
+  box, but with a type UUID this verifier does not know, was skipped. So
+  the real box was checked and the file stayed `Trusted`, where two boxes
+  under one label should resolve to nothing. Every child carrying the label
+  now counts; the icon is `assertion.missing` and the file `Invalid`. The
+  same holds for the `c2pa.databoxes` store itself. The hashed bytes were
+  always the real ones; `c2patool` checks no data box. Found by review.
+
 ## 0.11.5 — 2026-11-23
 
 A patch release that follows the status-code moves of `c2patool` 0.29.0 on

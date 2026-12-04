@@ -22,6 +22,7 @@ require __DIR__.'/../vendor/autoload.php';
 require __DIR__.'/variant-helpers.php';
 
 use Provemark\C2paVerifier\Container\PngManifestStoreExtractor;
+use Provemark\C2paVerifier\Jumbf\ContentBox;
 use Provemark\C2paVerifier\Jumbf\JumbfParser;
 use Provemark\C2paVerifier\Jumbf\Superbox;
 
@@ -75,6 +76,55 @@ $variants = [
     // AC5: the named child is not a superbox.
     'databox-child-not-superbox' => bReplace($store, $dataBox + 4, 'jumb', 'jumx'),
 ];
+
+/**
+ * SPEC-067 amendment 2 (step 571): a second box labelled c2pa.data, its type UUID one this verifier does not know
+ * and its last byte changed, inserted before the real one. To keep the store's length, and so the PNG's hard binding,
+ * the signature's unprotected `pad` gives up the same number of bytes: the claim and its signature stay as they are.
+ * Found by the review of 2026-12-04.
+ */
+function twinUnknownUuid(string $store): string
+{
+    $parse = static function (string $bytes): array {
+        $manifests = (new JumbfParser)->parse($bytes)->superboxes();
+        $active = $manifests[count($manifests) - 1];
+        $databoxes = $active->child('c2pa.databoxes');
+        $signature = $active->child('c2pa.signature');
+        if ($databoxes === null || $signature === null || $databoxes->child('c2pa.data') === null) {
+            throw new RuntimeException('the active manifest is not as measured');
+        }
+
+        return [$active, $databoxes, $databoxes->child('c2pa.data'), $signature];
+    };
+    [$active, $databoxes, $data] = $parse($store);
+    $twin = substr($store, $data->offset, $data->length);
+    $twin = substr($twin, 0, 16).str_repeat("\xAB", 16).substr($twin, 32);   // the description box's UUID
+    $twin[strlen($twin) - 1] = chr(ord($twin[strlen($twin) - 1]) ^ 0x01);
+    $grown = bSplice($store, $data->offset, 0, $twin, [0, $active->offset, $databoxes->offset]);
+
+    // the pad: "pad" (CBOR text 0x63) followed by a two-byte-length byte string (0x59), inside the COSE content box
+    [$active, , , $signature] = $parse($grown);
+    $at = strpos($grown, "\x63pad\x59", $signature->offset);
+    if ($at === false || $at > $signature->offset + $signature->length) {
+        throw new RuntimeException('no two-byte pad in the signature');
+    }
+    $padLength = bU32("\0\0".substr($grown, $at + 5, 2), 0);
+    if ($padLength < strlen($twin)) {
+        throw new RuntimeException(sprintf('the pad (%d bytes) is smaller than the twin (%d)', $padLength, strlen($twin)));
+    }
+    $content = array_values(array_filter($signature->children, static fn ($child): bool => $child instanceof ContentBox))[0] ?? null;
+    if ($content === null) {
+        throw new RuntimeException('the signature has no content box');
+    }
+    $shrunk = "\x59".pack('n', $padLength - strlen($twin)).str_repeat("\0", $padLength - strlen($twin));
+    $out = bSplice($grown, $at + 4, 3 + $padLength, $shrunk, [0, $active->offset, $signature->offset, $content->offset]);
+    if (strlen($out) !== strlen($store)) {
+        throw new RuntimeException('the store changed length');
+    }
+
+    return $out;
+}
+$variants['databox-twin-unknown-uuid'] = twinUnknownUuid($store);
 
 foreach ($variants as $name => $bytes) {
     $out = withStore($png, $store, $bytes);
