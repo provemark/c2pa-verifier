@@ -12762,3 +12762,11 @@ README are where the disclosure lives.
 - Measured: `gh run view 47365376752 --log-failed` (7 PHPStan messages, PHPStan 2.4.0 installed in CI); the same 7 locally with PHPStan 2.4.0; after the change PHPStan clean, `composer check` and `vendor/bin/pest --parallel` 1,790 passed.
 - Reasoned: each removed check tests a variable set in the same branch as the one still checked, so it could never decide; no corpus run.
 - Decided by Maurice: remove the checks rather than pin PHPStan (the model's proposal).
+
+## 2026-12-04 — Step 568: SPEC-092 drafted (ML-DSA, opt-in)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "Maar waarom moet ik wachten op de andere tools voordat ik ML-DSA implementeer?"; "akkoord, doe de middenweg en wat zijn NIST testvectoren?"
+- Produced: `specs/SPEC-092-ml-dsa-opt-in.md` (draft), `notes/step-568-spec-092-draft.md`, `NOTES.md`.
+- Measured: NIST ACVP `ML-DSA-sigVer-FIPS204` case counts by interface and context; the Wycheproof ML-DSA verify vectors (SHA-256 recorded) through `openssl_verify(..., 0)` on PHP 8.5.12 and 8.3.36 (OpenSSL 4.0.3); OpenSSL's long names for ML-DSA certificate signatures; the SPKI shape with `openssl asn1parse`.
+- Reasoned: C2PA 2.5 and RFC 9964 read through a fetching subagent (C2PA quotes paraphrased, Appendix D not read); that `openssl_verify(..., 0)` is pure ML-DSA with an empty context (consistent with the vectors, source not read).
+- Decided by Maurice: the middle way (opt-in, off by default, not measured against `c2patool`). The spec's content is the model's proposal and waits for his approval.
