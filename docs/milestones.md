@@ -388,7 +388,7 @@ against `c2patool` before it becomes a spec.
 | 2.5 | what | here now |
 |---|---|---|
 | §12.3.1 | ES256/384/512 under a crossed curve may be refused | refused, as every `c2patool` measured (SPEC-009 amendment 5, step 422) |
-| §12.3.1 | ESP256/384/512, ML-DSA-44/65/87 | `algorithm.unsupported` |
+| §12.3.1 | ESP256/384/512, ML-DSA-44/65/87 | `algorithm.unsupported`; ML-DSA measured as feasible through `ext-openssl` on PHP 8.5, not on 8.3 (step 566) |
 | §14.10.4.2.4 | a redacted ingredient may be the target of `opened`, `placed`, `removed`, `transcoded`, `repackaged` | `ingredientMismatch` (stricter) |
 | §14.10.4.2.4 | `when` with `whenStart`/`whenEnd`, or `whenStart` after `whenEnd`: `assertion.action.malformed` | not checked |
 | §14.10.4.2.4 | `c2pa.deleted` references: `componentOf` in another manifest | not checked |
@@ -407,6 +407,7 @@ against `c2patool` before it becomes a spec.
 | 549 | every row against `c2pa` 0.92.0 / `c2patool` 0.29.0: only §13.2/§13.5 is applied upstream; the others keep waiting | done 2026-11-22 |
 | 564 | the `c2pa` 0.92.1–0.92.3 fixes read (no new `c2patool`): only `/free` and `/skip` as BMFF exclusions will differ, an informational code; SPEC-072 amendment when `c2patool` carries it | done 2026-11-29 |
 | 565 | the `c2pa` 0.92.4 and 0.92.5 changes read (no new `c2patool`): none reaches a verdict here | done 2026-12-04 |
+| 566 | ML-DSA feasibility in PHP measured (no spec; waits for `c2patool`) | done 2026-12-04 |
 
 ## Before 2.5: is all of 2.4 there?
 

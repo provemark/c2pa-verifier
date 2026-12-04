@@ -12746,3 +12746,11 @@ README are where the disclosure lives.
 - Measured: `git tag`; `gh release list` for `contentauth/c2pa-rs` and `contentauth/c2patool` (latest stable `c2patool` still 0.29.0; `c2pa` 0.92.4 and 0.92.5 since step 564); `gh release view` on both; `gh api .../pulls/3158`.
 - Reasoned: the changes judged from their titles against `src/Container/` (no ZIP or Office container) and `SignatureVerifier::ed25519()` (no Rust code); no corpus run.
 - Decided by Maurice: no update or release now; record the reading as a step (option 1 of the model's proposal).
+
+## 2026-12-04 — Step 566: ML-DSA feasibility in PHP (measurement, docs only)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, doe 1 en 2" (option 2: measure whether PHP's OpenSSL can verify ML-DSA, without building anything).
+- Produced: `notes/step-566-ml-dsa-feasibility.md`, `NOTES.md`, `docs/milestones.md` (the §12.3.1 row and a step row).
+- Measured: `gh search issues` and `gh search prs` on `contentauth/c2pa-rs` (no ML-DSA or post-quantum work); throw-away ML-DSA-44/65/87 keys and certificates with the OpenSSL 4.1.0 CLI in a scratch directory; a PHP script on PHP 8.3.36 and 8.5.12 (both OpenSSL 4.0.3) calling `openssl_x509_parse`, `openssl_pkey_get_details`, `openssl_verify` (good, flipped bit, changed message, wrong digest) and `openssl_x509_verify`.
+- Reasoned: what the results mean for `SignatureVerifier`, `CertificateProfileCheck` and shared hosts; that OpenSSL 3.5 is the first release with ML-DSA (from its release notes, not measured); PHP 8.4 not measured.
+- Decided by Maurice: measure only, no spec and no code (option 2 of the model's proposal).
