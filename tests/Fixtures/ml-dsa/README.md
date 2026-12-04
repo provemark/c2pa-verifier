@@ -25,7 +25,10 @@ not of the alg's parameter set (C2PA 2.5 §12.3.1).
 `<probe>.settings.json` holds the probe's root as the trust anchor with
 `../trust/store.cfg`. Without settings every `Trusted` above is `Valid`. The
 "`mlDsa: true`" column holds where this PHP can verify ML-DSA (OpenSSL 3.5 or
-later, PHP 8.5 measured); elsewhere it stays `algorithm.unsupported`. A rerun
+later, PHP 8.4 and 8.5 measured); elsewhere it stays `algorithm.unsupported`.
+On an OpenSSL before 3.5, `mldsa44-chain.settings.json` cannot be read at
+all: its anchor is an ML-DSA certificate, and trust settings with an
+unreadable anchor are refused (`TrustException`, step 570). A rerun
 makes new keys: the PNGs change byte for byte, the answers should not.
 
 SHA-256:

@@ -21,8 +21,10 @@ constructor argument. No contract symbol is added or removed (217).
   certificate profile and the chain accepting ML-DSA keys and ML-DSA
   certificate signatures (C2PA 2.5 §13.5.1.1). Time-stamps signed with
   ML-DSA are not affected. It needs OpenSSL 3.5 or later and a PHP that
-  verifies without a digest: measured on PHP 8.5, refused on PHP 8.3, where
-  ML-DSA stays `algorithm.unsupported` with the option on. The arithmetic
+  verifies without a digest: measured on PHP 8.4 and 8.5, refused on PHP
+  8.3, where ML-DSA stays `algorithm.unsupported` with the option on. On an
+  OpenSSL before 3.5, trust settings with an ML-DSA anchor are refused as a
+  whole, as any unreadable anchor. The arithmetic
   agrees with all 610 empty-context Wycheproof ML-DSA verify vectors; the
   verdict is **not** measured against `c2patool`.
 

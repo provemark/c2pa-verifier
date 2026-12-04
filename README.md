@@ -290,8 +290,10 @@ $verifier = new Verifier(mlDsa: true);
 With it on, the claim signature is verified as RFC 9964 says (pure ML-DSA,
 empty context), and ML-DSA keys and ML-DSA-signed certificates pass the
 certificate profile and the chain (C2PA 2.5 §13.5.1.1). It needs OpenSSL
-3.5 or later and PHP 8.5; on PHP 8.3 the verifier finds that it cannot and
-keeps `algorithm.unsupported`. PHP 8.4 has not been measured. The arithmetic
+3.5 or later and PHP 8.4 or 8.5; on PHP 8.3 the verifier finds that it
+cannot and keeps `algorithm.unsupported`. On an OpenSSL before 3.5, trust
+settings whose anchor is an ML-DSA certificate cannot be read and are
+refused as a whole, as any unreadable anchor is. The arithmetic
 is checked against the Wycheproof test vectors; the verdict is not compared
 with `c2patool`, because `c2patool` cannot produce one yet (SPEC-092).
 

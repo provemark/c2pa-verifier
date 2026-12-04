@@ -12778,3 +12778,11 @@ README are where the disclosure lives.
 - Measured: the probes made with throw-away keys (OpenSSL 4.1.0 CLI; keys deleted by the script), `c2patool` 0.29.0 on each; the 9 tests red, then green on PHP 8.5.12, and 2 passed with 7 skipped on PHP 8.3.36; 610/610 Wycheproof cases; the corpus before and after with the option off (2,268 runs equal); 11 mutations (8 red, 3 green, named in the note); `composer check` (1,799 passed).
 - Reasoned: that the three surviving mutations are covered by OpenSSL's own answer (length, parameters) or not covered at all (ingredients, stated as untested); that ML-DSA time-stamps stay outside, as the spec scopes them.
 - Decided by Maurice: approval of SPEC-092 with open questions 1 (one `Verifier` option) and 4 (throw-away fixture script) as proposed.
+
+## 2026-12-04 — Step 570: SPEC-092 on an OpenSSL without ML-DSA (test fix)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, doe stap 570" (after the model reported CI red on step 569 and proposed the fix).
+- Produced: `tests/Unit/Cose/MlDsaTest.php` (AC1), `tests/Fixtures/ml-dsa/README.md`, `README.md`, `CHANGELOG.md`, `notes/step-570-ml-dsa-old-openssl.md`, `NOTES.md`.
+- Measured: `gh run view 47371551544 --log-failed`; SPEC-092 tests in `php:8.4-cli` (OpenSSL 3.5.9) and `php:8.4-cli-bookworm` (OpenSSL 3.0.22) under colima, step 569's test file red under 3.0.22; locally on PHP 8.5.12 and 8.3.36.
+- Reasoned: that refusing settings with an unreadable anchor is the existing fail-closed behaviour, so the test, not the source, was wrong.
+- Decided by Maurice: the fix as proposed.

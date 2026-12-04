@@ -18,6 +18,7 @@ use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\Certificate;
 use Provemark\C2paVerifier\Trust\CertificateExtensions;
 use Provemark\C2paVerifier\Trust\CertificateProfileCheck;
+use Provemark\C2paVerifier\Trust\TrustException;
 use Provemark\C2paVerifier\Trust\TrustSettings;
 use Provemark\C2paVerifier\Verifier\VerificationReport;
 use Provemark\C2paVerifier\Verifier\Verifier;
@@ -99,6 +100,15 @@ const SPEC092_OID_65 = "\x60\x86\x48\x01\x65\x03\x04\x03\x12";   // 2.16.840.1.1
 it('AC1: off by default — every probe gives algorithm.unsupported on its claim signature, never claimSignature.validated', function (): void {
     foreach (SPEC092_PROBES as $probe) {
         foreach ([true, false] as $withSettings) {
+            // step 570: an OpenSSL before 3.5 has no ML-DSA, so mldsa44-chain's anchor, an ML-DSA root, cannot be read,
+            // and the trust settings that hold it are refused as a whole, as any unreadable anchor (CI, 2026-12-04).
+            // PHP 8.3 on a newer OpenSSL reads the anchor, though it cannot verify ML-DSA signatures (MlDsa)
+            if ($withSettings && $probe === 'mldsa44-chain' && OPENSSL_VERSION_NUMBER < 0x30500000) {
+                expect(static fn () => TrustSettings::fromJson((string) file_get_contents(Corpus::fixtures().'/ml-dsa/mldsa44-chain.settings.json')))
+                    ->toThrow(TrustException::class, 'could not be read');
+
+                continue;
+            }
             $default = spec092Codes((new Verifier)->verify(fopen(Corpus::fixtures()."/ml-dsa/{$probe}.png", 'rb') ?: throw new RuntimeException($probe), $withSettings ? TrustSettings::fromJson((string) file_get_contents(Corpus::fixtures()."/ml-dsa/{$probe}.settings.json")) : null));
             $off = spec092Codes(spec092Report($probe, false, $withSettings));
             expect($default)->toContain('algorithm.unsupported')
