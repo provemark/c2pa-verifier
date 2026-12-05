@@ -91,7 +91,11 @@ what it does, does not do, and where it differs from `c2patool`, measured.
 composer require provemark/c2pa-verifier
 ```
 
-The current tag is **`v0.12.0`**, still a `0.x` on purpose. `0.12.0` verifies
+The current tag is **`v0.12.1`**, still a `0.x` on purpose. `0.12.1` follows
+three rules C2PA 2.5 changed: a zeroed redaction placeholder is a redaction
+(SPEC-035 amendment 8), the same chain under label 33 and `"x5chain"` is one
+credential (SPEC-047 amendment 3), and a cut or doubled text wrapper is no
+manifest (SPEC-060 amendment 4). `0.12.0` verifies
 ML-DSA claim signatures (C2PA 2.5) when you turn them on, off by default
 (SPEC-092), and closes a way around the one-box rule for data boxes
 (SPEC-067 amendment 2). `0.11.5` follows

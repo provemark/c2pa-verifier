@@ -5,7 +5,25 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
-## Unreleased
+## 0.12.1 — 2026-12-05
+
+A patch release. Three rules C2PA 2.5 changed, each decided in the reading
+of 2.5 and each now as `c2patool` reads it, except where noted as
+stricter. No contract change: the public surface is the same 218 symbols,
+and `StatusCode::ManifestTextMultipleWrappers` stays, no longer emitted.
+
+Against `0.12.0`, the current corpus was run through the command line in
+four trust configurations (none; the programme's trust lists; the
+conformance test root; the file's own settings where it has one), each as
+a report and as crJSON, plain text with `--text`: 1,245 files, 7,738 runs
+a side, validation time 2026-12-05T12:00:00Z. No exception and no exit 2.
+66 runs differ, in eleven files; ten are the probes of the three changes
+below, and in one (`c2pa-rs/video1.mp4`, claim generator `c2pa-rs/0.12.0`)
+only the comparison's own version-string replacement differs. Two
+verdicts move, both `Invalid` → `Valid` and both new probes:
+`redaction-uuid/zeroed.png` and `chain-constraints/x5chain-same-unprotected.png`
+(`c2patool` 0.29.0: `Trusted` under their own roots). Every other file is
+byte for byte the same.
 
 ### Changed
 

@@ -12966,3 +12966,11 @@ README are where the disclosure lives.
 - Measured: verdict keywords counted before and after with a scratch script (deltas only); CI of step 592 green.
 - Reasoned: which rows the builds of steps 588, 590 and 592 touch.
 - Decided by Maurice: none.
+
+## 2026-12-05 — Step 594: prepare 0.12.1
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ok, niet voorlopen. bereid de patch-release voor".
+- Produced: `Verifier::VERSION` 0.12.1, `CHANGELOG.md` (0.12.1 section), `README.md`, `notes/step-594-prepare-0.12.1.md`, `NOTES.md`.
+- Measured: the corpus against `v0.12.0` in four configurations, report and crJSON (1,245 files, 7,738 runs a side; 66 differ, in eleven files); `bin/package-check.php`; CI of step 592.
+- Reasoned: a patch, since the contract is unchanged.
+- Decided by Maurice: no running ahead of the official tools on 2.5; prepare the patch release. Tag and publication wait for his word.
