@@ -12862,3 +12862,11 @@ README are where the disclosure lives.
 - Measured: a per-section diff of the 2.5 and 2.4 pages (scratch script); `c2pa-rs` 0.92.1 searched for ESP identifiers.
 - Reasoned: each changed rule against the code (`CoseSign1`, `PublicKey`, `ChainCheck`, SPEC-079, step 560's table).
 - Decided by Maurice: none (S1 and S2 are put to him).
+
+## 2026-12-05 — Step 581: reading C2PA 2.5, §14.1 to §14.9
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en doe stap 581".
+- Produced: the §14.1 to §14.9 section of `docs/reading-c2pa-2.5.md` (rows, candidate S4, the revised plan), `notes/step-581-reading-2.5-validation-1.md`, `NOTES.md`.
+- Measured: the per-section diff of §14; the 2.4 and 2.5 status-code lists against `StatusCode.php`; `c2pa-rs` 0.92.1's source for the new 2.5 codes and rules.
+- Reasoned: each changed rule against the code named in the rows.
+- Decided by Maurice: none (the split of §14 into steps 581 and 582 is put to him with this step).

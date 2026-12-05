@@ -87,14 +87,17 @@ word:
 | carried, n/a | 21 |
 | carried, partial | 7 |
 | §12 and §13, read in step 580: 53 rows (merged where nothing between them changed), plus 7 new rules | see that section |
-| to be read again (steps 581 to 583) | 366 |
+| §14.1 to §14.9, read in step 581: 55 rows (merged where nothing between them changed), plus 10 new rules | see that section |
+| to be read again (steps 582 to 585) | 311 |
 
-The plan: step 580 reads §12 and §13 (cryptography, trust), 581 §14
-(validation), 582 §16 (standard assertions), 583 Appendix A, §15 (live
-media, as one block that belongs with live video) and the rest, 584 the
-rules 2.4 had and 2.5 dropped, and the tally. A rule this verifier does not
-meet, where the gap could give a verdict more lenient than `c2patool`'s, is
-a candidate, probed as in the 2.4 reading.
+The plan, as revised in step 581 when §14 proved too large for one step:
+580 reads §12 and §13 (cryptography, trust), 581 §14.1 to §14.9, 582
+§14.10 to §14.12 (assertions, ingredients, the asset's content), 583 §16
+(standard assertions), 584 Appendix A, §15 (live media, as one block that
+belongs with live video) and the rest, 585 the rules 2.4 had and 2.5
+dropped, and the tally. A rule this verifier does not meet, where the gap
+could give a verdict more lenient than `c2patool`'s, is a candidate,
+probed as in the 2.4 reading.
 
 ## Rows carried over from the 2.4 reading
 
@@ -340,3 +343,58 @@ refuse: both are places where this verifier is stricter than 2.5.
   decide. The opposite case, `"x5chain"` protected and label 33
   unprotected, would make an unsigned chain win if 2.5 were read
   literally; that stays refused, as the swap of step 549 shows why.
+
+## §14.1 to §14.9 — Validation: results, locating the store, signature, time stamp, revocation (step 581)
+
+2.4 §15 is 2.5 §14. These are the 55 rows of 2.4 §15.1 to §15.9 that did
+not carry over, read again, and the rules 2.5 added there. Most changes in
+these sections are wording: "time-stamp" became "time stamp", the
+`timestamp.*` codes in the time-stamp procedure are now spelled
+`timeStamp.*` as the code table always had them, RFC 2630 became RFC 5652,
+RFC 8152 RFC 9052, RFC 7230 RFC 9110. Section 14.8 itself has no text of
+its own; its subsections are compared one by one.
+
+| 2.5 § | 2.4 § | rule (paraphrased) | where | verdict | how known |
+|---|---|---|---|---|---|
+| 14.2.1 | 15.2.1 | One consolidated result for every manifest in the store, now "per the CDDL in §14.2.2" (G.7.3). | `ValidationResult::toArray()`, `IngredientManifestCheck` (SPEC-021) | covered | measured: `IngredientManifestCheckTest` AC3, `IngredientDeltasTest` AC9 |
+| 14.2.1, 14.2.2 | 15.2.1 | Each status has a code and optionally a url and an explanation. **New:** a status may carry `resourceUrl` instead of `url`, for one entry of a linked-resource-integrity assertion; `success` is deprecated. | `ValidationStatus` writes `url`. No code this verifier raises concerns such an entry. A recorded status (an ingredient's `validationResults`) without `url` acknowledges nothing here (`IngredientManifestCheck::recorded()`), which can only leave a code standing, never remove one | covered | read |
+| 14.2.1 | 15.2.1 | A custom code follows the namespace syntax. | `signingCredential.expired` fits it | covered | read |
+| 14.2.1, 14.2.2 | 15.2.1 | A claim generator records `validationResults`, with `specVersion` and either `trustListUri` (now deprecated) or the new `trustListUris` array. | a rule for writers | n/a | — |
+| Appendix D | 15.2.2 | The standard codes, verbatim. 2.5 moved the table to Appendix D. | `StatusCode`: 74 of Appendix D's 126 codes, none spelled differently. 21 codes are new in 2.5 (linked resource integrity, segment hash, `claim.actions.missing`, `assertion.metadata.malformed`, `assertion.redacted`, `assertion.action.ingredientLocationMismatch`, `manifest.inaccessible.encrypted` and `.malformed`, `manifest.appendOnlyText.noSentinel`); 10 of 2.4's are gone, among them `manifest.text.corruptedWrapper` and `manifest.text.multipleWrappers`, which this verifier still emits for plain text (SPEC-060), and `manifest.timestamp.invalid` and `.wrongParents` | **partial** | measured: the code lists of both pages against `StatusCode.php` (step 581) |
+| Appendix D | 15.2.2 | Each code in its own kind. | as in the 2.4 reading: `ingredient.claimSignature.validated` informational here, as `c2patool` | by design | read |
+| 14.5.1 | 15.5.1 | The last manifest superbox in the store is the active manifest. | `ManifestStore::fromTree()` | covered | measured: as in the 2.4 reading |
+| 14.5.1 | — | **New.** Locating the store has no status code of its own. No store found is "no manifests"; where a method admits one store per location, more than one there is also "no manifests" (2.4 §15.5.2.1 said they are all invalid and the validation *should* act as if none was found). | every extractor refuses a second store (`general.error`, `Invalid`), and so does the text extractor (`manifest.text.multipleWrappers`, a 2.4 code 2.5 removed) | **candidate S4** (another outcome: `Invalid` where 2.5 says no manifest; see *Candidates*) | measured: `JpegManifestStoreExtractorTest` AC11, `PngManifestStoreExtractorTest` AC5, `WebpManifestStoreExtractorTest` AC7, `WavManifestStoreExtractorTest` AC6, `Id3ManifestStoreExtractorTest` AC6, `PlainTextTest` |
+| 14.5.1 | — | **New.** An implementation may say why no manifest was found. | the refusal names its reason | covered | as above |
+| 14.5.2.1 | 15.5.2.1 | The store is found at the format's standard place. | one extractor per format | covered | measured: each extractor's AC1 |
+| 14.5.2.1 | — | **New.** A store that cannot be read because it is encrypted: `manifest.inaccessible.encrypted`. A store that is readable but cannot be interpreted (malformed JUMBF, an unknown box format): `manifest.inaccessible.malformed`. | no format read here encrypts a store; a malformed store is refused as `general.error` or a claim code, `Invalid` either way. `c2pa-rs` 0.92.1 has neither code | **partial** (the code only, the same verdict) | read (`Verifier::verify()`; `c2pa-rs` source) |
+| 14.5.2.1 | 15.5.2.1 | Link header, embedded beats Link, stores left out of ingredients. | no HTTP; a rule for writers | n/a | — |
+| 14.5.2.3 | 15.5.2.3 | HTML: located as A.7 says; now also: more than one manifest element is "no manifests". | not a format here | n/a | read |
+| 14.5.2.4 | 15.5.2.4 | Structured text: located as A.9 says; now a whole procedure (delimiters, trimming, `data:` URIs, "no manifests" on any fault). | not read; a §A.9 block is "no manifest" here, as the procedure's own outcome for a validator that does not resolve it | n/a | measured: `PlainTextTest` AC3 |
+| 14.5.2.5 | — | **New.** Append-only text: the last sentinel line; `manifest.appendOnlyText.noSentinel`. | not a format here | n/a | — |
+| 14.5.2.6 | 15.5.2.5 | Unstructured text: located as A.8 says; now also: no valid wrapper, or more than one, is "no manifests". | `PlainTextManifestStoreExtractor` (SPEC-060, opt-in); none is no manifest; two are refused (S4) | covered for one and none; S4 for two | measured: `PlainTextTest` AC1, AC3 |
+| 14.5.2.7 | — | **New.** TIFF: the store is in the first or the last IFD. | TIFF is not read | n/a | — |
+| 14.5.2.8 | — | **New.** WARC: one `c2pa-provenance` record; more is "no manifests". | WARC is not read | n/a | — |
+| 14.5.3.1 | 15.5.3.1 | Without an embedded store, look elsewhere: now `image.jpg.c2pa`, then `image.c2pa`, also inside an archive. A remote store that is encrypted or malformed gets the new `manifest.inaccessible.*` codes. | no network and no sidecar lookup; an XMP URL is reported, never fetched (SPEC-013 amendment 9) | by design: no network | measured: `VerifierTest` AC14 |
+| 14.5.3.1 | 15.5.3.1 | A remote manifest that cannot be reached: `manifest.inaccessible`. | not fetched, so no code | by design: no network | measured: `VerifierTest` AC14 |
+| 14.5.3.2 | 15.5.3.2 | The Link header. | no HTTP | n/a | — |
+| 14.5.5 | 15.5.5 | The active manifest's hard binding decides whether the store belongs to the asset; a mismatch is the binding's own code, now also `assertion.segmentHash.mismatch`. | `DataHashCheck`, `BmffHashCheck`, `BoxHashCheck` (SPEC-090); collection and segment hashes refused | covered | measured: `DataHashCheckTest` AC2, `BmffHashCheckTest` AC2, AC3 |
+| 14.7 | 15.7 | The claim's signature URI, the credential, `signingCredential.invalid`, `algorithm.unsupported`, the time stamp first, the chain, anchor dates, `untrusted`/`trusted`, `claimSignature.mismatch`/`validated`, the header buckets. Text only. | as in the 2.4 reading (ten rows) | as in the 2.4 reading: all covered; the anchor's `trusted` date and the untrusted state by design | as in the 2.4 reading |
+| 14.8.2 | 15.8.2 | The time-stamp checks: algorithm, signature (RFC 5652, was RFC 2630), `messageImprint`, its hash algorithm, the countersigned bytes, the TSA chain, `credentialInvalid`, the TSA's validity, `trusted` and `validated`, time stamps after the TSA expired, the attested time used. The codes are now spelled `timeStamp.*`. | as in the 2.4 reading (eleven rows): the algorithm table holds RSA PKCS#1 v1.5 (**partial**, P05-3); a CMS signature that fails is `timeStamp.untrusted`, not `.mismatch` (**partial**, the code only, P05-9); a CA outside its validity at `genTime` is `timeStamp.untrusted` (**partial**, the code); the rest covered | as in the 2.4 reading | as in the 2.4 reading |
+| 14.8.2 | 15.8.2 | Trusted and validated: `genTime` within the signer's and every CA's validity. **Changed:** 2.5 adds that this success is `claimSignature.insideValidity`, which 2.4 named only for the path without a time stamp. | the signer at the time stamp's time; a failure named `signingCredential.expired`, as `c2pa-rs`; `insideValidity` issued since step 555 as `c2patool` 0.29.0 does. CAs only in the trust walk | **partial** (unchanged: the failure's code, and CAs) | measured: as in the 2.4 reading; step 555 |
+| 14.8.2 | — | **New (explanatory).** A time stamp that fails a check does not reject the manifest; it is recorded under its informational code and the validator proceeds as if none were present. | `TimestampCheck`: every failure is informational and the time stamp is ignored | covered | measured: `TimestampCheckTest` SPEC-017 AC3–AC5, `TsaMatrixTest` |
+| 14.8.2 | 15.8.2 | TSA revocation need not be checked; no usable time stamp: the signer and the CAs at now. | as in the 2.4 reading | n/a; partial (as in the 2.4 reading) | as in the 2.4 reading |
+| 14.9 | 15.9 | CA revocation through AIA, stapled responses and certificate-status assertions; a revoked CA is `signingCredential.untrusted`; no method is not revoked; `rVals` decoded; online OCSP. Text only. | SPEC-030, SPEC-066, SPEC-086, SPEC-087 (six rows) | as in the 2.4 reading: covered; no network by design | as in the 2.4 reading |
+| 14.9.1 | 15.9.1 | Responses decoded per RFC 6960 §3.2; the conditions for "not revoked"; `notRevoked`, `revoked`. Text only. | `OcspCheck` | as in the 2.4 reading | as in the 2.4 reading |
+| 14.9.1 | 15.9.1 | ~~Check `revocationReason` to tell `removeFromCRL` from a revocation.~~ 2.5 dropped the sentence. | `OcspCheck::statusOf()` still does (`REASON_REMOVE_FROM_CRL`): a `removeFromCRL` response is not a revocation, which RFC 5280 says anyway | covered (the rule is gone; the behaviour stays, step 584) | measured: `OcspCheckTest` AC8 |
+
+### Candidates (§14.1 to §14.9)
+
+- **S4 — more than one store, or more than one text wrapper.** 2.4
+  said such stores are all invalid and a validator *should* act as if none
+  was found. 2.5 §14.5.1 makes it *shall*: "treated as if no manifests
+  were located", and removed `manifest.text.multipleWrappers`. This
+  verifier refuses the file as `Invalid` (`general.error`, or the removed
+  text code). Neither outcome calls the file `Valid`; they differ in what
+  the caller is told, a refusal or "no Content Credentials". What
+  `c2patool` 0.29.0 does with two stores was not looked up for this
+  step. A decision, after a measurement.
