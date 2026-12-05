@@ -89,7 +89,8 @@ word:
 | §12 and §13, read in step 580: 53 rows (merged where nothing between them changed), plus 7 new rules | see that section |
 | §14.1 to §14.9, read in step 581: 55 rows (merged where nothing between them changed), plus 10 new rules | see that section |
 | §14.10 to §14.12, read in step 582: 94 rows (merged where nothing between them changed), plus 13 new rules | see that section |
-| to be read again (steps 583 to 585) | 217 |
+| §16, read in step 583: 98 rows (grouped where 2.5 changed nothing a validator meets) | see that section |
+| to be read again (steps 584 and 585) | 119 |
 
 The plan, as revised in step 581 when §14 proved too large for one step:
 580 reads §12 and §13 (cryptography, trust), 581 §14.1 to §14.9, 582
@@ -445,7 +446,7 @@ list did not yet hold says so; step 585 adds it there.
 | 14.12.1.3.3 | 15.12.1.3 | **Changed.** A partly copied text: 2.4 rejected it, 2.5 treats a truncated or absent wrapper as no manifests, and a validator *may* say it looks like a fragment. | a truncated wrapper is `manifest.text.corruptedWrapper` (`Invalid`), an absent one no manifest | **partial** for the truncated wrapper (part of S4: refused where 2.5 says no manifest) | measured: `PlainTextTest` AC3, AC5 |
 | 14.12.1.4, 14.12.1.5, 14.12.1.6 | — | **New.** Structured text, ONNX and SafeTensors data hashes. | none of these formats is read | n/a | — |
 | 14.12.2 | 15.12.2 | BMFF: rendered content, streaming, progressive download, update purpose, `exclusions`, other exclusions, `pad`, the algorithm, subsets, the multi-asset fallback. Text unchanged where not named below. | `BmffHashCheck`, `FragmentedVerifier` | as in the 2.4 reading | as in the 2.4 reading |
-| 14.12.2 | — | **New.** A fragmented asset whose BMFF hash holds both `hash` and `merkle`: `assertion.bmffHash.malformed`. | an assertion with both is refused outright (SPEC-080, step 448) | covered | measured: SPEC-080 tests |
+| 14.12.2 | — | **New.** A fragmented asset whose BMFF hash holds both `hash` and `merkle`: `assertion.bmffHash.malformed`. | an assertion with both is refused outright (SPEC-080, step 448), as `assertion.bmffHash.mismatch` (`BmffHashCheck`) | **partial** (the same verdict, another code; corrected in step 583) | measured: `MdatMerkleTest` |
 | 14.12.3, 14.12.3.1, 14.12.3.2 | 15.12.3, 15.12.3.1, 15.12.3.2 | General box hash; JPEG 1; JPEG-XL. Text only. | `BoxHashCheck` (SPEC-090); JPEG-XL not read | as in the 2.4 reading | as in the 2.4 reading |
 | 14.12.4 | 15.12.4 | **Changed.** The multi-asset hash is tried after the hard binding of the *standard manifest* fails, and only if it is in `created_assertions`. | not implemented; a failed binding stays failed (issue #7) | gap (unchanged) | read |
 | 14.12.5.2, 14.12.5.3 | 15.12.5.2 | ZIP central directory; **new:** WARC collection hashes. | neither format is read | n/a | — |
@@ -470,3 +471,46 @@ forbidden label, `claim.actions.missing` as a code, the `processStart`
 check, and linked resource integrity. None of them lets a changed byte of
 the asset, a changed assertion or a broken signature pass: each is a rule
 about what a manifest may say.
+
+## §16 — Standard assertions (step 583)
+
+2.4 §18 is 2.5 §16, regrouped under new headings (content binding,
+provenance and workflow, ingredient, content description, trust and
+validation adjuncts, policy and disclosure, supporting structures). 132 of
+its 201 sections differ from 2.4; 98 rows of the 2.4 reading were read
+again against them. Most of the differences are the regrouping, CDDL laid
+out with its comments on separate lines, and rules for writers. Only the
+rows where 2.5 changed what a validator meets, or where the verdict moved,
+are spelled out; the rest keep their 2.4 verdict and evidence, with the new
+section number.
+
+| 2.5 § | 2.4 § | rule (paraphrased) | where | verdict | how known |
+|---|---|---|---|---|---|
+| 16.1, 16.9 | 18.1, 18.2, 18.3 | Labels and versions; no Codestream content type; deterministic CBOR; regions of interest; assertion metadata. (2.5 adds a "process time" pair, `processStart`/`processEnd`, read in step 582.) | as in the 2.4 reading | as in the 2.4 reading: n/a, by design | as in the 2.4 reading |
+| 16.2 | 18.4 | The table of standard labels, now with `c2pa.hash.segment` and `c2pa.linked-resource-integrity`. | the hash labels as in the 2.4 reading; the two new ones are step 582's *waits* | covered for the 2.4 labels; waits for the two new ones | as in the 2.4 reading |
+| 16.3.1, 16.3.2, 16.3.3 | 18.5, 18.6, 18.7 | The data, BMFF and box hashes: not in an external reference or cloud data; `start`/`length`; `pad`; the BMFF rules for `alg`, exclusions, subsets, offsets, paths, filters; the general box hash. | as in the 2.4 reading | as in the 2.4 reading (covered; by design for `pad` and the BMFF filters; **partial** for the box hash outside JPEG) | as in the 2.4 reading |
+| 16.3.1.6 | — | **New.** Special considerations for RIFF data hashes. | `RiffManifestStoreExtractor` and `DataHashCheck` (SPEC-055, SPEC-058): read in step 584 with Appendix A, which holds the RIFF embedding | to be read in step 584 | — |
+| 16.3.2.2 | 18.6.2 | **New wording.** A non-fragmented MP4 carries `hash`, `merkle`, or both; a fragmented one validated by a Merkle tree carries `merkle` and no `hash`; live segments carry `hash` and no `merkle`. | non-fragmented with both: `hash` first, then the tree over the `mdat` (SPEC-080); fragmented with both: refused as `assertion.bmffHash.mismatch` (`BmffHashCheck`), where 2.5 §14.12.2 names `assertion.bmffHash.malformed`; live segments are not read | covered; **partial** for the fragmented case's code (the same verdict; step 582's row, corrected here) | measured: `MdatMerkleTest` AC1, AC3, AC5 |
+| 16.3.2.3, 16.3.2.6 | 18.6.3, 18.6.6 | `initHash` for fragmented MP4 only; chunk validation; several init segments; `uniqueId`/`localId`; block sizes. | as in the 2.4 reading | as in the 2.4 reading | as in the 2.4 reading |
+| 16.3.4 | 18.8 | **Changed.** The collection hash's `uri` is a relative URI except in container formats whose members have an absolute URI of their own (WARC). | refused by name | n/a (refused) | read |
+| 16.3.5 | 18.9 | The multi-asset hash. | not read (issue #7) | n/a | read |
+| 16.3.6 | — | **New.** The segment hash assertion (`c2pa.hash.segment`) for append-only text: `version` 1, `sentinelLength`, `predecessorSentinel`. | append-only text is not read; the label is step 582's *waits* | n/a | — |
+| 16.3.7 | 18.10 | Soft binding: label, `alg`, `blocks`, `pad`; the algorithm list; the resolution API. | as in the 2.4 reading | as in the 2.4 reading: by design, n/a | as in the 2.4 reading |
+| 16.4.1 | 18.15 | The actions assertion: label, names, `allActionsIncluded` (2.5: the generator *shall* set it; consumers may read its absence as "more actions"), `when` (2.5: also `whenStart`/`whenEnd`, step 582), `digitalSourceType`, parameters, the references of `opened`, `placed`, `removed`, `transcoded`, `repackaged`, `translated`, `redacted`, `relatedAssertions`, templates (2.5: `templateParameters` deprecated in favour of `parameters`), the v1 rules. **New:** unique identifiers for actions (§16.4.1.4.6), "removing previous ingredients" (§16.4.1.11) and the relationship between actions and ingredients (§16.4.1.12), the validator side of which is §14.10.4.2.4 (step 582). | as in the 2.4 reading; templates are not merged (nothing is displayed) | as in the 2.4 reading; n/a for the consumer rules | as in the 2.4 reading |
+| 16.4.2 | 18.24 | The external reference: label, placement, `label`, `location`, `size`, nothing fetched, process evidence. | `ExternalReferenceCheck` (SPEC-032) | as in the 2.4 reading | as in the 2.4 reading |
+| 16.4.3 | — | **New.** Linked resource integrity: relative URIs resolved against the asset's own location, never a working directory; `allURIsIncluded`; retrieval optional. | not read (step 582: *waits*) | n/a beyond step 582's row | — |
+| 16.4.4, 16.4.5 | 18.20, 18.27 | Asset reference; repository receipt. | as in the 2.4 reading | by design | as in the 2.4 reading |
+| 16.5 | 18.16 | The ingredient assertion: `relationship`; the matching action; `dc:title`, `dc:format`; `data`, thumbnails; `activeManifest`, `claimSignature`; `digitalSourceType`; recorded results; metadata. 2.5 adds `relatedAssertions` (§16.5.11; the validator side is §14.11.3.2, step 582). | as in the 2.4 reading | as in the 2.4 reading | as in the 2.4 reading |
+| 16.5.13.4.3 | 18.16.12.4 | **Changed.** 2.4: a v3 ingredient without `activeManifest` carries no `validationResults`. 2.5: it may, for instance to record `manifest.inaccessible` for a remote manifest that could not be retrieved. | `IngredientAssertion::fromAssertion()` never refused results without a manifest; it requires them only beside an `activeManifest` | covered (the 2.4 *by design* is now the 2.5 rule) | read |
+| 16.5.13.4.3 | 18.16.12.4 | **Changed.** `trustListURI` became `trustListUri`, deprecated, beside a new `trustListUris` array naming only the lists that held a matching anchor. | a rule for writers; recorded results are compared by code and url only | n/a (writer; informational) | read |
+| 16.6 | 18.11, 18.13, 18.14, 18.17, 18.21, 18.22, 18.23 | Thumbnail, alternative content representation, asset type, font information, depth map, cloud data, metadata. | as in the 2.4 reading (SPEC-063, SPEC-065) | as in the 2.4 reading | as in the 2.4 reading |
+| 16.7.1, 16.7.2 | 18.19, 18.18 | Certificate status; time stamps. | as in the 2.4 reading (SPEC-066, SPEC-064) | as in the 2.4 reading | as in the 2.4 reading |
+| 16.7.3 | 18.25 | Session keys. | step 578: an assertion of live media | n/a (gap #8 belongs with live video) | read |
+| 16.8 | 18.26, 18.28, 18.29 | Environmental sustainability; AI disclosure (the CDDL keys now quoted). | as in the 2.4 reading | by design, n/a | as in the 2.4 reading |
+
+### Candidates (§16)
+
+None. One row of step 582 was corrected here: a fragmented BMFF hash with
+both `hash` and `merkle` is refused as `assertion.bmffHash.mismatch`, not
+under 2.5's `assertion.bmffHash.malformed`. The verdict is the same; the
+row now says *partial (the code)*.

@@ -12878,3 +12878,11 @@ README are where the disclosure lives.
 - Measured: the per-section diff of §14.10 to §14.12; `c2pa-rs` 0.92.1's source for the 2.5 rules of these sections.
 - Reasoned: each changed rule against the code named in the rows.
 - Decided by Maurice: none.
+
+## 2026-12-05 — Step 583: reading C2PA 2.5, §16
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en doe stap 583".
+- Produced: the §16 section of `docs/reading-c2pa-2.5.md`, a correction to one row of step 582's section, `notes/step-583-reading-2.5-assertions.md`, `NOTES.md`.
+- Measured: the per-section diff of 2.5 §16 against 2.4 §18, filtered to validator-relevant lines.
+- Reasoned: the changed rules against `IngredientAssertion` and `BmffHashCheck`.
+- Decided by Maurice: none.
