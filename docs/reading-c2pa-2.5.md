@@ -1,0 +1,248 @@
+# Reading C2PA 2.5 against the verifier
+
+This document does for C2PA 2.5 what `docs/reading-c2pa-2.4.md` did for 2.4:
+every rule a validator has to meet, beside the place where this verifier
+meets it, and how that is known. It is built as a difference on the 2.4
+reading rather than from scratch, because most of the text did not change.
+Steps 579 to 584 build it; this is the first.
+
+The text was read from
+<https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html>
+(SHA-256 of the page as fetched on 2026-12-05: `9a6f89ce…c7d6`), and compared
+with the 2.4 page fetched the same day (`46b1fab9…f7f0`; the 2.4 reading's
+copy of 2026-10-09 hashed differently, `d55caebd…d26d`, so the 2.4 page has
+been edited since, and the comparison uses today's copy).
+
+**Why it is needed.** Between October and December 2.5 was read only where
+its own change list pointed (steps 416 to 418). Step 578 showed what that
+misses: the rule behind gap #8 had moved and its context changed, and the
+first estimate for it was wrong because the reading had not been checked.
+
+## How to read the tables
+
+The verdicts are those of the 2.4 reading: **covered**, **partial**, **by
+design**, **n/a** and **candidate**; *how known* is **measured** or
+**read**. A row carried over keeps its 2.4 verdict and evidence word for
+word. Its first column is the 2.5 section, its second the 2.4 section.
+
+## How the rows were carried over (step 579)
+
+Both pages were turned into text by a script, section by section. A
+section's text includes its subsections, and before comparing, the
+section numbers in it, its punctuation and its case are taken out, so a
+cross-reference that only moved does not count as a change. A row of the
+2.4 reading is carried over only if the text of its section is identical
+to the text of exactly one section of 2.5. A row whose section changed in
+any word, here or in a subsection, is read again.
+
+**Measured** (the scripts ran on 2026-12-05):
+
+- 2.4 has 609 numbered sections; 221 of them reappear word for word in 2.5,
+  none ambiguously.
+- The 2.4 reading has 566 rows with a section number. 147 carry over;
+
+  417 are to be read again; 2 name a section that has no heading of its own
+  (a probe description and `18.28.2`), and are read again too.
+
+- As a second view, the sentences that hold *shall*, *should*, *must* or
+  *required*: 1,237 in 2.4 and 1,597 in 2.5. 1,005 reappear unchanged, 152
+  changed a little (80% or more alike), 440 are new, and 80 of 2.4's are
+  gone. The count is coarse (a reworded sentence counts as new), and it is
+  not the measure for carrying rows: it only shows where the new text is.
+  Most of it sits in Appendix A (embedding, 122 sentences), validation
+  (§14.10 and §14.12, 84), live media (§15.5, 35), standard assertions
+  (§16.3 to §16.5, 63) and the CDDL of Appendix G (26).
+- Ten carried rows, drawn at random, were compared by hand with the 2.5
+  text of their section: all ten say the same there.
+
+**What the method cannot see.** Stripping section numbers hides a
+cross-reference that now points at a different rule. A rule stated in
+another section that changed, but applied in an unchanged one, is not
+caught here either; the chapters read again in steps 580 to 583 cover it
+from the other side.
+
+**The chapters moved.** Measured from the sections that reappear word for
+word:
+
+| 2.4 | 2.5 | what |
+|---|---|---|
+| §6 | §8 | assertions |
+| §8 | §9 | unique identifiers |
+| §9 | §12 | binding to content |
+| §13 | §12 | cryptography |
+| §14 | §13 | trust model |
+| §15 | §14 | validation |
+| §17 | Appendix B | user experience |
+| §18 | §16 | standard assertions |
+| §19 | §15 | live media |
+| Appendix B, C | Appendix C, E | |
+
+## Where the reading stands
+
+| | rows |
+|---|---|
+
+| carried, covered | 98 |
+| carried, by design | 21 |
+| carried, n/a | 21 |
+| carried, partial | 7 |
+| to be read again (steps 580 to 583) | 419 |
+
+The plan: step 580 reads §12 and §13 (cryptography, trust), 581 §14
+(validation), 582 §16 (standard assertions), 583 Appendix A, §15 (live
+media, as one block that belongs with live video) and the rest, 584 the
+rules 2.4 had and 2.5 dropped, and the tally. A rule this verifier does not
+meet, where the gap could give a verdict more lenient than `c2patool`'s, is
+a candidate, probed as in the 2.4 reading.
+
+## Rows carried over from the 2.4 reading
+
+| 2.5 § | 2.4 § | rule (paraphrased) | where | verdict | how known |
+|---|---|---|---|---|---|
+| 5.2 | 5.2 | Implementations should tolerate unknown data, keep the manifest intact, and report partial interpretation instead of rejecting the manifest. | as above: what affects the verdict and is not understood makes the file `Invalid` with a status code | by design: fail closed (README, "Fail closed") | read |
+| 8.4 | 6.4 | Assertion labels are unique within a manifest. | `Manifest::resolve()` resolves an entry to the first box of that label; `HashedUriCheck::check()` reports the second box `assertion.undeclared`, a failure. `c2patool` refuses the same file outright (`tests/Fixtures/binding/README.md`, `assertion-duplicate-label`) | covered | measured: `HashedUriCheckTest` "AC5: a box the claim does not name: assertion.undeclared" |
+| 8.5 | 6.5 | Validators should not validate input against the published schemas. | no CDDL or JSON schema is used. The shape checks that exist are the §15 rules for the fields the verifier reads (e.g. SPEC-012 step 2), failing closed | covered | read |
+| 8.7 | 6.7 | Externally hosted data (cloud data, external references) is neither retrieved nor validated during manifest validation. | no network in the verification path; `ExternalReferenceCheck` reads the `url` as data only (SPEC-032); a `c2pa.cloud-data` assertion is only hash-checked as an assertion | covered by construction | measured: `IconReferenceTest` "AC5: an external icon resolves to nothing, and is not fetched"; the rest read |
+| 9.2 | 8.2, 8.3 | Re-labelling a conflicting manifest (`:n_1`); identifiers for assets without a manifest. | — | n/a (generator) | read |
+| 10.1 | 10.1 | The claim's CBOR follows RFC 8949 core deterministic encoding. | `CborDecoder` also decodes indefinite lengths; the encoding of the claim is not checked | by design: c2pa-rs's own fixtures break the rule and `c2patool` reads them (SPEC-006 amendment 2) | read; SPEC-006 AC6 |
+| 10.1 | 10.1 | Validators should still accept the deprecated `c2pa.claim` label and its claim-map. | `Manifest::read()` maps `c2pa.claim` to version 1; `Claim::fromMap()` has the v1 field set | covered | measured: `ManifestStoreTest` AC5 (the Adobe v1 store) |
+| 10.2.2 | 10.2.2 | The claim's `alg`, when present, is one of the §13.1 algorithms. | `HashedUriCheck::check()`, `DataHashCheck` and `BmffHashCheck` refuse it (`algorithm.unsupported`, or a mismatch for BMFF) when they fall back on it. A claim `alg` outside the list that no entry and no binding falls back on is not refused, as in `c2patool` 0.28.1 and 0.28.3 (step 428) | by design (equal to `c2patool`, measured) | measured: `HashedUriCheckTest` AC7, `DataHashCheckTest` AC7; `ClaimAlgTest` "AC10: a claim alg outside §13.1 that no entry and no binding falls back on…" (`claim-alg/entries-alg-claim-sha224.mp4`, `Trusted` in both) → P02-5 |
+| 10.2.2 | 10.2.2 | Without a claim `alg`, every hashed URI and hard binding names its own. | the entry's `alg`, else the claim's, else `algorithm.unsupported` | covered | measured: `HashedUriCheckTest` AC7, `DataHashCheckTest` AC7; `c2pa-rs/no_alg.jpg` is `Invalid` with `algorithm.unsupported` (ran `bin/c2pa-verify`) |
+| 10.2.2 | 10.2.2 | `signature` is present and names the claim signature of the same manifest by absolute URI. | `Manifest::checkReferences()`: the URI must resolve to this manifest's own signature box, else `claim.signature.missing`. A relative URI is also resolved, the form the spec's own example writes | covered | measured: `ManifestStoreTest` AC9, AC10 |
+| 10.2.2 | 10.2.2, 10.3.2.1 | `created_assertions` is present and holds at least one reference. | `Claim::hashedUris()` refuses an empty or non-list value | covered | measured: `ManifestStoreTest` AC9; empty: `ManifestStoreTest` "AC9: an empty assertion list, a null claim_generator_info and a name that is not text are malformed…", in a file too (`absence/created-empty.png`, step 436) |
+| 10.2.2 | 10.2.2, 10.3.2.1 | In a standard manifest, `created_assertions` includes a hard binding. | `Verifier::check()` with `hardBindingGatheredOnly()`: a binding listed only in `gathered_assertions` is `claim.hardBindings.missing` (SPEC-013 amendment 13) | covered | measured: `VerifierTest` AC15, AC19 |
+| 10.2.2 | 10.2.2 | `gathered_assertions`, when present, holds at least one reference. | `Claim::hashedUris()` | covered (stricter than c2pa-rs, which drops an optional field it cannot decode) | measured: `ManifestStoreTest` "AC9: an empty assertion list, a null claim_generator_info and a name that is not text are malformed…" (step 436) |
+| 10.2.2 | 10.2.2 | `redacted_assertions`, when present, holds at least one URI. | `Manifest::redactionsOf()` reads only absolute string entries; an empty or malformed list excuses nothing, so it can only add refusals | covered in effect | read; under the mutation that reads relative entries too (step 436) no file moves, and `ManifestStore::scopedRedactions()` applies absolute entries only, so a relative one can add a refusal and excuse nothing |
+| 10.2.3.1 | 10.2.3.1 | `claim_generator_info` is present. | required in v2 (absent or null refused); an empty list is read as present and silent (SPEC-007 amendment 4, SPEC-022 AC8) | covered; by design for the empty list (as `c2patool` renders it) | measured: `ManifestStoreTest` AC9, `UpdateManifestTest` AC8; an empty map in v2: `ManifestProbesTest` AC19 (step 436) |
+| 10.2.3.1 | 10.2.3.1 | A manifest consumer uses `claim_generator_info` to present the generator. | `ManifestStore::toArray()` renders it in `c2patool`'s shape | covered | measured: `ManifestStoreTest` AC6, AC7 |
+| 10.3.2.4 | 10.3.2.4 | The Sig_structure payload is the serialized claim, in detached mode. | `CoseSign1::fromBytes()` refuses a present payload; `sigStructure()` takes the claim box's bytes | covered | measured: `CoseSign1Test` AC5, AC8 |
+| 12.2.1 | 9.1 | A manifest has at most one hard binding. | `DataHashCheck::check()` and `Verifier` (via `HardBindings::in()`): two boxes, also `c2pa.hash.data` beside `c2pa.hash.data__1`, → `assertion.multipleHardBindings` | covered | measured: `DataHashCheckTest` "AC8: exactly one hard binding", "AC11: c2pa.hash.data beside c2pa.hash.data__1 is two hard bindings…" |
+| 12.2.2.7 | 9.2.5 | A collection is bound with the collection data hash. | `c2pa.hash.collection.data` refused by name (`DataHashCheck::check()` → `general.error`) | n/a (refused) | read |
+| 12.2.3.1 | 9.3.1 | A soft binding is never used as a hard binding. | `HardBindings::isHardBinding()` knows only `c2pa.hash.*` labels; a manifest with a soft binding and no hard binding gets `claim.hardBindings.missing` | covered by construction | measured: a soft binding counted as a hard binding fails `ActionsContentTest` AC7, `CloudDataCheckTest` AC9, `DataHashCheckTest` AC6 (step 441) |
+| 12.2.3.2 | 9.3.2 | The soft-binding `alg` should come from the published list. | generator rule; the verifier does not evaluate soft bindings | n/a (generator) | read |
+| 12.3.7 | 13.2.7 | A consumer that shows a signer icon takes it from the certificate's logotype (RFC 9399), else from elsewhere. | the library shows no icon and reports none | n/a | read |
+| 13.3.2 | 14.3.2 | A manifest is Well-Formed, Valid or Trusted; Trusted implies Valid, Valid implies Well-Formed. | `ValidationResult`: `Invalid`, `Valid`, `Trusted`, the vocabulary of `c2patool`; Well-Formed is not reported as a state of its own | by design: `c2patool`'s `validation_state` is the only vocabulary (README, "`c2patool`'s verdict, verbatim") | read |
+| 13.3.3 | 14.3.3 | An asset is Valid when the bytes its content bindings cover are unchanged and its active manifest is Valid or Trusted. | the hard binding's failure codes make the file `Invalid` (SPEC-012 for `c2pa.hash.data`, SPEC-027 and SPEC-029 for ISOBMFF, and each format's reader for the bytes it excludes) | covered | measured: those specs' tests |
+| 13.3.4 | 14.3.4 | Well-Formed: the normative requirements, the assertions allowed for the manifest's type, the assertion rules, the ingredient rules. | each through its own spec; §15.10 and §15.11 will be read in their own steps | covered, as far as those chapters are | read |
+| 13.3.5 | 14.3.5 | Valid: Well-Formed; unmodified since signing; `claimSignature.validated`; `claimSignature.insideValidity`; not `signingCredential.ocsp.revoked`. | `ValidationResult` reads it the other way round, as `c2pa-rs` does: `Valid` is at least one success and no failure but `signingCredential.untrusted`. `ocsp.revoked` is a failure (SPEC-030) | covered in effect | measured: of 29,915 `Valid` or `Trusted` reports (every fixture under no settings and each settings file, 103,796 runs), none lacks `claimSignature.validated` or `claimSignature.insideValidity`; `OcspCheckTest` AC3 → candidate C2 for a positive check |
+| 13.3.6 | 14.3.6 | Trusted: Valid, and `signingCredential.trusted`. | `ValidationResult`: the active manifest's own `signingCredential.trusted` and no failure (SPEC-014 amendment 6) | covered | measured: the same run, none `Trusted` without it; an untrusted ingredient signer beside it: `IngredientDeltasTest` AC9 (step 434) |
+| 13.4.1 | 14.4.1 | A validator keeps a list of accepted EKUs and, for each, a list of trust anchor configurations. | `trust_config` (the EKUs) and `trust.anchors` (the anchors) are kept, but not tied together per EKU | by design: gap recorded in `docs/conformance.md` (which names it §14.5.1.2; see C3) | read |
+| 13.4.1 | 14.4.1 | A trust anchor configuration holds the anchor's certificate; it should hold a `notBefore` and, once trust ended, a `notAfter`; when present, the configuration is not used outside them. | the programme's JSON trust lists (`--trust-list`, `TrustSettings::fromTrustLists()`, SPEC-079) carry per anchor a history of statuses: an `untrusted` stretch is a `notAfter`, and the anchor does not count inside it at the judged time. A `trusted` date is not read as a `notBefore`: the list's schema calls it the date the certificate was added (amendment 1; issue #9). The PEM settings (`c2patool`'s format) carry no dates. An anchor's own validity is judged (SPEC-014 amendment 5) | covered (SPEC-079 with amendment 1); the `trusted` date by design | measured: `TrustListDatesTest` "AC3: a signer anchor untrusted after the signature still counts; untrusted before, it does not" |
+| 13.4.1 | 14.4.1 | For `c2pa-kp-claimSigning` the anchors include the C2PA Trust List. | the library bundles no list and fetches none (`docs/trust-settings.md`); the caller's settings hold the anchors. The OID is accepted (`CertificateProfileCheck::BUILT_IN_EKUS`). The WordPress plugin bundles the list | by design (a library; its users bundle the list) | read |
+| 13.4.1 | 14.4.1 | A validator should let the user add anchors, for that EKU and others. | settings files, `trust_config` | covered | measured: SPEC-014, SPEC-031 tests |
+| 13.4.3 | 14.4.3 | A private credential store applies to claim signatures only, never to timestamps. | the `allowed_list`: refused in a non-`"manifest"` entry (`TrustAnchorSet`); empty in the TSA's settings (`TimestampCheck::tsaSettings()`) | covered | measured: `TrustAnchorsTest` AC3, AC4 for its place; `TimestampCheckTest` "SPEC-017 AC13: a TSA certificate on the allowed list does not make the timestamp trusted" (step 434) |
+| 13.4.3 | 14.4.3 | Its entries are trusted only as signers; they issue nothing and are not anchors. | `ChainCheck::checkCertificates()` compares the leaf with the list; `anchorsOf()` never includes it | covered | measured: `ChainCheckTest` AC3; the issuing side: `ChainCheckTest` "AC3: a CA certificate in the allowed list trusts no certificate it issued" (step 434; `c2patool` 0.28.1 and 0.28.3 the same) |
+| 13.4.3 | 14.4.3 | Not pre-configured; entries added and removed only at the user's request. | the library holds no store of its own; it reads the caller's settings | covered by construction | read |
+| 13.5.1.2 | 14.5.1.2 | A certificate in the private credential store is accepted; that store is not used for timestamps. | as in §14.4.3 | covered | as there |
+| 13.5.1.2 | 14.5.1.2 | Otherwise the chain is built and validated by RFC 5280 §6 for the purpose and that purpose's anchors; any failure rejects it. | `ChainCheck` (SPEC-014, SPEC-046, SPEC-048, SPEC-049); separate TSA anchors (SPEC-031) | covered | measured: the trust and timestamp matrices (SPEC-061, SPEC-062) |
+| 13.5.1.2 | 14.5.1.2 | A certificate is authorised for a purpose only by that purpose's EKU. | `ekuFaults()` with the settings' `trust_config` | covered | measured: SPEC-015 |
+| 13.5.1.2 | 14.5.1.2 | A claim signer has an EKU the validator holds anchors for, and only those anchors are used. | anchors are not tied to EKUs (as §14.4.1) | by design | read |
+| 13.5.1.2 | 14.5.1.2 | Every certificate but the private store's complies with the profile; at most one of the three purposes. | the leaf always, an allowed-list leaf included (stricter than §14.5.1.2, read); the purposes by `ekuFaults()` | covered for the leaf | measured: SPEC-015 → C4 for the others |
+| 13.5.1.2 | 14.5.1.2 | A CA's EKU, if present, is ignored. | the chain walk does not read an issuer's EKU | covered | read |
+| 14.3 | 15.3 | A consumer should not show data of a manifest or asset that is not Valid; if it does, it warns that it is not valid and is not to be attributed to the signer (nor, for an ingredient, to the asset's signer). | the report carries `validation_state` and every failure beside the manifest data, in `c2patool`'s shape; it states no non-attribution warning. Display is the caller's (the WordPress plugin) | **partial** | read (`Cli\Command`, `VerificationReport`) → P04-6 |
+| 14.4.1 | 15.4.1 | A hard binding's hash algorithm is its own `alg`, else the claim's; with neither, `algorithm.unsupported`. | `DataHashCheck::check()` and `BmffHashCheck::assertionOf()`: the assertion's own `alg`, else the claim's (SPEC-027 amendment 8); with neither, `algorithm.unsupported` (SPEC-027 amendment 9, step 427). A claim without `alg` whose entries and binding name their own is judged; `c2patool` refuses it (`docs/comparison.md`) | covered (SPEC-027 amendment 9) | measured: `DataHashCheckTest` AC7 (with neither, `binding/alg-missing-everywhere.png`, step 431), `BmffProbesTest` "AC9: a BMFF hash without alg uses the claim's…", `ClaimAlgTest` "AC10: a BMFF hash with no algorithm named…" |
+| 14.4.2 | 15.4.2 | A hashed URI's algorithm is its own `alg`, else the nearest enclosing one, else the claim's; with none, `algorithm.unsupported`. | `HashedUriCheck` for the claim's assertion lists: entry, else claim, else `algorithm.unsupported`. `c2pa-rs` is stricter: its loader refuses any claim without `alg` (`store.rs`, `from_jumbf_impl`) | covered | measured: `HashedUriCheckTest` AC7 → P04-3 |
+| 14.4.2 | 15.4.2 | (the same, for an ingredient's `c2pa_manifest` and `claimSignature` references) | the ingredient claim's `alg` is used, never the reference's own, as `c2pa-rs` does | by design: SPEC-052 amendment 1 | measured: `IngredientHashAlgorithmTest` AC1 |
+| 14.4.3 | 15.4.3 | A `hashed_ext_uri` uses its own `alg`; without one, `algorithm.unsupported`. | `ExternalReferenceCheck::fault()`: a `hash` without `alg` is `assertion.external-reference.malformed`, a failure under another code. Nothing is fetched, so the `alg` is never used | **partial** | measured: `AssertionRulesTest` AC5 (`reference-hash-without-alg`) → P04-5 |
+| 14.4.4 | 15.4.4 | The algorithm must be on §13.1's allowed or deprecated list, else `algorithm.unsupported`. | data hash and hashed URIs: `algorithm.unsupported`. BMFF assertion and merkle map: refused as `assertion.bmffHash.mismatch` (`BmffHashCheck::check()` catches the `HashException`) | **partial** | measured: `DataHashCheckTest` AC7, `HashedUriCheckTest` AC7, `BmffHashCheckTest` AC6 → P04-5 |
+| 14.4.4 | 15.4.4 | A deprecated algorithm earns `algorithm.deprecated` (informational). | 2.4's deprecated list is empty (§13.1, pack p03), so there is nothing to report | n/a | read |
+| 14.5.2.2 | 15.5.2.2 | PDF: one store per update section; several in one section are invalid. | PDF is not a format here: `general.error`, "unsupported file type" (`Verifier::verify()`, step 1) | n/a | read |
+| 14.5.4 | 15.5.4 | A compressed manifest is decompressed first; a failure, or contents that are no manifest, is `manifest.compressed.invalid`. | closed: `JumbfParser::refuseUnreadable()` refuses `c2cm`, and a `brob` box is refused by name (`general.error`) | n/a | measured: `JumbfParserTest` AC13, `UpdateManifestTest` AC7 |
+| 14.6.1 | 15.6.1 | The claim is the `c2cl` superbox labelled `c2pa.claim.v2` (or `c2pa.claim`); exactly one; more is `claim.multiple`. | `Manifest::read()`: counts the `c2cl` boxes (`claim.missing`, `claim.multiple`); another label is `claim.malformed` | covered | measured: `ReportTest` AC6 (`claim/second-claim`), `VerifierTest` AC7 (`claim/second-claim.png`) |
+| 14.6.2 | 15.6.2 | Claim CBOR that is not well-formed (RFC 8949 Appendix C) is `claim.cbor.invalid`. | `Manifest::read()` → `decodeCbor()` with `ClaimCborInvalid`; a claim that is not a map too. (`c2pa-rs` says `claim.malformed` here) | covered | measured: `ReportTest` AC6 (`claim-duplicate-key`), `VerifierTest` "AC7: a claim a real writer left with trailing bytes is claim.cbor.invalid" |
+| 14.6.2 | 15.6.2 | A v2 claim lacking `instanceID`, `signature`, `created_assertions` or `claim_generator_info` is `claim.malformed`. | `Claim::fromMap()` (a `null` counts as absent) | covered | measured: `ManifestStoreTest` AC9 |
+| 14.6.2 | 15.6.2 | A `claim_generator_info` without `name` is `claim.malformed`. | `Claim::generatorInfo()` refuses a map without `name`. A version 2 claim whose `claim_generator_info` is an empty map is `claim.malformed` too (SPEC-007 amendment 7, step 318); only a version 1 claim may carry an empty list (amendment 4) | covered (SPEC-007 amendment 7) | measured: `ManifestStoreTest` AC14; `ManifestProbesTest` "AC19: a version 2 claim whose claim_generator_info is an empty map is claim.malformed…" |
+| 14.6.2 | 15.6.2 | An `icon` in the generator info is validated as §15.10.3.3 says. | `IconReferenceCheck` (SPEC-034) | covered | measured: `IconReferenceTest` AC2, AC3 |
+| 14.8.1.1 | 15.8.1.1 | More than one token in `tstTokens`: `timeStamp.malformed`, and the time-stamps are ignored. | `TimestampCheck::checkHeader()`: more than one token is `timeStamp.malformed` and gives no time | covered (SPEC-017 amendment 9, step 316) | measured: `TimestampCheckTest` "SPEC-017 AC8" (amendment 9: a doubled header is malformed and gives no time) → P05-1 |
+| 14.8.1.1 | 15.8.1.1 | `sigTst`: the value is a `TimeStampResp`; a status other than 0 or 1 is `timeStamp.malformed` and ignored. | `TimeStampToken::status()` refuses, `checkHeader()` turns it into `timeStamp.malformed` | covered | measured: `TimeStampTokenTest` SPEC-016 AC6 (status 1 accepted, status 2 refused) |
+| 14.8.1.1 | 15.8.1.1 | `sigTst`: take the `timeStampToken` from the response. | `TimeStampToken::fromHeaderValue()` | covered | measured: `TimeStampTokenTest` SPEC-016 AC6 (both wrappers) |
+| 14.8.1.1 | 15.8.1.1 | `sigTst2`: the value is a bare `TimeStampToken`. | the same reader; either shape is read from either header, told apart by the first child | covered | measured: the same test |
+| 14.8.1.2 | 15.8.1.2 | Skip the time-stamp assertion step when a header token passed; follow it otherwise. | `TimestampAssertions::collect()` reads every manifest's `c2pa.time-stamp`; `TimestampCheck::forManifest()` uses a token when the header's did not pass (SPEC-064, step 333) | covered (SPEC-064) | read → P05-2 |
+| 14.8.1.2 | 15.8.1.2 | Look the manifest up in the map built from time-stamp assertions; try each token until one passes. | `TimestampAssertions::collect()` reads every manifest's `c2pa.time-stamp`; `TimestampCheck::forManifest()` uses a token when the header's did not pass (SPEC-064, step 333) | covered (SPEC-064) | read → P05-2 |
+| 14.8.3 | 15.8.3 | A validator may check the `iat` header against the signer's validity and the time-stamp; if it does, `timeOfSigning.insideValidity` / `outsideValidity`. | `iat` is not read; `c2pa-rs` defines the two codes but issues neither | n/a (the option is not taken) | read |
+| 14.9.2 | 15.9.2 | A validator may query the OCSP responder online. | through a revocation source the caller injects, for a trusted signer whose stored responses prove nothing (an `unknown` included, SPEC-086 amendment 3); off by default, and this package opens no connection (ADR-0007) | covered (SPEC-086) | measured: `RevocationSourceTest` AC1, AC5, AC6, AC10 |
+| 14.9.2 | 15.9.2 | No online check: issue `signingCredential.ocsp.skipped`. | issued whenever no stapled response gives an answer, with the reason | covered | measured: `OcspCheckTest` AC5, AC6, AC7 |
+| 14.9.2 | 15.9.2 | A query without a response: `signingCredential.ocsp.inaccessible`. | issued when the source returns nothing, fails, or returns a response that cannot be used, with the reason | covered (SPEC-086) | measured: `RevocationSourceTest` AC3, AC4 |
+| 14.9.2 | 15.9.2 | The rules for an online response: the window, `good` or `removeFromCRL`, an authorized responder, a revocation after the stamped time, `unknown` recorded, else revoked. | a fetched response is read and judged by the same code as a stapled one (SPEC-030, SPEC-066) | covered (SPEC-086) | measured: `RevocationSourceTest` AC1, AC2, AC3 |
+| 14.10.1.1 | 15.10.1.1 | Check the assertions a manifest type requires and forbids. | the rows of §15.10.1.2 and §15.10.1.3 below | covered, as far as those rows are | read |
+| 14.10.2 | 15.10.2 | Gather the redacted assertions of each ingredient manifest from `redacted_assertions`. | `Manifest::redactionsOf()`, `ManifestStore::redacting()`: the active manifest and the manifests the graph reaches (SPEC-035 amendment 5), each redaction only where it names an assertion of a manifest below the one declaring it, and never one of the active manifest, cycles included (amendments 6 and 7) | covered | measured: `RedactionTest` "AC1", "AC9: only a manifest the graph reaches may redact (amendment 5)"; `RedactionScopeTest` "AC10: a redaction reaches only below the manifest that declares it", "AC12: a redaction of the active manifest never applies…" |
+| 14.10.4.2.5 | 15.10.3.2.4 | No validation for `c2pa.metadata`; unlisted fields should not be rejected. | nothing checks it | covered by construction | read |
+| 14.10.4.2.6 | 15.10.3.2.5 | `c2pa.session-keys`: verify `signerBinding` with the session key over the signer's certificate. | not read: session keys sign live-video segments only (§18.25.1, chapter 19), which this verifier does not validate; the only code is `livevideo.sessionkey.invalid`, part of segment validation; `c2pa-rs` 0.91.1 does not read the assertion either | by design (live video, as chapter 19; step 334, decided by Maurice) | read (`PRED-CRYP-024`) → P06-8 |
+| 14.10.4.2.7 | 15.10.3.2.6 | `c2pa.time-stamp` is one CBOR map with at least one pair, else `assertion.timestamp.malformed`. | `TimestampAssertions::collect()` reads every manifest's `c2pa.time-stamp`; `TimestampCheck::forManifest()` uses a token when the header's did not pass (SPEC-064, step 333) | covered (SPEC-064) | read → P06-2 |
+| 14.10.4.2.7 | 15.10.3.2.6 | Keep the token for §15.8.2. | `TimestampCheck::forManifest()`: a token of a later manifest's `c2pa.time-stamp` gives the manifest it names a trusted time when the manifest's own header token is absent or failed (§15.8.1.2; SPEC-064, step 333) | covered (SPEC-064) | measured: `TimestampAssertionTest` "AC1: a later token keeps an earlier manifest alive…", "AC3: an untrusted or mismatched token does not help" |
+| 14.10.4.2.8 | 15.10.3.2.7 | At most one `exif.originalPreservationImage` representation, else `alternativeContentRepresentation.malformed`. | `Hash\AlternativeContentCheck` (SPEC-065, step 336); the index is checked in the active manifest only (§18.14.2.1) | covered (SPEC-065) | read (`PRED-ASSE-013`) → P06-8 |
+| 14.10.4.2.8 | 15.10.3.2.7 | Exactly one of `multiAssetPartIndex` / `embeddedOriginalPreservationImage`; the index needs a multi-asset hash and must be in bounds. | `Hash\AlternativeContentCheck` (SPEC-065, step 336); the index is checked in the active manifest only (§18.14.2.1) | covered (SPEC-065) | read (`PRED-ASSE-026`) → P06-8 |
+| 14.10.4.2.8 | 15.10.3.2.7 | The embedded image's hashed URI has a hash that matches, else `.hashMismatch`; otherwise record `.match`. | `Hash\AlternativeContentCheck` (SPEC-065, step 336); the index is checked in the active manifest only (§18.14.2.1) | covered (SPEC-065) | read (`PRED-ASSE-014`) → P06-8 |
+| 14.11.1 | 15.11.1 | Validate the active manifest; reject it on any failing step. | `Verifier::check()` | covered | measured: `VerifierTest` "AC10: the drift alarm" |
+| 14.11.2.1 | 15.11.2.1 | Validate every ingredient of a standard manifest, whatever its relationship. | `ManifestGraph::descend()` follows every reference, `inputTo` too; `IngredientManifestCheck::check()` | covered | measured: `ManifestGraphTest` "AC5", `IngredientManifestCheckTest` "AC3"; an `inputTo` ingredient's manifest: "AC3: an inputTo ingredient's manifest is validated as any other" (step 432) |
+| 14.11.2.2 | 15.11.2.2 | An update manifest's `parentOf` ingredient is validated. | the same walk | covered | measured: `UpdateManifestTest` "AC1" |
+| 14.11.2.3 | 15.11.2.3 | Time-stamp manifests in an ingredient are ignored. | `JumbfParser::refuseUnreadable()` refuses a `c2tm` box | by design: fail closed, stricter | measured: `UpdateManifestTest` "AC7: c2cm and c2tm stay refused; only c2um was opened" |
+| 14.11.3.3.2 | 15.11.3.3.2 | `activeManifest` url absent or unresolvable: `ingredient.manifest.missing`. | `descend()`: a label not in the store is `.missing`; a reference without url is `assertion.ingredient.malformed` | covered (one code differs) | measured: `IngredientDeltasTest` "AC6"; `IngredientAssertionTest` "AC2" |
+| 14.11.3.3.2 | 15.11.3.3.2 | Box hash per §15.4; differ or absent: `ingredient.manifest.mismatch`; equal: `.validated`. | `hash()`, for every assertion that names the manifest (SPEC-021 amendment 7); an absent hash is `assertion.ingredient.malformed` | covered | measured: `IngredientManifestCheckTest` "AC1", "AC12" |
+| 14.12.1.1 | 15.12.1.1 | Exclusions that overlap or are negative: `assertion.dataHash.malformed`. | `DataHashCheck::check()`; the list is sorted first, as `c2pa-rs` sorts it | covered | measured: `DataHashCheckTest` "AC5", "AC6" → P06-7 for unsorted lists |
+| 14.12.1.1 | 15.12.1.1 | After update manifests, widen the store exclusion and shift the later ones. | `DataHashCheck::check()` with `$adjustForUpdate`; the cover rule still applies afterwards | covered | measured: `UpdateManifestTest` "AC3: the stale exclusion is adjusted to the store, and no further". The shift of exclusions after the store has no file; without it they would no longer line up and fail as `mismatch`, stricter, never a wrong `Valid` (step 432) |
+| 14.12.1.1 | 15.12.1.1 | Hash all bytes but the exclusions; an exclusion past the end: `assertion.dataHash.mismatch`. | `DataHashCheck::check()`, `hashExcept()` | covered | measured: `DataHashCheckTest` "AC2"; past the end: the cover and allowance rules refuse the same exclusion with the same code, so the check changes only the explanation (step 432) |
+| 14.12.1.1 | 15.12.1.1 | An `alg` outside §13.1: `algorithm.unsupported`; no `hash`: `assertion.dataHash.mismatch`. | `DataHashCheck::check()` | covered | measured: `DataHashCheckTest` "AC6", "AC7" |
+| 14.12.1.1 | 15.12.1.1 | The store's exclusion holds only the store and padding, else `mismatch`. | `DataHashCheck::check()` (SPEC-012 amendment 7) | covered | measured: `DataHashCheckTest` "AC3: the store's exclusion holds the store and nothing else"; exclusions over the whole file: `DataHashCoversNothingTest` (step 432) |
+| 14.12.1.1 | 15.12.1.1 | Other exclusions: `assertion.dataHash.additionalExclusionsPresent`. | `DataHashCheck::check()`: an exclusion beyond the store is allowed only where a measured writer puts one, the APP1 Exif and XMP payloads of a JPEG's primary image, wholly inside one payload, and is then reported as `additionalExclusionsPresent`; anywhere else, and in every other format, it is `assertion.dataHash.mismatch` (SPEC-069, step 352). Stricter than `c2pa-rs` | covered (stricter, SPEC-069) | measured: `DataHashCheckTest` "AC4", `ExclusionAllowanceTest` "keeps the Pixel 10 file as it was…", "reports a PNG exclusion over the image data as a mismatch…" |
+| 14.12.1.1 | 15.12.1.1 | Ignore `pad` and `pad2`. | never read | covered by construction | read |
+| 14.12.1.1 | 15.12.1.1 | No error: `assertion.dataHash.match`. | `DataHashCheck::check()` | covered | measured: `DataHashCheckTest` "AC1" |
+| 14.12.1.1 | 15.12.1.1 | On a mismatch, try a multi-asset hash; without one, `mismatch`. | the mismatch stands; no fallback | by design: stricter (`docs/conformance.md` §3, `PRED-ASSE-021`) | read |
+| 14.12.1.2 | 15.12.1.2 | JPEG: the exclusion's length equals all C2PA APP11 segments together. | `DataHashCheck::check()`: the range holds exactly its pieces | covered | measured: `DataHashCheckTest` "AC3" |
+| 14.12.2.1 | 15.12.2.1 | Non-fragmented Merkle tree: leaves from `mdat` by fixed or variable block sizes; both present, or wrong sums: malformed. | `checkMdatMerkle()` (SPEC-080): `fixedBlockSize` splits the one `mdat` from offset 16 into leaves; both fields, neither, or `variableBlockSizes` alone are refused by name. Both present is `assertion.bmffHash.mismatch` where the letter says malformed, as `c2patool` 0.28.3 says (`fixed-and-variable`); a block size that is not an integer is malformed | covered for `fixedBlockSize`; `variableBlockSizes` by design (SPEC-080 AC8: `c2pa-rs` writes none by a setting) | measured: `MdatMerkleTest` AC1, AC6, AC8 (step 448) |
+| 14.12.2.1 | 15.12.2.1 | `count` against `hashes` and auxiliary boxes; fewer than the leaves: malformed; a leaf that differs: mismatch. | Fragmented: `checkMerkle()` needs an integer `count` of at least 1 (SPEC-028 amendment 2, step 317), complete over the fragments, each `location` inside it (amendment 1). Non-fragmented: `checkMdatMerkle()` needs `count` equal to the blocks of the `mdat`, `hashes` a row of the tree (the root or the leaves; a middle row refused, as `c2patool` refuses it), one proof box per block when the row is not the leaves, each `location` inside the count and none twice; a block that differs is a mismatch naming it. A wrong count is mismatch where the letter says malformed, as `c2patool` says (`count-five`) | covered | measured: `BmffProbesTest` AC9; `MdatMerkleTest` AC3, AC4, AC6 (step 448) |
+| 14.12.2.2 | 15.12.2.2 | Fragmented: no auxiliary box: malformed; a leaf that differs: mismatch. | `FragmentedVerifier`, `checkFragment()`: both are `mismatch` | covered (code differs) | measured: `FragmentedVerifierTest` "AC1"–"AC5"; no merkle box: "AC3: a fragment with no merkle box…" (`broken/seg_3-no-merkle.m4s`, step 432; `c2patool` 0.28.1 and 0.28.3 the same code) |
+| 14.12.3.3 | 15.12.3.3 | Font box hash. | fonts are not read | n/a | read |
+| 14.12.5.1 | 15.12.5.1 | Collection data hash. | `c2pa.hash.collection.data` refused by name, `general.error` | by design: closed | read |
+| 16.3.1.1 | 18.5.1 | The data hash's `alg`, when present, is an allowed algorithm (§13.1) and is the one used. | `DataHashCheck::check()`: `sha256`, `sha384`, `sha512`, else `algorithm.unsupported` | covered | measured: `DataHashCheckTest` AC7; an `alg` that is not text: "AC6, AC7, AC11: an alg that is not text, a hash of the wrong length, every hard binding of the table" (step 439) |
+| 16.3.1.1 | 18.5.1 | Without `alg`, the claim's `alg` decides. | `DataHashCheck::check()` (`$data['alg'] ?? claim alg`; neither → `algorithm.unsupported`) | covered | measured: `DataHashCheckTest` AC7 |
+| 16.3.1.1 | 18.5.1 | The hash value is in `hash`. | `DataHashCheck::check()`: none → `assertion.dataHash.mismatch`, as `c2patool`'s hard error | covered | measured: `DataHashCheckTest` AC6; a hash whose length is not the algorithm's: "AC6, AC7, AC11: an alg that is not text, a hash of the wrong length, every hard binding of the table" (step 439) |
+| 16.3.1.1 | 18.5.1 | Exclusions are in increasing order of `start`. | `DataHashCheck::check()` sorts them first, as `c2pa-rs` does (`hash_utils.rs`) | by design: SPEC-012 AC5 (`exclusions-unsorted.png` gives the same statuses as the sorted file) | measured: `DataHashCheckTest` AC5 |
+| 16.3.1.1 | 18.5.1 | Exclusions do not overlap. | `DataHashCheck::check()`: `assertion.dataHash.malformed` (`c2patool` says `.mismatch`) | covered | measured: `DataHashCheckTest` AC5 |
+| 16.3.1.1 | 18.5.1 | An exclusion stays inside one logical unit, does not cover header or length fields (free or pad data apart), and holds only the manifest store or asset metadata. | the exclusion holding the store may hold only the store (SPEC-012 amendment 7); exclusions that leave no byte to hash are a mismatch (SPEC-068); any other exclusion must lie wholly inside an APP1 Exif or XMP payload of a JPEG's primary image, else `assertion.dataHash.mismatch` (SPEC-069). Stricter than `c2pa-rs`, which judges none of this | covered (stricter, SPEC-068 and SPEC-069) | measured: `DataHashCheckTest` AC3, AC4; `DataHashCoversNothingTest` "reports a data hash whose exclusions cover every byte as a mismatch…"; `ExclusionAllowanceTest` "refuses a JPEG exclusion outside the allowed payloads…" |
+| 16.3.1.1 | 18.5.1 | Consumers ignore a deprecated `url`, which still counts in the assertion's hashed URI. | `DataHashCheck` never reads `url`; `HashedUriCheck` hashes the whole assertion box | covered by construction | read |
+| 16.3.1.1 | 18.5.1 | The data hash's label is `c2pa.hash.data`. | `HardBindings` (instances `__n` by base label, SPEC-012 amendment 9) | covered | measured: `DataHashCheckTest` AC11; every label of the §18.4 table: "AC6, AC7, AC11: an alg that is not text, a hash of the wrong length, every hard binding of the table" (step 439) |
+| 16.3.1.1 | 18.5.1 | A data hash is not used with a compressed manifest. | compressed manifests (`c2cm`) and boxes (`brob`) are refused before any assertion is read | covered by construction | measured: `JumbfParserTest` AC13 |
+| 16.3.1.3 | 18.5.3 | JPEG: the APP11 marker and `Lp` of every C2PA segment are inside the exclusion; the segments are contiguous, so one range is enough. | `ManifestStoreBytes::$ranges` include each segment's framing; every piece must sit inside an exclusion that holds only the store | covered | measured: `DataHashCheckTest` AC3 |
+| 16.3.1.4 | 18.5.4 | PNG: the chunk's length and `caBX` type are inside the exclusion. | as above (PNG ranges start at the length field) | covered | measured: `DataHashCheckTest` AC3 |
+| 16.3.1.5 | 18.5.5 | TIFF: the IFD entry's count should be excluded. | no TIFF reader | n/a | — |
+| 16.3.2.1 | 18.6.1 | The BMFF hash's label is `c2pa.hash.bmff.v3`; `.v2` is deprecated. | `BmffHashCheck::LABELS` verifies both | covered | measured: `BmffHashCheckTest` AC1, `BmffV2ExclusionsTest` AC1 |
+| 16.3.2.1 | 18.6.1 | Merkle trees are balanced binary trees of minimum depth, NULL padding only on the right. | `BmffHashCheck::path()`: the largest power of two below the leaf count on the left, as `c2pa-rs` builds it (SPEC-028, measured in step 82). Whether a level is more than half full is not checked; a tree of another shape fails to reach the root | covered | measured: `FragmentedVerifierTest` AC1, AC8 |
+| 16.3.2.1 | 18.6.1 | Validators ignore a `c2pa.hash.bmff` (no version), as if absent. | not ignored: alone it gets `general.error` (verdict `Invalid`, as the spec's `claim.hardBindings.missing` would be); beside a v3 it counts as a second hard binding. `c2pa-rs` counts it and verifies it as version 1 | partial | read: `HardBindings::FAMILIES`, `DataHashCheck::check()`; `labels.rs` `is_hard_binding_label`; → P07-4 |
+| 16.3.2.1 | 18.6.1 | Consumers ignore a deprecated `url`, which still counts in the hashed URI. | `BmffHashCheck` never reads `url` | covered by construction | read |
+| 16.3.2.4 | 18.6.4 | The basic exclusion profile. | — | n/a (writer guidance) | — |
+| 16.3.7.1 | 18.10.1 | Consumers ignore the deprecated `url` field, and should ignore the deprecated `extent` field, of a soft binding (the hash over them still counts). | no code reads a soft binding's fields; the assertion's hashed URI is checked as for every assertion (`HashedUriCheck`) | covered by construction | read |
+| 16.3.7.3.1 | 18.10.3.1 | A validator should not use `bindingMetadata` when validating a soft binding. | nothing reads it | covered by construction | read |
+| 16.4.1.2 | 18.15.2 | A standard manifest has at least one actions assertion in `created_assertions`. | required (`checkAssertions()` rule 1), but one in `gathered_assertions` counts too, as in `c2pa-rs` (SPEC-018 AC4) | partial | measured: `ActionsCheckTest` "SPEC-018 AC3", "SPEC-018 AC4" → P08-4 |
+| 16.4.1.2 | 18.15.2 | The first action of the first actions assertion is `c2pa.created` or `c2pa.opened`. | `checkAssertions()` rule 1 | covered | measured: `ActionsCheckTest` "SPEC-018 AC1", "SPEC-018 AC3" |
+| 16.4.1.2 | 18.15.2 | `c2pa.created` carries a `digitalSourceType`. | `checkAssertions()` (SPEC-032 rule A), version 2 claims; version 1 by decision (`docs/comparison.md`) | covered; by design for v1 | measured: `AssertionRulesTest` "AC1", "AC2" |
+| 16.4.1.2 | 18.15.2 | An asset created with no content uses the `…/digitalsourcetype/empty` value. | cannot be judged from the bytes | n/a | — |
+| 16.4.1.2 | 18.15.2 | `c2pa.opened` references its `parentOf` ingredient assertion through `parameters.ingredients`. | `contentRules()` (SPEC-033): exactly one reference of relationship `parentOf`, resolved by label as `c2pa-rs` does | covered (by label; by design: `docs/comparison.md`) | measured: `ActionsContentTest` "AC2", "AC3"; exactly one reference: `OpenedReferencesTest` AC10 (step 438) |
+| 16.4.1.2 | 18.15.2 | Update manifests are exempt from the opening rule. | `checkAssertions()` (`$isUpdateManifest`) | covered | measured: `UpdateManifestTest` "AC4: an update manifest that breaks §11.2.3" |
+| 16.4.1.2 | 18.15.2 | No more than one `c2pa.created` or `c2pa.opened` across all actions assertions. | `contentRules()`: the opening count | covered | measured: `ActionsContentTest` "AC1: one opening" |
+| 16.4.1.4.2 | 18.15.4.2 | `reason` is one of four `c2pa.` values or a namespaced custom value. | not checked | **by design** (§15.10.3.2: a validator checks no more than it lists; a rule for the claim generator; step 328) | read → P08-6 |
+| 16.4.1.4.2 | 18.15.4.2 | A `c2pa.redacted` action carries a `reason`. | not checked | by design: SPEC-037 *Out of scope* (no validation step names it, no oracle checks it) | read |
+| 16.4.1.4.4 | 18.15.4.4 | An action has at most one of `softwareAgent` and `softwareAgentIndex`; the index points into `softwareAgents`. | not checked | **by design** (§15.10.3.2: a validator checks no more than it lists; a rule for the claim generator; step 328) | read → P08-5 |
+| 16.4.1.4.7 | 18.15.4.6 | In v2, `changes` is a list of region maps. | not checked | **by design** (§15.10.3.2: no validation listed; SPEC-063 amendment 2) | read → P08-3 |
+| 16.4.1.5 | 18.15.5 | `c2pa.watermarked.bound` (and the deprecated `c2pa.watermarked`) needs a soft binding assertion in the manifest. | `contentRules()` → `assertion.action.softBindingMissing` | covered | measured: `ActionsContentTest` "AC7: watermarks"; the deprecated `c2pa.watermarked`: "AC6, AC7: … at the seam" (step 438) |
+| 16.4.1.6.3 | 18.15.6.3 | A template icon is a hashed URI to an embedded data (`c2pa.icon`) or cloud data assertion, and appears only in templates of entity-specific actions. | `IconReferenceCheck`: the URI must name an assertion the claim lists, with the claim's hash. Its target type and the entity-specific restriction are not checked; an icon naming a data box of this manifest is read and its hash checked (SPEC-067) | partial | measured: `IconReferenceTest` "AC1"–"AC5"; the rest read → P08-5 |
+| 16.4.5.1 | 18.27.1 | A repository receipt appears only in an update manifest. | not checked: `UpdateManifestCheck` checks what an update manifest may not carry, not where this assertion may appear | **by design** (§15.10.3.2: a validator checks no more than it lists; a rule for the claim generator; step 328) | read → P09-6 |
+| 16.5.1 | 18.16.1 | Ingredient labels `c2pa.ingredient`, `.v2`, `.v3` with `__n` instances; v3 is current. | `IngredientAssertion::labelVersion()`; a version above 3 is `assertion.ingredient.malformed` | covered | measured: `IngredientAssertionTest` "AC2: nine malformed ingredient assertions…" (`v4`) |
+| 16.5.2 | 18.16.2 | The ingredient's identifier comes from its manifest label, or from `instanceID`. | | n/a (writer) | — |
+| 16.5.12 | 18.16.11–18.16.12.2 | Which ingredient manifests are copied, deduplicated or relabelled. | | n/a (writer) | — |
+| 16.6.1.1.1 | 18.13.1.1 | At most one `c2pa.thumbnail.claim` per manifest. | `ManifestStore` renders a claim thumbnail; the count is not checked | **by design** (§15.10.3.2: a validator checks no more than it lists; a rule for the claim generator; step 328) | read → P08-8 |
+| 16.6.5.1 | 18.22.1 | Label starts `c2pa.depthmap.`; captured optically, not inferred from one 2D image. | the label is a writer rule; how a depth map was made cannot be checked from the file | n/a | read |
+| 16.6.6.1 | 18.12.1 | An embedded data assertion's label starts with `c2pa.embedded-data` (instances as usual). | not checked | **by design** (§15.10.3.2: a validator checks no more than it lists; a rule for the claim generator; step 328) | read → P08-8 |
+| 16.6.6.2 | 18.12.2 | Its description box holds an IANA media type and does not set the External toggle; the data matches that type. | `Manifest::mediaType()` requires a NUL-terminated type and reads it; the toggles byte and an empty type are not judged | partial | read → P08-8 |
+| 16.6.8.1 | 18.17.1 | Descriptive: why metadata lives in a signed assertion. | — | n/a | read |
+| 16.6.8.4 | 18.17.4 | Partial redaction by an update manifest; the new assertion is shown with the update manifest's signer. | descriptive and a user-experience rule; the verifier has no user interface. Update manifests themselves: SPEC-022 | n/a | read |
+| 16.7.1.1 | 18.19.1 | A validator may need to go online for revocation status. | no network in the verification path; stapled responses (SPEC-030) and the responses in certificate-status assertions (SPEC-066) are read | by design (`docs/comparison.md`, the OCSP row) | read |
+| 16.7.2.1 | 18.18.1 | Descriptive: a later time-stamp keeps a manifest valid after its certificate expires. | — | n/a | read |
+| A.2 | A.2 | A multi-part asset keeps its store in the primary part. That active manifest carries a multi-asset hash for every part. | `c2pa.hash.multi-asset` is not read; the primary part's own hard binding decides. `c2patool` does not validate it either (`docs/comparison.md`) | n/a | read |
+| A.3.7 | A.3.5 | Ogg Vorbis: its own logical bitstream, first packet `\x00c2pa`. | not read: *unsupported file type* | n/a | measured: probe `j.ogg` |
+| A.3.10 | A.3.8 | GIF: Application Extension `C2PA_GIF`, block size 11, the store in sub-blocks of at most 255 bytes, then a terminator. | `GifManifestStoreExtractor`: identifier, block size and sub-blocks; the range is the whole block | covered | measured: `GifTest` AC1, AC5, AC8 |
+| A.3.10 | A.3.8 | The authentication code is a version, 1.0 = `01 00 00`. | Only version 1.0 is a store. A block with another version is skipped as an unknown extension | covered | measured: `GifTest` AC3 |
+| A.3.10 | A.3.8 | Quantity: one. | A second `C2PA_GIF` block is refused, also when the first is empty (stricter than `c2patool`, named) | covered | measured: `GifTest` AC4, AC4 (amendment 1) |
+| A.3.10 | A.3.8 | The block sits after the header and before the first image descriptor. | The walk stops at the first `0x2C` or the trailer. A block after it is not read | covered | measured: `GifTest` AC9 |
+| A.5.4 | A.5.5, A.5.7–A.5.9 | Dynamic streams, non-AV timed tracks, external references, 32-bit offsets past 4 GB. | rules for the generator. Externally referenced boxes are hashed like any other box | n/a | read |
+| A.8.3.2 | A.8.3.2 | Variation selector to byte: `U+FE00`–`U+FE0F` → 0–15, `U+E0100`–`U+E01EF` → 16–255. | `SelectorReader::selectors()` | covered | measured: `PlainTextTest` AC1 (byte-exact), AC9 (amendment 2, any piece size) |

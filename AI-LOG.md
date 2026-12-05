@@ -12846,3 +12846,11 @@ README are where the disclosure lives.
 - Measured: the C2PA 2.5 HTML specification, read by a subagent (sections 12.3.2, 14.10.4.2.6 as a summary, 15.4, 15.5.5, 15.8.3, 16.7.3; Appendix D and Annex G not reachable); `c2pa-rs` 0.92.1's source for `session_keys`, `signerBinding`, `livevideo` (none) and `c2pa.hash.multi-asset` (a label only).
 - Reasoned: that a check of `signerBinding` alone has no purpose outside live media; the first estimate (one session) did not read `docs/reading-c2pa-2.4.md`, which had set the rule aside already.
 - Decided by Maurice: option a, record the reading; #8 is not built on its own.
+
+## 2026-12-05 — Step 579: reading C2PA 2.5, the rows that carry over
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "dus de verifier is zover mogelijk nu met 2.5?", then "akkoord, begin met de lezing van 2.5" and "akkoord, begin met stap 579" (a whole reading of 2.5 in six steps, as a difference on the 2.4 reading).
+- Produced: `docs/reading-c2pa-2.5.md` (method, chapter map, 147 carried rows), a pointer in `docs/reading-c2pa-2.4.md`, `notes/step-579-reading-2.5-carried.md`, `NOTES.md`.
+- Measured: the 2.5 and 2.4 specification pages fetched 2026-12-05 and hashed; scratch Python scripts that split them into sections and compare section text (221 of 609 identical) and normative sentences; the 2.4 reading's rows classified (147 carried, 419 to read); ten carried rows compared by hand with the 2.5 text.
+- Reasoned: that identical section text holds the same rule; what the method cannot see.
+- Decided by Maurice: the six-step plan, and that the reading is done in this session without parallel agents.

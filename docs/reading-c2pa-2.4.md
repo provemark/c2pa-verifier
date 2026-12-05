@@ -10,6 +10,7 @@ meets it, and how that is known.
 C2PA 2.5 was published on 2026-10-25, after this reading. What it
 changes is read rule by rule against this document, starting in step 416
 (`notes/step-416-c2pa-2.5-key-fit.md`); rows that 2.5 changes say so.
+The whole of 2.5 is read in `docs/reading-c2pa-2.5.md`, from step 579.
 
 The text was read from
 <https://spec.c2pa.org/specifications/specifications/2.4/specs/C2PA_Specification.html>
