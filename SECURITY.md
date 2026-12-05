@@ -396,6 +396,20 @@ the whole code before `0.10.0`, fixed in it:
   follows `c2pa` 0.91.11 and C2PA 2.4 §10.2.3.2. SPEC-034 amendments 3
   and 4.
 
+- **2026-12-04, a review of the code changed since `0.10.0` — not
+  counted above, changed in `0.12.0`**
+  (`notes/step-571-databox-twin-unknown-type.md`). Two review passes, run
+  as Claude Code subagents (`AI-LOG.md`), each finding re-run before it
+  was reported. One finding. A second box carrying the label of an icon's
+  data box, but with a type UUID this verifier does not know, was skipped,
+  so SPEC-067's rule that two boxes under one label resolve to nothing
+  could be dodged and the file stayed `Trusted` (`0.6.1` to `0.11.5`;
+  `c2patool` 0.29.0 says `Trusted` too, as it checks no data box). The
+  box that was hashed was always the real one, and no other byte was left
+  unhashed. The risk was a renderer showing the first box with the label.
+  Not counted, because the rule that broke is this verifier's own, stricter
+  than `c2patool`, which does not refuse such a file. SPEC-067 amendment 2.
+
 The method — for every rule of the form "check X when Y is present",
 build a *signed* manifest in which Y is absent and measure — is now
 tooling (`bin/make-absence-variants.php`) and part of every new spec.

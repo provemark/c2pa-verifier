@@ -12823,3 +12823,11 @@ README are where the disclosure lives.
 - Measured: six tests red, then green; the executable with `--ml-dsa` on `mldsa65.png`; `composer check` and `pest --parallel`.
 - Reasoned: no corpus run, because the default path is unchanged (see the note).
 - Decided by Maurice: the four items for 0.12.0, this the fourth; the proposals of questions 2 and 3 as written in SPEC-092.
+
+## 2026-12-05 — Step 576: prepare 0.12.0
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, bereid 0.12.0 voor".
+- Produced: `src/Verifier/Verifier.php` (`VERSION`), `CHANGELOG.md` (0.12.0 entry), `README.md`, `SECURITY.md` (the 2026-12-04 review), `notes/step-576-prepare-0.12.0.md`, `NOTES.md`.
+- Measured: the corpus against a `v0.11.5` worktree with its own `vendor/`, through the command in process, four trust configurations, report and crJSON (7,702 runs a side); `bin/package-check.php`; `composer check` and `pest --parallel`.
+- Reasoned: that the review's finding is not counted in SECURITY.md (this verifier's own rule, stricter than `c2patool`; no unhashed byte).
+- Decided by Maurice: to prepare 0.12.0; tag and release wait for his word.

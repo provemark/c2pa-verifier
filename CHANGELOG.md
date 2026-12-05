@@ -5,12 +5,27 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
-## Unreleased
+## 0.12.0 — 2026-12-05
 
-For the next minor (0.12.0): the `Verifier` takes an optional last
-constructor argument, and `FragmentedVerifier` gets a constructor with the
-same option. One contract symbol is added (218:
-`FragmentedVerifier::__construct`).
+A minor release. ML-DSA, the post-quantum signature C2PA 2.5 adds, can be
+verified on request; by default nothing changes, since `c2patool` does not
+verify it yet. And a review of the code changed since `0.10.0` found one
+way around a rule of this verifier's own, now closed.
+
+**A `0.12`, not a `0.11.6`:** the public contract grows from 217 to 218
+symbols (`FragmentedVerifier::__construct`), and `Verifier` and the
+command line take a new option. Nothing was removed or renamed.
+
+Against `0.11.5`, the current corpus was run through the command line in
+four trust configurations (none; the programme's trust lists; the
+conformance test root; the file's own settings where it has one), each as
+a report and as crJSON: 1,239 files, 7,702 runs a side, validation time
+2026-12-05T12:00:00Z, no exception and no exit 2. One file changes
+verdict: `databox/databox-twin-unknown-uuid.png`, the review's probe,
+`Valid` → `Invalid` (`assertion.missing`). The seven ML-DSA probes keep
+their verdict and codes; the explanations of the refusal now name ML-DSA
+and the option. Every
+other output is byte for byte the same.
 
 ### Added
 
