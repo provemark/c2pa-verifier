@@ -253,6 +253,13 @@ Questions 2, 3 and 4 were settled by adopting their proposals.
    validation step or an oracle's behaviour is found. *(not a blocker)*
    *Status 2026-10-08 (step 279):* answered by SPEC-036.
 
+5. **Another UUID with only zeros (amendment 8).** Is a `uuid` content box
+   with an ID other than the C2PA Redaction UUID, holding only zeros, a
+   redacted placeholder? 2.5 §14.10.3 names the Redaction UUID; `c2patool`
+   0.29.0 accepts any ID. Proposed: no (the 2.5 letter).
+   *Status 2026-12-05 (step 587):* open; answered with the approval of
+   amendment 8, before its build.
+
 ## Amendments
 
 1. **2026-09-24, step 129a, measured before the tests.**
@@ -388,6 +395,26 @@ Questions 2, 3 and 4 were settled by adopting their proposals.
    - **AC12 — the active manifest stays out of reach through a cycle** *(required: error path)*: over graphs built by `ManifestGraph::fromIngredients()` in which the declaring manifest has A below it only through a cycle, a redaction of an A assertion applies to nothing, and one of a non-active manifest still applies; end to end, `graph-fuzz-cycle/redaction-of-the-active-through-a-cycle.png` is `Invalid` with `assertion.missing` on `self#jumbf=/c2pa`, and `graph-fuzz-cycle/redaction-by-the-parent.png` stays `Trusted`, as at `c2patool`.
 
    **Weight A.** Files that were wrongly `Trusted` become `Invalid`. No corpus file moves (0 of 1,854 runs).
+8. **2026-12-05, step 587, from the reading of C2PA 2.5 (candidate S3, measured in step 586; Maurice decided to follow 2.5). Proposed: not approved yet; no code until it is.** C2PA 2.5 §14.10.3 gives a redacted assertion two representations: removed entirely, or "its labelled assertion container retained with the JUMBF Content boxes within it replaced by a single UUID Content box whose ID field has a value of CAA98EEE-9D4D-F80E-86AD-4DFFCA263973 (called the C2PA Redaction UUID) and whose DATA field contains only zeros", and "a validator shall accept either representation". §14.10.4.1 says the redacted assertion "is considered valid"; the zero-content rule of `assertion.notRedacted` (2.5 §14.11.3, as 2.4 §15.11.3.3.1) stands. This spec reads only the first form. A box of the second form is hashed against the claim's entry, which fails, and its UUID's sixteen bytes count as content, so the store is `Invalid` with `assertion.hashedURI.mismatch` and `assertion.notRedacted`. Measured in step 586 on a probe built from `redactions/redacted-with-action.png` (the box planted at the redacted label; the store's length kept by shortening the child's unprotected COSE `pad`, so nothing is re-signed): `c2patool` 0.29.0 `Trusted`, here `Invalid`. `c2pa-rs` has a test that plants this box and requires that neither `assertion.notRedacted` nor `assertion.missing` follows (`store.rs`, "a validly zeroed box left in the redacted slot").
+   - **The rule.** An assertion box whose URI is redacted (in effect, as amendments 5 to 7 scope it) and that holds exactly one content box, of type `uuid`, whose sixteen-byte ID is the C2PA Redaction UUID and whose remaining data is zero or more `0x00` bytes, optionally beside padding boxes holding only `0x00` bytes, is a **redacted placeholder**. A redacted placeholder is treated everywhere as a removed box: its claim entry is not hashed (scope item 2); it raises no `assertion.notRedacted` (scope item 4); it is not `assertion.undeclared`; and no check reads it as the assertion its label names (an ingredient, a thumbnail or any other label is as absent as a removed box).
+   - **What stays refused.** A box at a redacted URI that is not a redacted placeholder is judged as today: it is hashed against its entry, and any non-zero byte in a content or padding box is `assertion.notRedacted` (AC5). This includes a `uuid` content box with another ID and only zeros (open question 5), a second content box, and a placeholder whose data holds a non-zero byte. A box of the placeholder shape at a URI that is not redacted is an ordinary assertion box: hashed, and failing its entry. A placeholder at a redacted actions label is still `assertion.action.redacted`, and a placeholder of the active manifest's own assertion is still self-redaction or `assertion.missing` as amendments 6 and 7 rule; the placeholder changes how a redaction is represented, never which redactions apply.
+   - **AC13 — a redacted placeholder is a redaction**
+     - Given `redaction-uuid/zeroed.png`: `redactions/redacted-with-action.png` with a redacted placeholder (the Redaction UUID, four zero bytes) planted at the parent's redacted `com.example.secret`
+     - When verified with `redactions/probe-root.settings.json`
+     - Then `Trusted`, the same status list as the fixture without the box, as `c2patool` 0.29.0.
+   - **AC14 — anything else at a redacted URI stays refused** *(required: error path)*
+     - Given `redaction-uuid/non-zero.png` (the placeholder with its last data byte 1) and `redaction-uuid/other-uuid.png` (a `uuid` box with another ID and only zeros)
+     - When verified as AC13
+     - Then each is `Invalid` with `assertion.notRedacted` on the redacted URI. `c2patool` 0.29.0 says `Invalid` (`assertion.notRedacted`) for the first and `Trusted` for the second (open question 5).
+   - **AC15 — a placeholder where nothing is redacted is an ordinary box** *(required: error path)*
+     - Given a store in which the placeholder shape replaces the content of an assertion that no manifest declares redacted
+     - When verified
+     - Then `assertion.hashedURI.mismatch` on that assertion and `Invalid`, as for any changed assertion.
+   - **AC16 — nothing else moves**: the redaction fixtures (`redactions/`, `redaction-scope/`, `redacted-action/`, `hard-binding-redacted/`, `graph-fuzz-cycle/`) and every corpus file, before and after (`vendor/` copied, not linked).
+   - **Fixtures.** `bin/make-redaction-uuid-variants.php` builds the three AC13/AC14 files and the AC15 file from `redactions/redacted-with-action.png` by the same-length plant of step 586 and records what `c2patool` 0.29.0 says of each. No key is involved.
+   - **Open question 5 — another UUID with only zeros.** `c2pa-rs` checks only that the data is zero, so `c2patool` 0.29.0 trusts a `uuid` box with any ID (measured in step 587: an ID of fifteen zero bytes and a 1, four zero bytes after it, `Trusted`). 2.5 names the Redaction UUID. Proposed: the 2.5 letter, stricter than `c2patool`: such a box is not a placeholder and stays `assertion.notRedacted`. It hides no content either way; the choice is between the letter of the specification and the verdict of `c2patool`.
+
+   **Weight B.** Files that were wrongly `Invalid` become `Trusted`, for one shape only; nothing that was `Valid` or `Trusted` changes.
 
 ## Traceability
 

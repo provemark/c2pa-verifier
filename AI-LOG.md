@@ -12910,3 +12910,11 @@ README are where the disclosure lives.
 - Measured: `c2patool` 0.29.0 and this verifier on a probe with a zeroed Redaction UUID box planted in `redactions/redacted-with-action.png` (store length kept through the unprotected COSE `pad`) and on a non-zero control; both tools on the two-store container fixtures; the text-enabled `c2patool` 0.28.1 and this verifier on the text fixtures.
 - Reasoned: the advice per point from the measurements and C2PA 2.5 §14.5.1, §14.10.3, A.8.4.
 - Decided by Maurice: S1 keep the profile above the signer; S2 follow 2.5; S3 follow 2.5; S4 containers unchanged, text follows 2.5 (length-too-long stays `Invalid`).
+
+## 2026-12-05 — Step 587: SPEC-035 amendment 8 proposed
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en bereid S3 voor"; then "akkoord, schrijf het amendement (stap 587)".
+- Produced: amendment 8 and open question 5 in `specs/SPEC-035-redactions.md` (proposed, not approved), `notes/step-587-redacted-placeholder-amendment.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.0 and this verifier on a probe with a `uuid` box of another ID and only zeros at the redacted URI (planted as in step 586): `Trusted` and `Invalid`.
+- Reasoned: the rule and its limits from C2PA 2.5 §14.10.3, §14.10.4.1, §14.11.3 and `c2pa-rs` `store.rs`.
+- Decided by Maurice: to write the amendment; its approval and open question 5 are open.
