@@ -12918,3 +12918,11 @@ README are where the disclosure lives.
 - Measured: `c2patool` 0.29.0 and this verifier on a probe with a `uuid` box of another ID and only zeros at the redacted URI (planted as in step 586): `Trusted` and `Invalid`.
 - Reasoned: the rule and its limits from C2PA 2.5 §14.10.3, §14.10.4.1, §14.11.3 and `c2pa-rs` `store.rs`.
 - Decided by Maurice: to write the amendment; its approval and open question 5 are open.
+
+## 2026-12-05 — Step 588: a zeroed Redaction UUID box is a redaction
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, letter van 2.5, push maar en bouw".
+- Produced: `src/Manifest/Manifest.php` (`withoutPlaceholders()`, `isPlaceholder()`), `src/Jumbf/Superbox.php` (`withChildren()`), `bin/make-redaction-uuid-variants.php`, `tests/Fixtures/redaction-uuid/` (four files, README) and their `c2patool` answers, `tests/Unit/Manifest/RedactedPlaceholderTest.php`, SPEC-035 amendment 8 approved with traceability, `docs/comparison.md`, `docs/milestones.md`, `docs/reading-c2pa-2.5.md`, `CHANGELOG.md`, `notes/step-588-redacted-placeholder.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.0 on the four fixtures; the tests red then green (`vendor/bin/pest tests/Unit/Manifest/RedactedPlaceholderTest.php`); the corpus before and after (`corpus-norm241.php`, worktree with copied `vendor/`); `composer check`; `vendor/bin/pest --parallel`.
+- Reasoned: setting the box aside rather than special-casing each check, since every check already handles a removed box.
+- Decided by Maurice: amendment 8 approved; open question 5 answered as the letter of C2PA 2.5.

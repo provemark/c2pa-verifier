@@ -34,6 +34,9 @@ final readonly class Manifest
 
     private const URI_PREFIX = 'self#jumbf=';
 
+    /** The C2PA Redaction UUID, CAA98EEE-9D4D-F80E-86AD-4DFFCA263973 (C2PA 2.5 §14.10.3), as its sixteen bytes. */
+    private const REDACTION_UUID = "\xCA\xA9\x8E\xEE\x9D\x4D\xF8\x0E\x86\xAD\x4D\xFF\xCA\x26\x39\x73";
+
     /** The largest JSON content box decoded (SPEC-045 AC1): 128 times the largest measured, 2,031 bytes. */
     public const int MAX_JSON_BYTES = 262144;
 
@@ -109,10 +112,68 @@ final readonly class Manifest
     public function withRedactions(array $redactions, ?array $declared = null): self
     {
         $prefix = sprintf('%s/c2pa/%s/', self::URI_PREFIX, $this->label);
-        $manifest = new self($this->label, $this->claim, $this->assertions, $this->box, $this->assertionStore, $this->claimBox, $this->signatureBox, $this->isUpdateManifest, self::naming($redactions, $prefix), self::naming($declared ?? $redactions, $prefix));
+        $redacted = self::naming($redactions, $prefix);
+        [$assertions, $box, $assertionStore] = $this->withoutPlaceholders($redacted, $prefix);
+        $manifest = new self($this->label, $this->claim, $assertions, $box, $assertionStore, $this->claimBox, $this->signatureBox, $this->isUpdateManifest, $redacted, self::naming($declared ?? $redactions, $prefix));
         $manifest->checkReferences();
 
         return $manifest;
+    }
+
+    /**
+     * The assertions, the manifest box and the assertion store with every redacted placeholder set
+     * aside, so that each is read as a removed box: not hashed, not `assertion.notRedacted`, not
+     * undeclared, not read as the assertion its label names (SPEC-035 amendment 8; C2PA 2.5 §14.10.3).
+     * Only the box a reference resolves to, the first with its label, is a candidate.
+     *
+     * @param  list<string>  $redacted  this manifest's assertions redacted with effect
+     * @return array{0: array<int|string, Assertion>, 1: Superbox, 2: Superbox}
+     */
+    private function withoutPlaceholders(array $redacted, string $prefix): array
+    {
+        $aside = [];
+        foreach ($redacted as $uri) {
+            $path = substr($uri, strlen($prefix));
+            if (! str_starts_with($path, 'c2pa.assertions/')) {
+                continue;
+            }
+            $label = substr($path, strlen('c2pa.assertions/'));
+            $box = $this->assertionStore->child($label);
+            if ($box !== null && self::isPlaceholder($box)) {
+                $aside[] = $box;
+            }
+        }
+        if ($aside === []) {
+            return [$this->assertions, $this->box, $this->assertionStore];
+        }
+
+        $assertionStore = $this->assertionStore->withChildren(array_values(array_filter($this->assertionStore->children, static fn ($child): bool => ! in_array($child, $aside, true))));
+        $old = $this->assertionStore;
+        $box = $this->box->withChildren(array_map(static fn ($child) => $child === $old ? $assertionStore : $child, $this->box->children));
+        $assertions = array_filter($this->assertions, static fn (Assertion $assertion): bool => ! in_array($assertion->box, $aside, true));
+
+        return [$assertions, $box, $assertionStore];
+    }
+
+    /**
+     * C2PA 2.5 §14.10.3: the assertion's content boxes replaced by a single UUID content box whose ID is
+     * the C2PA Redaction UUID and whose data is zero or more 0x00 bytes; a padding box beside it holds
+     * only zeros. Any other ID, a second content box or any other box is not a placeholder (amendment 8,
+     * open question 5: the letter of 2.5, stricter than c2pa-rs).
+     */
+    private static function isPlaceholder(Superbox $box): bool
+    {
+        $uuids = 0;
+        foreach ($box->children as $child) {
+            if ($child instanceof ContentBox && $child->type === 'uuid' && strlen($child->data) >= 16
+                && substr($child->data, 0, 16) === self::REDACTION_UUID && trim(substr($child->data, 16), "\0") === '') {
+                $uuids++;
+            } elseif (! ($child instanceof UnknownBox && $child->type === 'free' && trim(substr($child->bytes, 8), "\0") === '')) {
+                return false;
+            }
+        }
+
+        return $uuids === 1;
     }
 
     /**

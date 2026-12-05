@@ -51,6 +51,17 @@ final readonly class Superbox
         return array_values(array_filter($this->children, static fn ($child): bool => $child instanceof ContentBox));
     }
 
+    /**
+     * The same box with other children: what a reader sees once it sets some aside (SPEC-035
+     * amendment 8). The offsets, the length and the payload stay those of the bytes.
+     *
+     * @param  list<Superbox|ContentBox|UnknownBox>  $children
+     */
+    public function withChildren(array $children): self
+    {
+        return new self($this->offset, $this->length, $this->description, $children, $this->store);
+    }
+
     /** The contents without the 8-byte superbox header: the bytes a hashed URI to this box covers (§8.4.2.3). */
     public function payload(): string
     {

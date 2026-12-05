@@ -5,6 +5,21 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
+## Unreleased
+
+### Changed
+
+- A redacted assertion kept in the store as a placeholder, one `uuid`
+  content box holding the C2PA Redaction UUID and only zero bytes, is now
+  read as a redaction, as C2PA 2.5 §14.10.3 requires and `c2patool` 0.29.0
+  does (SPEC-035 amendment 8). Such a file was `Invalid`
+  (`assertion.hashedURI.mismatch`, `assertion.notRedacted`); it now gets
+  the verdict of the same file with the box removed. A box with another
+  UUID, or with any non-zero byte, stays `assertion.notRedacted`; the first
+  is stricter than `c2patool`, which accepts any UUID. Over the corpus only
+  the four new `tests/Fixtures/redaction-uuid/` files are new; nothing
+  else moves.
+
 ## 0.12.0 — 2026-12-05
 
 A minor release. ML-DSA, the post-quantum signature C2PA 2.5 adds, can be
