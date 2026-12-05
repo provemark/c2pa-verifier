@@ -88,7 +88,8 @@ word:
 | carried, partial | 7 |
 | §12 and §13, read in step 580: 53 rows (merged where nothing between them changed), plus 7 new rules | see that section |
 | §14.1 to §14.9, read in step 581: 55 rows (merged where nothing between them changed), plus 10 new rules | see that section |
-| to be read again (steps 582 to 585) | 311 |
+| §14.10 to §14.12, read in step 582: 94 rows (merged where nothing between them changed), plus 13 new rules | see that section |
+| to be read again (steps 583 to 585) | 217 |
 
 The plan, as revised in step 581 when §14 proved too large for one step:
 580 reads §12 and §13 (cryptography, trust), 581 §14.1 to §14.9, 582
@@ -398,3 +399,74 @@ its own; its subsections are compared one by one.
   the caller is told, a refusal or "no Content Credentials". What
   `c2patool` 0.29.0 does with two stores was not looked up for this
   step. A decision, after a measurement.
+
+## §14.10 to §14.12 — Validation: assertions, ingredients, the asset's content (step 582)
+
+The 94 rows of 2.4 §15.10 to §15.12 that did not carry over, read again,
+and the rules 2.5 added. Several 2.5 additions here are already in
+`docs/milestones.md`, *C2PA 2.5: what waits for `c2pa-rs`* (steps 416 to
+418): the rule is newer than `c2patool`, and the verdict follows
+`c2patool`. Those rows say **waits** and name the list. A rule that the
+list did not yet hold says so; step 585 adds it there.
+
+| 2.5 § | 2.4 § | rule (paraphrased) | where | verdict | how known |
+|---|---|---|---|---|---|
+| 14.10.1.2 | 15.10.1.2 | Exactly one hard binding, else `claim.hardBindings.missing` or `assertion.multipleHardBindings`. **Changed:** the list of hard bindings now includes `c2pa.hash.segment`. | `HardBindings::in()` counts `c2pa.hash.data`, `.bmff*`, `.boxes`, `.collection.data`; a binding only in `gathered_assertions` counts as none (SPEC-013 amendment 13). `c2pa.hash.segment` is not counted: a manifest with a data hash and a segment hash is two bindings in 2.5 and one here. `c2pa-rs` 0.92.1 has no segment hash either (its source has no `hash.segment`) | covered for the 2.4 list; **waits** for the segment hash (not yet in the list) | measured: `VerifierTest` AC15, `DataHashCheckTest` AC8, AC11; read for the segment hash |
+| 14.10.1.2 | 15.10.1.2 | At most one `parentOf` ingredient, else `manifest.multipleParents`. Text unchanged. | `UpdateManifestCheck::rules()` | covered | measured: `UpdateManifestTest` AC6 |
+| 14.10.1.2 | — | **New.** At least one actions assertion, in `created_assertions` or `gathered_assertions`, else `claim.actions.missing`. | a version 2 claim with no actions assertion is refused as `assertion.action.malformed` (`ActionsCheck`, "the manifest has no actions assertion"); `c2pa-rs` 0.92.1 has no `claim.actions.missing` | **partial** (the same verdict, another code; not yet in the list) | measured: `ActionsCheckTest` ("no actions assertion") |
+| 14.10.1.2 | 15.10.1.2 | **Changed.** 2.4: exactly one actions assertion holds `c2pa.created` or `c2pa.opened`. 2.5: it is in the first actions assertion of `created_assertions` or of `gathered_assertions`, and not both; else `assertion.action.malformed`. | `ActionsCheck::checkAssertions()` (the first action of the first actions assertion is an opening) and `contentRules()` (one opening across the claim). An opening in the first assertion of both lists is two openings, refused | covered for v2 claims; by design for v1 (conformance decision) | measured: `ActionsCheckTest` AC3, `ActionsContentTest` AC1 |
+| 14.10.1.3 | 15.10.1.3 | An update manifest: exactly one ingredient, `parentOf`; no hard binding (now naming `c2pa.hash.segment` too) and no thumbnail; only the four update actions. | `UpdateManifestCheck::rules()`: any `c2pa.hash.*` label, so the segment hash and the multi-asset hash included | covered | measured: `UpdateManifestTest` AC4 |
+| 14.10.2, 14.10.4.1 | 15.10.2, 15.10.3.1 | A claim never redacts its own assertions; a redacted actions assertion or hard binding is rejected. Text unchanged. | `HashedUriCheck::redactions()` | covered | measured: `RedactionTest` AC3, AC4, `HardBindingRedactedTest` |
+| 14.10.3, 14.10.4.1 | 15.10.3.1 | **New in 2.5 §14.10.3, sharpening 2.4's "considered valid".** A redacted assertion is either removed, or kept with its content replaced by one UUID box of the C2PA Redaction UUID (`CAA98EEE-9D4D-F80E-86AD-4DFFCA263973`) holding only zeros; a validator shall accept both. | removed: skipped. Kept: hashed, so it fails its hashed URI (`assertion.hashedURI.mismatch`); the Redaction UUID is not known here. `c2pa-rs` 0.92.1 knows it (`C2PA_REDACTION_UUID`, `store_core.rs`): a zeroed box is accepted, a non-zero one is `assertion.notRedacted` | **candidate S3** (stricter than 2.5 and `c2pa-rs`; was P06-9) | read (here and `c2pa-rs`); not measured: `c2patool`'s builder removes, so a probe has to be built |
+| 14.10.4.1 | 15.10.3.1 | Gathered assertions validated like created ones; `outsideManifest`; `assertion.missing`; the hash and its codes; CBOR and JSON validity; `assertion.undeclared`. Text unchanged. | as in the 2.4 reading (six rows) | covered | as in the 2.4 reading |
+| 14.10.4.1 | 15.10.3.1 | **Changed.** The contents of a `metadata` field are not validated, *except* that `processStart` after `processEnd` is `assertion.metadata.malformed`. | nothing reads `metadata`; `c2pa-rs` 0.92.1 has neither the check nor the code | covered for the rest; **waits** for the new check (not yet in the list) | read |
+| 14.10.4.2 | 15.10.3.2 | Dispatch by label; now also `c2pa.linked-resource-integrity`. | `Verifier::check()` as in the 2.4 reading; no linked-resource-integrity check (next rows) | covered for the 2.4 labels | read |
+| 14.10.4.2.1 | 15.10.3.2.1 | `c2pa.cloud-data`: fields, forbidden labels (now `c2pa.hash.segment` too), actions in an update manifest. | `CloudDataCheck` (SPEC-063); its hard-binding list lacks `c2pa.hash.segment`, which a cloud-data assertion may then name | covered; **waits** for the segment label | measured: `CloudDataCheckTest` AC1–AC5 |
+| 14.10.4.2.1, 14.10.4.2.2 | 15.10.3.2.1, 15.10.3.2.2 | Retrieved data: label and hash compared. | nothing is retrieved | n/a | read |
+| 14.10.4.2.2 | 15.10.3.2.2 | `c2pa.external-reference`: a `url`; `alg` with `hash`; forbidden labels (now `c2pa.cloud-data` and `c2pa.hash.segment` too). | `ExternalReferenceCheck` (SPEC-032); its list holds `c2pa.cloud-data`, not `c2pa.hash.segment` | covered; **waits** for the segment label | measured: `AssertionRulesTest` AC4, AC5 |
+| 14.10.4.2.3 | — | **New.** `c2pa.linked-resource-integrity`: only in `created_assertions` (`.notCreated`); `resources` of one of two shapes, each entry with its fields (`.malformed`); a relative `uri` with a `..` segment (`.invalidURI`); the shared `alg` (`algorithm.unsupported`); per entry exactly one terminal code (`.skipped` when nothing is retrieved), none of them rejecting. | not read: the assertion is hashed like any other and its rules are not applied. `c2pa-rs` 0.92.1 does not know it | **waits** (not yet in the list): a file breaking the three rejecting rules is `Valid` here, as in `c2patool` | read |
+| 14.10.4.2.4 | 15.10.3.2.3 | An actions assertion: the `actions` field; the opening's place; references for `opened`, `placed`, `removed`, `transcoded`, `repackaged`; `c2pa.redacted`; icons; `relatedAssertions`; `c2pa.watermarked`. Text unchanged where not named below. | `ActionsCheck` (SPEC-033, SPEC-037), `IconReferenceCheck` (SPEC-034) | as in the 2.4 reading: covered (v2 only), partial for `placed`, `removed`, `transcoded`, `repackaged` (P06-7), by design for `c2pa.redacted` without `parameters` and for v1 claims | as in the 2.4 reading |
+| 14.10.4.2.4 | — | **New.** `when`, `whenStart`, `whenEnd`: generator times, never compared with a clock; `when` with either of the others, or `whenStart` after `whenEnd`, is `assertion.action.malformed`. | not checked | **waits** (in the list) | read |
+| 14.10.4.2.4 | 15.10.3.2.3 | **Changed.** A reference may resolve to a redacted ingredient for `opened`, `placed`, `removed`; `c2pa.deleted` gets the `removed` rule; in a v2 claim an ingredient listed in the other assertion list than the actions is `assertion.action.ingredientLocationMismatch` (informational); a redacted `relatedAssertions` target is `assertion.redacted` (informational). The labels refused as targets are now spelled `c2pa.ingredient*` (2.4: `c2pa.ingredients*`, a typo). | a redacted target is `ingredientMismatch` here (stricter); `c2pa.deleted` not checked; neither informational code is reported. The refused labels are compared by base label `c2pa.ingredient` and `c2pa.actions` (`ActionsCheck`), as 2.5 spells them | **waits** (in the list); covered for the labels | read |
+| 14.10.4.3 | 15.10.3.3 | References: a retrieved `hashed_ext_uri`; a `hashed_uri` with no `url` or destination; no `hash` or another hash. Now excepting linked-resource-integrity entries too. | as in the 2.4 reading | as in the 2.4 reading (covered for the parts named there; ingredient thumbnails, action references and `relatedAssertions` not compared, **partial**) | as in the 2.4 reading |
+| 14.10.5.1, 14.10.5.2 | 15.10.4.1, 15.10.4.2 | External data: validate first, never retrieve for a rejected claim, failing to retrieve never rejects, retrieved assertions as if embedded, the retrieval procedure (now on the "retrieved representation"). | nothing is retrieved | covered by construction; n/a | read |
+| 14.10.5.3 | — | **New.** Retrieval security: schemes, credentials, address policy, redirects, the retrieved representation, resource limits. All *may*. | nothing is retrieved; the revocation source a caller injects (ADR-0007) is the caller's to secure | n/a | read |
+| 14.11.3.2 | 15.11.3.2 | An ingredient: `relationship` present and one of three; `activeManifest` not beside `digitalSourceType`. Text unchanged. | `IngredientAssertion::fromAssertion()` | covered | measured: `IngredientAssertionTest` AC2 |
+| 14.11.3.2 | — | **New.** An ingredient's own `relatedAssertions`: a non-empty array of hashed URIs within the same manifest, not to an ingredient or actions assertion, to a label ending `.ingredient`, else `assertion.ingredient.malformed`; a redacted target is `assertion.redacted`. | not checked; `c2pa-rs` 0.92.1 reads `relatedAssertions` only in actions | **waits** (in the list) | read |
+| 14.11.3.3 | 15.11.3.3 | Recursive validation, `claim.missing`, skipped references, the walk, the two hash methods, `assertion.ingredient.malformed` for a v3 without results, manifests outside the list ignored. Text unchanged. | `ManifestGraph`, `IngredientManifestCheck` | as in the 2.4 reading: covered | as in the 2.4 reading |
+| 14.11.3.3 | 15.11.3.3 | **Changed.** 2.4: no manifest reference is `ingredient.unknownProvenance` unless `inputTo`. 2.5 drops the sentence; the code stays in Appendix D. | still issued, informational (`ManifestGraph::descend()`) | covered (an informational code 2.5 still defines; step 585) | measured: `IngredientAssertionTest` AC4 |
+| 14.11.3.3 | 15.11.3.3 | **Changed.** 2.4: merge `validationResults`, returning recorded entries not reproduced and new ones not recorded. 2.5: return each status code in an ingredient's `validationResults` as part of the results. | `IngredientManifestCheck::acknowledge()` (SPEC-070): a reproduced, recorded failure is reported as informational under the ingredient; recorded entries not reproduced are not added | **partial** (unchanged, P06-11: no verdict depends on it) | measured: `AcknowledgedIngredientTest`, `AcknowledgementScopeTest` |
+| 14.11.3.3.1 | 15.11.3.3.1 | The claim-signature method: `claimSignature` present and matching, the ingredient's signature, time stamp and revocation, `assertion.notRedacted`, the other assertions, no `activeManifest` mismatch code. **New:** a note that redaction under a deprecated ingredient assertion (`c2pa.ingredient`, `.v2`) fails, since only v3 has `claimSignature`. | `IngredientManifestCheck::claimSignature()`, `manifest()`; `HashedUriCheck::notRedacted()`. A v1 or v2 ingredient keeps the box hash, which a redaction breaks: the note's outcome | covered | as in the 2.4 reading; `RedactionTest` |
+| 14.12 | 15.12 | The binding of the active standard manifest, or of the first standard manifest up the `parentOf` chain. **Changed:** "no hard binding *in `created_assertions`*" is `claim.hardBindings.missing`. | `Verifier::bindingOf()`; a binding only in `gathered_assertions` is `claim.hardBindings.missing` (SPEC-013 amendment 13, from 2.4 §10.2.2) | covered | measured: `UpdateManifestTest`, `VerifierTest` AC15 |
+| 14.12 | 15.12 | Parts of a multi-part asset may be validated separately. | not read | by design (`PRED-CONT-001`) | read |
+| 14.12.1.3.1 | 15.12.1.3 | Text: the wrapper matching the exclusions, its removal, the hash. **Changed:** a decoded wrapper may be longer than `manifestLength` + 13; the rest is padding, ignored, and the wrapper's range includes it. The "two wrappers" sentence and its code moved to §14.5 (no manifests). | `PlainTextManifestStoreExtractor`: the padding is not judged, only counted against a limit (SPEC-060 AC12); two wrappers: S4 | covered; S4 for two wrappers | measured: `PlainTextTest` AC9, AC12, AC14 |
+| 14.12.1.3.1 | 15.12.1.3 | Normalise to NFC before hashing. Text unchanged. | raw bytes, as the oracle | by design (SPEC-060 open question 5) | measured: `PlainTextTest` AC14 |
+| 14.12.1.3.2 | 15.12.1.3 | **Changed.** `manifest.text.corruptedWrapper` and `.multipleWrappers` are gone. | both still emitted (SPEC-060 amendment 3) | **partial** (two codes 2.5 removed, the same verdict; step 585) | measured: `PlainTextTest` AC5 |
+| 14.12.1.3.3 | 15.12.1.3 | **Changed.** A partly copied text: 2.4 rejected it, 2.5 treats a truncated or absent wrapper as no manifests, and a validator *may* say it looks like a fragment. | a truncated wrapper is `manifest.text.corruptedWrapper` (`Invalid`), an absent one no manifest | **partial** for the truncated wrapper (part of S4: refused where 2.5 says no manifest) | measured: `PlainTextTest` AC3, AC5 |
+| 14.12.1.4, 14.12.1.5, 14.12.1.6 | — | **New.** Structured text, ONNX and SafeTensors data hashes. | none of these formats is read | n/a | — |
+| 14.12.2 | 15.12.2 | BMFF: rendered content, streaming, progressive download, update purpose, `exclusions`, other exclusions, `pad`, the algorithm, subsets, the multi-asset fallback. Text unchanged where not named below. | `BmffHashCheck`, `FragmentedVerifier` | as in the 2.4 reading | as in the 2.4 reading |
+| 14.12.2 | — | **New.** A fragmented asset whose BMFF hash holds both `hash` and `merkle`: `assertion.bmffHash.malformed`. | an assertion with both is refused outright (SPEC-080, step 448) | covered | measured: SPEC-080 tests |
+| 14.12.3, 14.12.3.1, 14.12.3.2 | 15.12.3, 15.12.3.1, 15.12.3.2 | General box hash; JPEG 1; JPEG-XL. Text only. | `BoxHashCheck` (SPEC-090); JPEG-XL not read | as in the 2.4 reading | as in the 2.4 reading |
+| 14.12.4 | 15.12.4 | **Changed.** The multi-asset hash is tried after the hard binding of the *standard manifest* fails, and only if it is in `created_assertions`. | not implemented; a failed binding stays failed (issue #7) | gap (unchanged) | read |
+| 14.12.5.2, 14.12.5.3 | 15.12.5.2 | ZIP central directory; **new:** WARC collection hashes. | neither format is read | n/a | — |
+| 14.12.6 | — | **New.** The segment hash of append-only text: fields, the sentinel's offset, the hash, coverage of the file, the chain of checkpoints. | append-only text is not read | n/a | — |
+
+### Candidates (§14.10 to §14.12)
+
+- **S3 — a redacted assertion kept as a zeroed Redaction UUID box.** 2.5
+  §14.10.3 defines the form and says a validator shall accept it;
+  `c2pa-rs` 0.92.1 does. Here the box is hashed and fails its hashed URI,
+  so the file is `Invalid`. Stricter, not more lenient. Before 2.5 this
+  was P06-9, recorded as "no verdict depends on it" because no CBOR
+  decoder would read zero bytes; 2.5 now says the box is a UUID box, not
+  CBOR, and `c2pa-rs` reads it, so a verdict does depend on it. To be
+  measured with a probe built for it, then decided.
+
+**More lenient than 2.5, equal to `c2patool`.** The rows marked *waits*
+are rules `c2pa-rs` 0.92.1 does not apply: a file that breaks one of them
+is `Valid` here and in `c2patool`. Four were not yet in `docs/milestones.md`'s
+list and are added in step 585: the segment hash as a hard binding and as a
+forbidden label, `claim.actions.missing` as a code, the `processStart`
+check, and linked resource integrity. None of them lets a changed byte of
+the asset, a changed assertion or a broken signature pass: each is a rule
+about what a manifest may say.

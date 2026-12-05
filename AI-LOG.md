@@ -12870,3 +12870,11 @@ README are where the disclosure lives.
 - Measured: the per-section diff of §14; the 2.4 and 2.5 status-code lists against `StatusCode.php`; `c2pa-rs` 0.92.1's source for the new 2.5 codes and rules.
 - Reasoned: each changed rule against the code named in the rows.
 - Decided by Maurice: none (the split of §14 into steps 581 and 582 is put to him with this step).
+
+## 2026-12-05 — Step 582: reading C2PA 2.5, §14.10 to §14.12
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en doe stap 582".
+- Produced: the §14.10 to §14.12 section of `docs/reading-c2pa-2.5.md` (rows, candidate S3, the rules waiting for `c2pa-rs`), `notes/step-582-reading-2.5-validation-2.md`, `NOTES.md`.
+- Measured: the per-section diff of §14.10 to §14.12; `c2pa-rs` 0.92.1's source for the 2.5 rules of these sections.
+- Reasoned: each changed rule against the code named in the rows.
+- Decided by Maurice: none.
