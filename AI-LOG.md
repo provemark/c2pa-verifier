@@ -12831,3 +12831,10 @@ README are where the disclosure lives.
 - Measured: the corpus against a `v0.11.5` worktree with its own `vendor/`, through the command in process, four trust configurations, report and crJSON (7,702 runs a side); `bin/package-check.php`; `composer check` and `pest --parallel`.
 - Reasoned: that the review's finding is not counted in SECURITY.md (this verifier's own rule, stricter than `c2patool`; no unhashed byte).
 - Decided by Maurice: to prepare 0.12.0; tag and release wait for his word.
+
+## 2026-12-05 — Step 577: 0.12.0 released
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en tag v0.12.0", "ja, maak de GitHub-release ook", "ja, maak stap 577 de released-note"; and whether the library and the Drupal module should move to 0.12 now.
+- Produced: tag `v0.12.0` and its GitHub release; `notes/step-577-release-0.12.0-released.md`, `NOTES.md`.
+- Measured: CI on the commit and on the tag; Packagist's metadata; a fresh `composer require 'provemark/c2pa-verifier:^0.12'` with four behaviour checks; the downstream constraints (`^0.11` in the library, the Drupal module and the WordPress plugin) and a search of their source for rendered manifest icons (none).
+- Decided by Maurice: the tag and the release. Downstream: the model advised staying on `^0.11` for now; Maurice took no decision on it.
