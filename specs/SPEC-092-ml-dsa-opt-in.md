@@ -180,6 +180,18 @@ $verifier = new Verifier(signature: new ClaimSignatureCheck(new SignatureVerifie
 New public symbols change the contract, so this ships in a minor (0.12.0),
 not a patch.
 
+## Amendments
+
+### Amendment 1 — an ingredient signed with ML-DSA (approved by Maurice, 2026-12-05)
+
+Step 569 handed the option to the ingredient check (`IngredientManifestCheck::withMlDsa()`), but no test reached
+it: in the mutation run of step 569, removing it stayed green. New fixture `mldsa44-ingredient.jpg`
+(`bin/make-ml-dsa-ingredient-variant.php`): an ingredient manifest signed with ML-DSA-44 under an ML-DSA-44 root,
+under an active manifest signed with ES256. New criterion: with the option off, the ingredient's signature is
+`algorithm.unsupported` and the file `Invalid`; with it on, the ingredient verifies and the file is `Trusted`.
+Where OpenSSL is older than 3.5, the settings holding the ML-DSA root are refused, as in AC1 (step 570).
+No source change.
+
 ## Open questions
 
 1. **How a caller turns it on** — *decided 2026-12-04: one `Verifier` option, as proposed.* Either through the existing
@@ -229,6 +241,7 @@ least one test; every source file maps back to this spec.
 | AC7 | tests/Unit/Cose/MlDsaTest.php :: AC7: on — a signature one byte short or one byte long … / SPEC-092 | src/Cose/SignatureVerifier.php :: verifyMlDsa() (length); OpenSSL answers 0 too (a mutation of the own check stays green) |
 | AC8 | tests/Unit/Cose/MlDsaTest.php :: AC8: on, but this PHP cannot … / SPEC-092; measured on PHP 8.3.36 | src/Cose/MlDsa.php :: available(), probe(); src/Cose/SignatureVerifier.php :: mlDsaClaim() |
 | AC9 | tests/Unit/Cose/MlDsaTest.php :: AC9: the profile accepts an ML-DSA certificate signature only with the option on … / SPEC-092 | src/Trust/CertificateProfileCheck.php :: signatureAlgorithms(), keyFaults(); src/Trust/CertificateExtensions.php :: algorithmFaults() (`mlDsaParameters`); src/Trust/ChainCheck.php :: pathFault(), profileFault() |
+| Amendment 1 | tests/Unit/Cose/MlDsaTest.php :: amendment 1: off — an ingredient manifest signed with ML-DSA is algorithm.unsupported on the ingredient, and the file Invalid; amendment 1: on — the same ingredient manifest verifies, and the file is Trusted / SPEC-092 | src/Verifier/Verifier.php :: verify() (the ingredient check's option); src/Verifier/IngredientManifestCheck.php :: withMlDsa() |
 
 Not covered by a test: ingredient manifests signed with ML-DSA
 (`IngredientManifestCheck::withMlDsa()`). No fixture has one, and a mutation that

@@ -284,3 +284,51 @@ it('AC9: the profile accepts an ML-DSA certificate signature only with the optio
     // and the chain probe through the whole verifier: Trusted with the option on (AC2), not without
     expect(spec092Report('mldsa44-chain', false)->result->state->value)->toBe('Invalid');
 })->skip(fn (): bool => ! MlDsa::available(), 'this PHP cannot read ML-DSA certificates')->group('SPEC-092');
+
+// --- Amendment 1: the option reaches the ingredient check ----------------------------------------------------
+
+/**
+ * mldsa44-ingredient.jpg (bin/make-ml-dsa-ingredient-variant.php): c2pa-rs/CACA.jpg with its ingredient manifest
+ * signed with ML-DSA-44 under a throw-away ML-DSA-44 root, and its active manifest with ES256 under a throw-away
+ * P-256 root; both roots are anchors.
+ *
+ * @return array{string, list<string>} the verdict, and the ingredient's codes
+ */
+function spec092Ingredient(bool $mlDsa): array
+{
+    $stream = fopen(Corpus::fixtures().'/ml-dsa/mldsa44-ingredient.jpg', 'rb');
+    if ($stream === false) {
+        throw new RuntimeException('cannot open mldsa44-ingredient.jpg');
+    }
+    $settings = TrustSettings::fromJson((string) file_get_contents(Corpus::fixtures().'/ml-dsa/mldsa44-ingredient.settings.json'));
+    $report = (new Verifier(mlDsa: $mlDsa))->verify($stream, $settings);
+    $codes = [];
+    foreach ($report->result->statuses as $status) {
+        if ($status->ingredientUri !== null) {
+            $codes[] = $status->code->value;
+        }
+    }
+
+    return [$report->result->state->value, $codes];
+}
+
+it('amendment 1: off — an ingredient manifest signed with ML-DSA is algorithm.unsupported on the ingredient, and the file Invalid', function (): void {
+    // as in AC1 (step 570): an OpenSSL before 3.5 cannot read the ML-DSA root among the anchors, and refuses the settings
+    if (OPENSSL_VERSION_NUMBER < 0x30500000) {
+        expect(static fn () => spec092Ingredient(false))->toThrow(TrustException::class, 'could not be read');
+
+        return;
+    }
+    [$state, $codes] = spec092Ingredient(false);
+
+    expect($state)->toBe('Invalid')
+        ->and($codes)->toContain('algorithm.unsupported')
+        ->and($codes)->not->toContain('signingCredential.trusted');
+})->group('SPEC-092');
+
+it('amendment 1: on — the same ingredient manifest verifies, and the file is Trusted', function (): void {
+    [$state, $codes] = spec092Ingredient(true);
+
+    expect($state)->toBe('Trusted')
+        ->and($codes)->toBe(['ingredient.manifest.validated', 'signingCredential.trusted']);
+})->skip(fn (): bool => ! MlDsa::available(), 'this PHP cannot verify ML-DSA (AC8 holds it to algorithm.unsupported)')->group('SPEC-092');

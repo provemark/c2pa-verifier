@@ -12801,3 +12801,10 @@ README are where the disclosure lives.
 - Produced: `.github/workflows/ci.yml` (job `ml-dsa`, `all green` needs it), `notes/step-572-ml-dsa-ci-job.md`, `NOTES.md`.
 - Measured: `vendor/bin/pest --group=SPEC-092 --fail-on-skipped` in `php:8.4-cli-trixie` (OpenSSL 3.5.9: 9 passed, exit 0) and `php:8.4-cli-bookworm` (OpenSSL 3.0.22: 7 skipped, exit 1), under colima; the workflow parsed with Ruby's YAML.
 - Decided by Maurice: the four items for 0.12.0, this the first.
+
+## 2026-12-05 — Step 573: an ingredient signed with ML-DSA (SPEC-092 amendment 1)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, doe 1 t/m 4" (3: a test for ML-DSA in ingredients).
+- Produced: `bin/make-ml-dsa-ingredient-variant.php`; `tests/Fixtures/ml-dsa/mldsa44-ingredient.jpg` and `.settings.json`; `tests/Fixtures/c2patool/ml-dsa/mldsa44-ingredient--0.29.0.json`; two tests in `tests/Unit/Cose/MlDsaTest.php`; SPEC-092 amendment 1; `tests/Fixtures/ml-dsa/README.md`, `notes/step-573-ml-dsa-ingredient.md`, `NOTES.md`.
+- Measured: the fixture under this verifier (option off and on) and `c2patool` 0.29.0; 4 mutations of the wiring (a first fixture left one green, so the ingredient moved under an ML-DSA root); SPEC-092 on PHP 8.5, 8.3 and in `php:8.4-cli-trixie` and `php:8.4-cli-bookworm`; `composer check` and `pest --parallel`.
+- Decided by Maurice: the four items for 0.12.0, this the third.

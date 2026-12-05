@@ -31,9 +31,29 @@ all: its anchor is an ML-DSA certificate, and trust settings with an
 unreadable anchor are refused (`TrustException`, step 570). A rerun
 makes new keys: the PNGs change byte for byte, the answers should not.
 
+## `mldsa44-ingredient.jpg` (step 573, SPEC-092 amendment 1)
+
+Built by `bin/make-ml-dsa-ingredient-variant.php <scratch> tests/Fixtures/ml-dsa`
+on 2026-12-05, with the OpenSSL 4.1.0 CLI, from `../c2pa-rs/CACA.jpg`, whose
+first manifest is the active one's ingredient. The ingredient's claim is
+re-signed with an ML-DSA-44 leaf under a throw-away ML-DSA-44 root, the active
+claim with a P-256 leaf (ES256) under a throw-away P-256 root. The hashes
+between them are recomputed (the ingredient assertion's `activeManifest` and
+`claimSignature`, the active claim's hashed URI for it), and each COSE keeps
+its length through its pad, so the data hash holds. The settings file holds
+both roots as anchors.
+
+| | `c2patool` 0.29.0 | here, default | here, `mlDsa: true` |
+|---|---|---|---|
+| verdict | `Invalid` | `Invalid` | `Trusted` |
+| ingredient | `algorithm.unsupported`, `claimSignature.mismatch` | `algorithm.unsupported`, `signingCredential.invalid`, `signingCredential.untrusted` | `ingredient.manifest.validated`, `signingCredential.trusted` |
+
+On an OpenSSL before 3.5 the settings are refused, as `mldsa44-chain`'s.
+
 SHA-256:
 
 ```
+196dc89c7a64bd4043a6f6c00d37b658b4a1836b2d10729373eea413ff8a955e  mldsa44-ingredient.jpg
 0193b43472a579e936a2b7b3643eaa36c7f42977c73b17760a460283d17c2851  alg44-key65.png
 d51b2989a24d8bf8139cc492375c304f8a80fcca7ea8ad7ff881eff68f06693d  mldsa44-chain.png
 ce01e20a7151330fc16332558db7876a695daaa4fa635c429f32aeb8eaf34319  mldsa44.png
