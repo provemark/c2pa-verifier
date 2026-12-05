@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Provemark\C2paVerifier\Cli\Command;
 use Provemark\C2paVerifier\Container\PlainTextManifestStoreExtractor;
+use Provemark\C2paVerifier\Cose\MlDsa;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
 use Provemark\C2paVerifier\Verifier\Verifier;
@@ -210,7 +211,7 @@ test('settings that are not trust settings: no report, exit 2, SPEC-014\'s messa
 // AC9
 test('usage faults: exit 2 with the fault and the usage on stderr; --help: exit 0 with the usage on stdout', function (): void {
     $file = spec019Fixture('fixture-signed.png');
-    $usage = 'Usage: c2pa-verify [--settings <path>] [--text] [--] <file>';   // amendment 3: --text
+    $usage = 'Usage: c2pa-verify [--settings <path>] [--text] [--ml-dsa] [--] <file>';   // amendment 3: --text; SPEC-092 amendment 3: --ml-dsa
 
     foreach ([
         'no arguments' => [],
@@ -454,3 +455,77 @@ it('AC15: the crJSON line for a file without a store reads as text, not as hex',
 
     expect($err)->toStartWith('crJSON: no manifest store: general.error: expected a jumb superbox');
 })->group('SPEC-019');
+
+// --- SPEC-092 amendment 3: --ml-dsa -------------------------------------------------------------------------------
+
+/** @return array{int, string, string} exit status, stdout, stderr — the command as the shim makes it, all four verifiers */
+function spec092RunCli(string ...$arguments): array
+{
+    $out = fopen('php://memory', 'w+b');
+    $err = fopen('php://memory', 'w+b');
+    if ($out === false || $err === false) {
+        throw new RuntimeException('cannot open php://memory');
+    }
+    $command = new Command(
+        new Verifier,
+        new Verifier(text: new PlainTextManifestStoreExtractor),
+        new Verifier(mlDsa: true),
+        new Verifier(text: new PlainTextManifestStoreExtractor, mlDsa: true),
+    );
+    $status = $command->run(array_values($arguments), $out, $err);
+    rewind($out);
+    rewind($err);
+
+    return [$status, (string) stream_get_contents($out), (string) stream_get_contents($err)];
+}
+
+it('SPEC-092 amendment 3: --ml-dsa verifies an ML-DSA claim signature; without it the file is Invalid', function (string ...$extra): void {
+    $file = spec019Fixture('ml-dsa/mldsa44.png');
+    $settings = spec019Fixture('ml-dsa/mldsa44.settings.json');
+
+    [$on, $onOut, $onErr] = spec092RunCli(...[...$extra, '--ml-dsa', '--settings', $settings, $file]);
+    [$off, $offOut] = spec092RunCli(...[...$extra, '--settings', $settings, $file]);
+
+    expect($on)->toBe(0)
+        ->and(spec019State($onOut))->toBe('Trusted')
+        ->and($onErr)->toBe('')
+        ->and($off)->toBe(1)
+        ->and(spec019State($offOut))->toBe('Invalid');
+})->with([
+    'alone' => [],
+    'with --text' => ['--text'],
+])->skip(fn (): bool => ! MlDsa::available(), 'this PHP cannot verify ML-DSA')->group('SPEC-092');
+
+it('SPEC-092 amendment 3: --ml-dsa twice is a usage fault, and a command made without the ML-DSA verifier refuses it', function (): void {
+    [$twice, , $twiceErr] = spec092RunCli('--ml-dsa', '--ml-dsa', spec019Fixture('fixture-signed.png'));
+    [$without, $withoutOut, $withoutErr] = spec019Run('--ml-dsa', spec019Fixture('fixture-signed.png'));
+    [$textOnly, , $textOnlyErr] = spec019RunWithText('--text', '--ml-dsa', spec019Fixture('fixture-signed.png'));
+
+    expect($twice)->toBe(2)
+        ->and($twiceErr)->toContain('--ml-dsa given twice')
+        ->and($without)->toBe(2)
+        ->and($withoutOut)->toBe('')
+        ->and($withoutErr)->toStartWith('Error: --ml-dsa')
+        ->and($textOnly)->toBe(2)
+        ->and($textOnlyErr)->toStartWith('Error: --ml-dsa');
+})->group('SPEC-092');
+
+it('SPEC-092 amendment 3: --help names --ml-dsa as C2PA 2.5, not measured against c2patool', function (): void {
+    expect(Command::USAGE)->toContain('--ml-dsa')
+        ->and(Command::USAGE)->toContain('not measured against c2patool');
+})->group('SPEC-092');
+
+it('SPEC-092 amendment 3: the executable verifies ML-DSA with --ml-dsa', function (): void {
+    $process = proc_open([PHP_BINARY, dirname(__DIR__, 3).'/bin/c2pa-verify', '--ml-dsa', '--settings', spec019Fixture('ml-dsa/mldsa44.settings.json'), spec019Fixture('ml-dsa/mldsa44.png')], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    if ($process === false) {
+        throw new RuntimeException('cannot start the process');
+    }
+    $out = (string) stream_get_contents($pipes[1]);
+    $err = (string) stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+
+    expect(proc_close($process))->toBe(0)
+        ->and(spec019State($out))->toBe('Trusted')
+        ->and($err)->toBe('');
+})->skip(fn (): bool => ! MlDsa::available(), 'this PHP cannot verify ML-DSA')->group('SPEC-092');

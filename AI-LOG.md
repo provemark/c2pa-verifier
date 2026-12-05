@@ -12815,3 +12815,11 @@ README are where the disclosure lives.
 - Produced: `src/Verifier/FragmentedVerifier.php` (constructor); `bin/make-ml-dsa-fragmented-variant.php`; `tests/Fixtures/ml-dsa/mldsa44-fragmented-init.mp4` and `.settings.json`; two tests in `tests/Unit/Cose/MlDsaTest.php`; `tests/Fixtures/api/public-surface.txt` and `tests/Unit/ApiSurfaceTest.php` (218); SPEC-092 amendment 2; `README.md`, `CHANGELOG.md`, `notes/step-574-fragmented-ml-dsa.md`, `NOTES.md`.
 - Measured: the tests red first (unknown named parameter; the API surface test on the new symbol); the stream under `c2patool` 0.29.0 (`fragment` mode) and this verifier both ways; SPEC-092 on PHP 8.5, 8.3 and in two PHP 8.4 images; `bin/api-check.php`; `composer check` and `pest --parallel`.
 - Decided by Maurice: the four items for 0.12.0, this the second.
+
+## 2026-12-05 — Step 575: `--ml-dsa`, the explanation, and PHP 8.4 (SPEC-092 amendment 3)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, doe 1 t/m 4" (4: close SPEC-092's open questions 2, 3 and 5 as proposed).
+- Produced: `src/Cli/Command.php` (`--ml-dsa`, two optional constructor parameters), `bin/c2pa-verify`, `src/Cose/ClaimSignatureCheck.php` (`mlDsaNote()`); tests in `tests/Unit/Cli/CommandTest.php` and `tests/Unit/Cose/MlDsaTest.php`; SPEC-092 amendment 3 and status lines; `README.md`, `CHANGELOG.md`, `docs/comparison.md`, `notes/step-575-ml-dsa-cli-and-explanation.md`, `NOTES.md`.
+- Measured: six tests red, then green; the executable with `--ml-dsa` on `mldsa65.png`; `composer check` and `pest --parallel`.
+- Reasoned: no corpus run, because the default path is unchanged (see the note).
+- Decided by Maurice: the four items for 0.12.0, this the fourth; the proposals of questions 2 and 3 as written in SPEC-092.

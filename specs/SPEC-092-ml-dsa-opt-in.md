@@ -201,6 +201,21 @@ already. New fixture `mldsa44-fragmented-init.mp4` (`bin/make-ml-dsa-fragmented-
 `bmff-fragmented/` with its claim signed with ML-DSA-44; the fragments are the existing ones. New criterion: off by
 default, `algorithm.unsupported` and `Invalid`; on, `Trusted` with the merkle tree intact.
 
+### Amendment 3 — the command line, the explanation, and PHP 8.4 (approved by Maurice, 2026-12-05)
+
+Open questions 2, 3 and 5, settled as proposed:
+
+1. **`--ml-dsa`** on the command line (question 2). `--help` names it as C2PA 2.5 §12.3.1, "not measured
+   against c2patool, off by default". It works as `--text` does (SPEC-019 amendment 3): the shim hands
+   `Command` a verifier with ML-DSA on, and one with text and ML-DSA on. The two new constructor parameters
+   are optional and last, so no contract symbol is added; `Command::USAGE` changes its text. Twice is a usage
+   fault; a command made without the verifier refuses the flag (exit 2).
+2. **The explanation** (question 3). `claimSignature.validated` on an ML-DSA signature adds "ML-DSA-44 (or
+   -65, -87), C2PA 2.5 §12.3.1, verified because ML-DSA was turned on (SPEC-092), not measured against
+   c2patool". The code stays the same, and other algorithms keep their explanation.
+3. **PHP 8.4** (question 5), measured in step 570: PHP 8.4.28 with OpenSSL 3.5.9 verifies ML-DSA (9 of 9 then),
+   and since step 572 CI runs the SPEC-092 group on it (`php:8.4-cli-trixie`, `--fail-on-skipped`).
+
 ## Open questions
 
 1. **How a caller turns it on** — *decided 2026-12-04: one `Verifier` option, as proposed.* Either through the existing
@@ -214,12 +229,14 @@ default, `algorithm.unsupported` and `Invalid`; on, `Trusted` with the merkle tr
 2. **CLI flag** (non-blocker). Proposal: `--ml-dsa`, named in `--help` as
    "C2PA 2.5, not measured against c2patool".
    *Status 2026-12-04:* open, not blocking; not built in this step. The command line has no flag yet.
+   *Status 2026-12-05:* settled as proposed (Maurice), amendment 3: `--ml-dsa`.
 
 3. **Saying so in the report** (non-blocker). An own status code is not
    allowed (no second vocabulary). Proposal: the explanation of
    `claimSignature.validated` names ML-DSA and that it is opt-in. Report
    codes stay as they are.
    *Status 2026-12-04:* open, not blocking; not built in this step. The explanation names the alg number, as for every algorithm.
+   *Status 2026-12-05:* settled as proposed (Maurice), amendment 3: the explanation names ML-DSA.
 
 4. **Fixtures** — *decided 2026-12-04: a throw-away script, as proposed.* They need a signed C2PA file, and this
    repository never signs. Proposal: a throw-away script outside the
@@ -233,6 +250,7 @@ default, `algorithm.unsupported` and `Invalid`; on, `Trusted` with the merkle tr
    (AC8) decides at runtime, so 8.4 needs no rule. Measuring it once in CI
    tells the README what to promise.
    *Status 2026-12-04:* open, not blocking. The availability check decides at runtime; CI on 8.4 will show what it answers.
+   *Status 2026-12-05:* measured (amendment 3): PHP 8.4 with OpenSSL 3.5 verifies ML-DSA (step 570), and CI runs it (step 572).
 
 ## Traceability
 
@@ -252,6 +270,7 @@ least one test; every source file maps back to this spec.
 | AC9 | tests/Unit/Cose/MlDsaTest.php :: AC9: the profile accepts an ML-DSA certificate signature only with the option on … / SPEC-092 | src/Trust/CertificateProfileCheck.php :: signatureAlgorithms(), keyFaults(); src/Trust/CertificateExtensions.php :: algorithmFaults() (`mlDsaParameters`); src/Trust/ChainCheck.php :: pathFault(), profileFault() |
 | Amendment 1 | tests/Unit/Cose/MlDsaTest.php :: amendment 1: off — an ingredient manifest signed with ML-DSA is algorithm.unsupported on the ingredient, and the file Invalid; amendment 1: on — the same ingredient manifest verifies, and the file is Trusted / SPEC-092 | src/Verifier/Verifier.php :: verify() (the ingredient check's option); src/Verifier/IngredientManifestCheck.php :: withMlDsa() |
 | Amendment 2 | tests/Unit/Cose/MlDsaTest.php :: amendment 2: FragmentedVerifier, off by default — an init segment signed with ML-DSA is algorithm.unsupported; amendment 2: FragmentedVerifier(mlDsa: true) — the same stream is Trusted, its merkle tree intact / SPEC-092; tests/Unit/ApiSurfaceTest.php (218) | src/Verifier/FragmentedVerifier.php :: __construct(), verify() |
+| Amendment 3 | tests/Unit/Cli/CommandTest.php :: SPEC-092 amendment 3: --ml-dsa verifies an ML-DSA claim signature; without it the file is Invalid (alone, with --text); --ml-dsa twice is a usage fault, and a command made without the ML-DSA verifier refuses it; --help names --ml-dsa as C2PA 2.5, not measured against c2patool; the executable verifies ML-DSA with --ml-dsa; tests/Unit/Cose/MlDsaTest.php :: amendment 3: claimSignature.validated on an ML-DSA signature says it is ML-DSA, turned on, and not measured against c2patool / SPEC-092 | src/Cli/Command.php :: USAGE, __construct(), run(); bin/c2pa-verify; src/Cose/ClaimSignatureCheck.php :: mlDsaNote() |
 
 Not covered by a test at step 569: ingredient manifests signed with ML-DSA
 (`IngredientManifestCheck::withMlDsa()`); a mutation that dropped the option there

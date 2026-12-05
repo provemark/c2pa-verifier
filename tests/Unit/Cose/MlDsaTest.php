@@ -378,3 +378,24 @@ it('amendment 2: FragmentedVerifier(mlDsa: true) — the same stream is Trusted,
         ->and(spec092Codes($report))->toContain('claimSignature.validated')
         ->and(spec092Codes($report))->toContain('assertion.bmffHash.match');
 })->skip(fn (): bool => ! MlDsa::available(), 'this PHP cannot verify ML-DSA (AC8 holds it to algorithm.unsupported)')->group('SPEC-092');
+
+// --- Amendment 3: the explanation says ML-DSA ---------------------------------------------------------------------
+
+it('amendment 3: claimSignature.validated on an ML-DSA signature says it is ML-DSA, turned on, and not measured against c2patool', function (): void {
+    $explanation = static function (VerificationReport $report): string {
+        foreach ($report->result->statuses as $status) {
+            if ($status->code === StatusCode::ClaimSignatureValidated && $status->ingredientUri === null) {
+                return $status->explanation;
+            }
+        }
+        throw new RuntimeException('no claimSignature.validated');
+    };
+    $stream = fopen(Corpus::fixtures().'/fixture-signed.png', 'rb') ?: throw new RuntimeException('cannot open the fixture');
+    $es256 = $explanation((new Verifier(mlDsa: true))->verify($stream));
+
+    expect($explanation(spec092Report('mldsa44', true)))->toContain('ML-DSA-44')
+        ->and($explanation(spec092Report('mldsa44', true)))->toContain('SPEC-092')
+        ->and($explanation(spec092Report('mldsa87', true)))->toContain('ML-DSA-87')
+        ->and($es256)->not->toContain('ML-DSA')
+        ->and($es256)->toContain('alg -7');
+})->skip(fn (): bool => ! MlDsa::available(), 'this PHP cannot verify ML-DSA (AC8 holds it to algorithm.unsupported)')->group('SPEC-092');

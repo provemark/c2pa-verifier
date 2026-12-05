@@ -29,7 +29,9 @@ same option. One contract symbol is added (218:
   whole, as any unreadable anchor.
   `new FragmentedVerifier(mlDsa: true)` does the same for a fragmented
   stream (amendment 2), and an ingredient manifest signed with ML-DSA is
-  verified like the active one (tested since amendment 1). The arithmetic
+  verified like the active one (tested since amendment 1). On the command
+  line: `--ml-dsa` (amendment 3). A verified ML-DSA signature says so in
+  the explanation of `claimSignature.validated`. The arithmetic
   agrees with all 610 empty-context Wycheproof ML-DSA verify vectors; the
   verdict is **not** measured against `c2patool`.
 

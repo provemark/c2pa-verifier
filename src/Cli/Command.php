@@ -10,7 +10,7 @@ use Provemark\C2paVerifier\Trust\TrustSettings;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
 /**
- * The command line (SPEC-019): `c2pa-verify [--settings <path>] [--text] [--] <file>`.
+ * The command line (SPEC-019): `c2pa-verify [--settings <path>] [--text] [--ml-dsa] [--] <file>`.
  *
  * A thin shell around the public API. Standard output carries exactly
  * `VerificationReport::toJson()` plus one newline and nothing else, ever;
@@ -28,7 +28,7 @@ use Provemark\C2paVerifier\Verifier\Verifier;
  */
 final readonly class Command
 {
-    public const string USAGE = "Usage: c2pa-verify [--settings <path>] [--text] [--] <file>\n"
+    public const string USAGE = "Usage: c2pa-verify [--settings <path>] [--text] [--ml-dsa] [--] <file>\n"
         ."  Prints the verification report as JSON on standard output.\n"
         ."  --settings <path>  trust settings in c2patool's JSON shape (anchors, EKUs, allowed list)\n"
         ."  --trust-list <pem>      the signers' trust anchors, PEM (the C2PA Trust List); not with --settings\n"
@@ -36,11 +36,21 @@ final readonly class Command
         ."  --at <time>        judge at this time (RFC 3339) where no trusted timestamp gives one; default now\n"
         ."  --crjson           print the report as crJSON (C2PA 2.4) instead; a failure crJSON has no place for goes to standard error\n"
         ."  --text             also read plain text (C2PA 2.4 §A.8; experimental upstream, off by default)\n"
+        ."  --ml-dsa           also verify ML-DSA claim signatures (C2PA 2.5 §12.3.1; not measured against c2patool, off by default)\n"
         ."  --help             this text\n"
         ."  Exit status: 0 Trusted or Valid, 1 Invalid, 2 no report (usage, unreadable file or settings).\n";
 
-    /** @param  Verifier|null  $textVerifier  the verifier with text on, for `--text` (SPEC-019 amendment 3); the shim passes it */
-    public function __construct(private Verifier $verifier, private ?Verifier $textVerifier = null) {}
+    /**
+     * @param  Verifier|null  $textVerifier  the verifier with text on, for `--text` (SPEC-019 amendment 3); the shim passes it
+     * @param  Verifier|null  $mlDsaVerifier  the verifier with ML-DSA on, for `--ml-dsa` (SPEC-092 amendment 3); the shim passes it
+     * @param  Verifier|null  $textMlDsaVerifier  the verifier with both on, for `--text --ml-dsa`; the shim passes it
+     */
+    public function __construct(
+        private Verifier $verifier,
+        private ?Verifier $textVerifier = null,
+        private ?Verifier $mlDsaVerifier = null,
+        private ?Verifier $textMlDsaVerifier = null,
+    ) {}
 
     /**
      * @param  list<string>  $arguments  argv without the program name
@@ -57,6 +67,7 @@ final readonly class Command
         $lists = ['--trust-list' => null, '--tsa-trust-list' => null];
         $crJson = false;
         $text = false;
+        $mlDsa = false;
         $optionsEnded = false;
         for ($i = 0, $n = count($arguments); $i < $n; $i++) {
             $argument = $arguments[$i];
@@ -129,6 +140,14 @@ final readonly class Command
 
                 continue;
             }
+            if (! $optionsEnded && $argument === '--ml-dsa') {
+                if ($mlDsa) {
+                    return $this->usage($stderr, '--ml-dsa given twice');
+                }
+                $mlDsa = true;
+
+                continue;
+            }
             if (! $optionsEnded && str_starts_with($argument, '-') && $argument !== '-') {
                 return $this->usage($stderr, sprintf('unknown option %s', $argument));
             }
@@ -149,6 +168,14 @@ final readonly class Command
                 return 2;
             }
             $verifier = $this->textVerifier;
+        }
+        if ($mlDsa) {
+            $verifier = $text ? $this->textMlDsaVerifier : $this->mlDsaVerifier;
+            if ($verifier === null) {
+                fwrite($stderr, "Error: --ml-dsa: this command was made without the ML-DSA verifier\n");
+
+                return 2;
+            }
         }
 
         if ($settingsPath !== null && ($lists['--trust-list'] !== null || $lists['--tsa-trust-list'] !== null)) {

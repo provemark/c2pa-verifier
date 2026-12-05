@@ -288,6 +288,10 @@ $verifier = new Verifier(mlDsa: true);
 $fragmented = new FragmentedVerifier(mlDsa: true);   // a DASH init segment and its fragments
 ```
 
+On the command line: `bin/c2pa-verify --ml-dsa <file>`. A verified ML-DSA
+signature says so in the explanation of `claimSignature.validated`; the code
+itself is the one every algorithm gets.
+
 With it on, the claim signature is verified as RFC 9964 says (pure ML-DSA,
 empty context), and ML-DSA keys and ML-DSA-signed certificates pass the
 certificate profile and the chain (C2PA 2.5 §13.5.1.1). It needs OpenSSL

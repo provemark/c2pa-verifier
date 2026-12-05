@@ -63,8 +63,24 @@ final readonly class ClaimSignatureCheck
         // certificate's own period is judged elsewhere, and withinValidity() withdraws the code (amendment 3)
         return [
             new ValidationStatus(StatusCode::ClaimSignatureInsideValidity, $url, 'claim signature valid'),
-            new ValidationStatus(StatusCode::ClaimSignatureValidated, $url, sprintf('the claim signature verifies under the leaf certificate (alg %d, %d certificates in x5chain)', $cose->alg, count($cose->chain))),
+            new ValidationStatus(StatusCode::ClaimSignatureValidated, $url, sprintf('the claim signature verifies under the leaf certificate (alg %d, %d certificates in x5chain)', $cose->alg, count($cose->chain)).self::mlDsaNote($cose->alg)),
         ];
+    }
+
+    /**
+     * SPEC-092 amendment 3: an ML-DSA signature that verified says so in its explanation, since the code is the one
+     * every algorithm gets (no own vocabulary) and the verdict is one c2patool does not give yet.
+     */
+    private static function mlDsaNote(int $alg): string
+    {
+        $name = match ($alg) {
+            SignatureVerifier::ML_DSA_44 => 'ML-DSA-44',
+            SignatureVerifier::ML_DSA_65 => 'ML-DSA-65',
+            SignatureVerifier::ML_DSA_87 => 'ML-DSA-87',
+            default => null,
+        };
+
+        return $name === null ? '' : sprintf('; %s, C2PA 2.5 §12.3.1, verified because ML-DSA was turned on (SPEC-092), not measured against c2patool', $name);
     }
 
     /**
