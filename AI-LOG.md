@@ -12838,3 +12838,11 @@ README are where the disclosure lives.
 - Produced: tag `v0.12.0` and its GitHub release; `notes/step-577-release-0.12.0-released.md`, `NOTES.md`.
 - Measured: CI on the commit and on the tag; Packagist's metadata; a fresh `composer require 'provemark/c2pa-verifier:^0.12'` with four behaviour checks; the downstream constraints (`^0.11` in the library, the Drupal module and the WordPress plugin) and a search of their source for rendered manifest icons (none).
 - Decided by Maurice: the tag and the release. Downstream: the model advised staying on `^0.11` for now; Maurice took no decision on it.
+
+## 2026-12-05 — Step 578: gap #8 read against C2PA 2.5 (docs only)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "voldoet deze verifier helemaal aan de nieuwste spec?", "wat kost het om de twee gaten te dichten?", "akkoord, begin met #8", then "akkoord, doe a" (record the reading instead of building the check alone).
+- Produced: `docs/conformance.md` (the `PRED-CRYP-024` row and the laxer-gaps list), `notes/step-578-session-keys-read-2.5.md`, `NOTES.md`.
+- Measured: the C2PA 2.5 HTML specification, read by a subagent (sections 12.3.2, 14.10.4.2.6 as a summary, 15.4, 15.5.5, 15.8.3, 16.7.3; Appendix D and Annex G not reachable); `c2pa-rs` 0.92.1's source for `session_keys`, `signerBinding`, `livevideo` (none) and `c2pa.hash.multi-asset` (a label only).
+- Reasoned: that a check of `signerBinding` alone has no purpose outside live media; the first estimate (one session) did not read `docs/reading-c2pa-2.4.md`, which had set the rule aside already.
+- Decided by Maurice: option a, record the reading; #8 is not built on its own.

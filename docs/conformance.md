@@ -134,7 +134,7 @@ accept; its predicate list does not depend on its cryptography being right.
 | `PRED-CRYP-021` | shall | OCSP response from manifest store revocation check | **yes** — the same stapled-OCSP path; `notRevoked` is recorded with the caveat that the header carrying it is unsigned |
 | `PRED-CRYP-022` | may | Online OCSP query fallback | **yes**, opt-in — through the caller's revocation source, with the signer's AIA OCSP urls (ADR-0007) — SPEC-086 AC7 |
 | `PRED-CRYP-023` | shall | Online OCSP response acceptance and not-revoked determination | **yes**, opt-in — a fetched response passes the stapled one's tests (about the signer, an authorised responder, current) or is `inaccessible` — SPEC-086 AC1, AC3 |
-| `PRED-CRYP-024` | shall | c2pa.session-keys signerBinding signature verification | **gap** — `c2pa.session-keys` is not recognised, so its `signerBinding` signature is not verified Parked 2026-10-23 (step 387): no measured writer emits `c2pa.session-keys`, `c2pa-rs` 0.91.1 does not recognise it, and a fixture would have to be built from the specification alone (issue #8) |
+| `PRED-CRYP-024` | shall | c2pa.session-keys signerBinding signature verification | **gap** — `c2pa.session-keys` is not recognised, so its `signerBinding` signature is not verified. Parked 2026-10-23 (step 387): no measured writer emits `c2pa.session-keys`, `c2pa-rs` 0.91.1 does not recognise it, and a fixture would have to be built from the specification alone (issue #8). **Read against C2PA 2.5 on 2026-12-05 (step 578):** the assertion is for live media using verifiable segment info (2.5 §16.7.3.1, §15.5.5), which this verifier does not validate; its only failure code, `livevideo.sessionkey.invalid` (§15.8.3), means the key must not be used for segments; there is no success code. `signerBinding` is a COSE_Sign1 by the session key over the signer's end-entity certificate, detached, yet §16.7.3's example carries an empty byte string where §12.3.2 requires `nil`. `c2pa-rs` 0.92.1 still has no live-video validation. To be built with live video, not on its own |
 | `PRED-CRYP-025` | shall | No hash mismatch codes for activeManifest field in claim signature hash validation | **yes** — the claim-signature hash method and `c2pa.ingredient.v3`'s `activeManifest` field are not implemented, so no mismatch can be recorded for it |
 
 ## Assertions (27)
@@ -292,7 +292,7 @@ manifest may say.
 
 - `PRED-ASSE-025` (partial since SPEC-032) — a `digitalSourceType` on actions other than `c2pa.created` (issue #2 closed as not planned)
 - `PRED-ASSE-023` (partial) — `created_assertions`' first actions reference resolving to `c2pa.actions.v2`
-- `PRED-CRYP-024` — `c2pa.session-keys`: its `signerBinding` is not verified
+- `PRED-CRYP-024` — `c2pa.session-keys`: its `signerBinding` is not verified (an assertion of live media, which this verifier does not validate; step 578)
 
 Each would make a strict validator reject a file this one accepts. None of
 them lets changed bytes through: they are conformance rules about a
