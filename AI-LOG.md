@@ -12950,3 +12950,11 @@ README are where the disclosure lives.
 - Measured: the current verdicts on the text fixtures with `bin/c2pa-verify --text`.
 - Reasoned: the rule from C2PA 2.5 §14.5.2.6, A.8.4.2, §14.12.1.3.3 and `c2pa` 0.92.1 `plain_text_io.rs`; no file can become `Valid`.
 - Decided by Maurice: follow 2.5 for text (S4); keep `manifest.text.corruptedWrapper` for a store fault inside a valid wrapper. The amendment's text is open for approval.
+
+## 2026-12-05 — Step 592: a cut or doubled text wrapper is no manifest (SPEC-060 amendment 4)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, push maar en bouw" (step 591 pushed, then build the amendment).
+- Produced: `src/Container/PlainTextManifestStoreExtractor.php` (`scan()`, `wrapper()`), a comment in `src/Report/StatusCode.php`; tests AC4–AC7 and the two amendment-2 cases in `tests/Unit/Verifier/PlainTextTest.php`; SPEC-060 amendment 4 marked approved with traceability; `docs/comparison.md`, `CHANGELOG.md`, `docs/milestones.md`, `docs/reading-c2pa-2.5.md`; `notes/step-592-text-wrappers-no-manifest.md`, `NOTES.md`.
+- Measured: tests red before the code (8 failed), green after (76); every fixture with text on, old tree against new (1,184 files, five moved, the ones the amendment names); `composer check`, `pest --parallel`.
+- Reasoned: no file can become `Valid` or `Trusted`.
+- Decided by Maurice: approval of SPEC-060 amendment 4 ("akkoord, push maar en bouw"); keep `manifest.text.corruptedWrapper` (step 591).

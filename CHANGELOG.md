@@ -9,6 +9,18 @@ committed.
 
 ### Changed
 
+- Plain text (opt-in): a text with no valid C2PA text wrapper, or with
+  more than one, now has no manifest, as C2PA 2.5 §14.5.2.6 and A.8.4.2
+  say and `c2patool`'s text build does (SPEC-060 amendment 4). A
+  candidate whose version is not 1 or whose run does not hold its store
+  is ignored, its bytes hashed as text. `two-wrappers`, `version-2`,
+  `cut-in-store` and `letter-in-run` were `Invalid`
+  (`manifest.text.multipleWrappers`, `.corruptedWrapper`) and now have no
+  manifest; `bad-then-good` reads its good wrapper and fails its data
+  hash, as the oracle says. A store that does not match its length field
+  inside the one valid wrapper stays `manifest.text.corruptedWrapper`
+  (`c2patool`: `Valid`). `manifest.text.multipleWrappers` is no longer
+  emitted; the `StatusCode` case stays.
 - A signer's chain under label 33 in the protected COSE header and the
   same chain under `"x5chain"` beside it is now one credential, read from
   label 33, as C2PA 2.5 §13.2 and §13.5 say and `c2patool` 0.29.0 does

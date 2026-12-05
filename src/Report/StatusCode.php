@@ -50,7 +50,7 @@ enum StatusCode: string
     case AssertionCloudDataHardBinding = 'assertion.cloud-data.hardBinding';   // SPEC-063
     case AssertionCloudDataActions = 'assertion.cloud-data.actions';   // SPEC-063
     case ManifestTextCorruptedWrapper = 'manifest.text.corruptedWrapper';   // SPEC-060 amendment 3
-    case ManifestTextMultipleWrappers = 'manifest.text.multipleWrappers';   // SPEC-060 amendment 3
+    case ManifestTextMultipleWrappers = 'manifest.text.multipleWrappers';   // SPEC-060 amendment 3; not emitted since amendment 4 (C2PA 2.5: no manifest)
     case AssertionTimestampMalformed = 'assertion.timestamp.malformed';   // SPEC-064
     case AssertionAlternativeContentRepresentationMalformed = 'assertion.alternativeContentRepresentation.malformed';   // SPEC-065
     case AssertionAlternativeContentRepresentationHashMismatch = 'assertion.alternativeContentRepresentation.hashMismatch';   // SPEC-065

@@ -142,51 +142,56 @@ it('AC3: no wrapper is no manifest', function (string $relative): void {
     'text/no-marker.txt', 'text/magic-other.txt',   // amendment 1 B: letter-in-run is AC6
 ])->group('SPEC-060');
 
-it('AC4: another version is a corrupted wrapper (amendment 3, C2PA 2.4 §15.12.1.3)', function (): void {
-    $tree = spec060Verify('text/version-2.txt');
-
-    expect(spec060Fault(spec060File('text/version-2.txt'))?->getMessage())->toContain('version 2')
-        ->and($tree['@hasManifest'])->toBeTrue()
-        ->and($tree['validation_state'])->toBe('Invalid')
-        ->and(spec060Codes($tree, 'failure'))->toBe(['manifest.text.corruptedWrapper']);
-})->group('SPEC-060');
-
-it('AC5: two wrappers are manifest.text.multipleWrappers (stricter than the oracle, named; amendment 3)', function (): void {
-    $fault = spec060Fault(spec060File('text/two-wrappers.txt'));
-    $tree = spec060Verify('text/two-wrappers.txt');
-
-    expect($fault?->getMessage())->toContain('60')->toContain('14225')
+/** The verdict of a text with no manifest: text, no store, no failure code (amendment 4, C2PA 2.5 §14.5.2.6). */
+function spec060NoManifest(string $bytes): void
+{
+    $tree = spec060VerifyBytes($bytes);
+    expect(spec060Fault($bytes))->toBeNull()
+        ->and((new PlainTextManifestStoreExtractor)->extract(spec060Stream($bytes)))->toBeNull()
         ->and($tree['format'])->toBe('text')
-        ->and($tree['@hasManifest'])->toBeTrue()
-        ->and($tree['validation_state'])->toBe('Invalid')
-        ->and(spec060Codes($tree, 'failure'))->toBe(['manifest.text.multipleWrappers']);
-})->group('SPEC-060');
+        ->and($tree['@hasManifest'])->toBeFalse()
+        ->and(spec060Codes($tree, 'failure'))->toBe([]);
+}
 
-it('AC6: a wrapper whose store does not fit is manifest.text.corruptedWrapper (stricter than the oracle, named; amendment 3)', function (string $relative, string $declared, string $available): void {
-    $fault = spec060Fault(spec060File($relative));
-    $tree = spec060Verify($relative);
-
-    expect($fault?->getMessage())->toContain($declared)->toContain($available)
-        ->and($tree['format'])->toBe('text')
-        ->and($tree['@hasManifest'])->toBeTrue()
-        ->and($tree['validation_state'])->toBe('Invalid')
-        ->and(spec060Codes($tree, 'failure'))->toBe(['manifest.text.corruptedWrapper']);
-})->with([
-    // the length field longer than the run: 3,526 declared, 1,763 after the header
-    'the store cut' => ['text/cut-in-store.txt', '3526', '1763'],
-    // the length field one more than the store's LBox (the oracle: Valid)
-    'the length one too large' => ['text/length-too-long.txt', '3527', '3526'],
-    // amendment 1 B: the run ends at an `x` after 87 store bytes
-    'a letter in the run' => ['text/letter-in-run.txt', '3526', '87'],
-])->group('SPEC-060');
-
-it('AC7: a candidate that is not version 1 before a good wrapper is corrupted, and nothing after it is read (amendment 3)', function (): void {
-    $tree = spec060Verify('text/bad-then-good.txt');
-
-    // the oracle reads the good one and calls it Invalid by its hash; here the corrupted wrapper stops the read
+/** The verdict of a text whose one valid wrapper is read and whose hash fails: an ignored candidate is text (amendment 4). */
+function spec060ReadAndHashed(string $bytes): void
+{
+    $tree = spec060VerifyBytes($bytes);
     expect($tree['@hasManifest'])->toBeTrue()
         ->and($tree['validation_state'])->toBe('Invalid')
+        ->and(spec060Codes($tree, 'success'))->toContain('claimSignature.validated')
+        ->and(spec060Codes($tree, 'failure'))->toContain('assertion.dataHash.mismatch')
+        ->and(spec060Codes($tree, 'failure'))->not->toContain('manifest.text.corruptedWrapper')
+        ->and(spec060Codes($tree, 'failure'))->not->toContain('general.error');
+}
+
+it('AC4: another version is not a valid wrapper, so no manifest (amendment 4, C2PA 2.5 A.8.4.2)', function (): void {
+    spec060NoManifest(spec060File('text/version-2.txt'));
+})->group('SPEC-060');
+
+it('AC5: two or three valid wrappers are no manifest, as the oracle says (amendment 4, C2PA 2.5 §14.5.2.6)', function (string $bytes): void {
+    spec060NoManifest($bytes);
+})->with([
+    'two-wrappers.txt' => fn (): string => spec060File('text/two-wrappers.txt'),
+    'three wrappers' => fn (): string => spec060File('fixture-signed.txt').substr(spec060File('fixture-signed.txt'), 60).substr(spec060File('fixture-signed.txt'), 60),
+])->group('SPEC-060');
+
+it('AC6: a candidate whose run does not hold its store is not a valid wrapper, so no manifest (amendment 4)', function (string $relative): void {
+    spec060NoManifest(spec060File($relative));
+})->with(['text/cut-in-store.txt', 'text/letter-in-run.txt'])->group('SPEC-060');
+
+it('AC6: a valid wrapper whose store does not match its length field stays manifest.text.corruptedWrapper (amendment 4; the oracle: Valid)', function (): void {
+    $tree = spec060Verify('text/length-too-long.txt');
+
+    expect(spec060Fault(spec060File('text/length-too-long.txt'))?->getMessage())->toContain('3527')->toContain('3526')
+        ->and($tree['format'])->toBe('text')
+        ->and($tree['@hasManifest'])->toBeTrue()
+        ->and($tree['validation_state'])->toBe('Invalid')
         ->and(spec060Codes($tree, 'failure'))->toBe(['manifest.text.corruptedWrapper']);
+})->group('SPEC-060');
+
+it('AC7: a candidate of another version before a good wrapper is ignored; the good one is read and its hash fails, as the oracle says (amendment 4)', function (): void {
+    spec060ReadAndHashed(spec060File('text/bad-then-good.txt'));
 })->group('SPEC-060');
 
 it('AC8: what the hash judges is read and left to the hash, as the oracle says', function (string $relative): void {
@@ -370,21 +375,15 @@ it('AC15 (amendment 2): a million lone marks and 100,000 candidates of another m
         ->and($seconds)->toBeLessThan(3.0);
 })->group('SPEC-060');
 
-it('AC5 (amendment 2): a good wrapper followed by a candidate that does not fit is two wrappers', function (): void {
+it('AC5 (amendment 4): a good wrapper followed by a candidate that does not fit: the candidate is ignored, the good one read', function (): void {
     $cut = "\u{FEFF}".spec060FastSelectors("C2PATXT\0\x01".pack('N', 3526).str_repeat('y', 10));
-    $fault = spec060Fault(spec060File('fixture-signed.txt').$cut);
-
-    expect($fault?->getMessage())->toContain('two C2PA text wrappers')->toContain('60')->toContain('14225');
+    spec060ReadAndHashed(spec060File('fixture-signed.txt').$cut);
 })->group('SPEC-060');
 
-it('AC6 (amendment 2): a candidate that does not fit before a good wrapper is a store that does not fit', function (): void {
+it('AC6 (amendment 4): a candidate that does not fit before a good wrapper: the candidate is ignored, the good one read', function (): void {
     $signed = spec060File('fixture-signed.txt');
     $cut = "\u{FEFF}".spec060FastSelectors("C2PATXT\0\x01".pack('N', 3526).str_repeat('y', 10));
-    $tree = spec060VerifyBytes(substr($signed, 0, 60).$cut.substr($signed, 60));
-
-    expect(spec060Fault(substr($signed, 0, 60).$cut.substr($signed, 60))?->getMessage())->toContain('3526')->toContain('holds 10')
-        ->and($tree['@hasManifest'])->toBeTrue()
-        ->and(spec060Codes($tree, 'failure'))->toBe(['manifest.text.corruptedWrapper']);
+    spec060ReadAndHashed(substr($signed, 0, 60).$cut.substr($signed, 60));
 })->group('SPEC-060');
 
 it('AC16 (amendment 2): an empty file is text without a manifest; a text that begins as a GIF is a GIF', function (): void {
