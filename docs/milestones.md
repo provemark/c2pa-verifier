@@ -398,6 +398,11 @@ against `c2patool` before it becomes a spec.
 | §13.4.2 | a TSA anchor not used for a time-stamp asserting a time outside its "notBefore"/"notAfter" | judged at `genTime` since SPEC-079; an `untrusted` stretch applied, a `trusted` start not (SPEC-079 amendments 1 and 4) |
 | §13.2, §13.5 | either label (33 or `"x5chain"`) accepted; label 33 wins when both are present; the credential in the protected header | an unprotected chain is refused in a claim v2 (SPEC-047), a chain in both headers refused; `c2pa` 0.92.0 applies the label rule and trusts both shapes (step 549) |
 | §13.4.3 | an `allowed_list` only in a `manifest` entry | refused in a `tsa` or `cawg` entry (SPEC-031); `c2pa` 0.92.2 ignores it there (step 564) |
+| §14.10.1.2, §16.3.6 | `c2pa.hash.segment` as a hard binding | not counted: a manifest with only it has no hard binding, `claim.hardBindings.missing`; beside a data hash, one binding here and two in 2.5 (read, step 582) |
+| §14.10.4.2.1, §14.10.4.2.2 | `c2pa.hash.segment` forbidden in cloud data and external references | not in either list (step 582) |
+| §14.10.4.2.4 | `claim.actions.missing` for a claim without actions | `assertion.action.malformed`, the same verdict under another code (step 582) |
+| §14.10.4.1 | `processStart` after `processEnd`: `assertion.metadata.malformed` | not checked (step 582) |
+| §14.10.4.2.3 | `c2pa.linked-resource-integrity` and its codes | not read (step 582) |
 
 | step | what | status |
 |---|---|---|
@@ -410,6 +415,7 @@ against `c2patool` before it becomes a spec.
 | 566 | ML-DSA feasibility in PHP measured (no spec; waits for `c2patool`) | done 2026-12-04 |
 | 568 | SPEC-092 drafted: ML-DSA opt-in | done 2026-12-04 |
 | 569 | SPEC-092 built: ML-DSA opt-in, off by default; default on waits for `c2patool` | done 2026-12-04 |
+| 579–585 | the whole of 2.5 read against the verifier (`docs/reading-c2pa-2.5.md`): no wrong `Valid` or `Trusted`; five rows added above; decisions S1–S4 open | done 2026-12-05 |
 
 ## Before 2.5: is all of 2.4 there?
 

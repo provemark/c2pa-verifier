@@ -91,6 +91,7 @@ word:
 | §16, read in step 583: 98 rows (grouped where 2.5 changed nothing a validator meets) | see that section |
 | Appendix A, chapters 5 to 11 and the rest, read in step 584: 119 rows (grouped where 2.5 changed nothing a validator meets) | see that section |
 | to be read again | 0 |
+| the rules 2.4 had and 2.5 dropped, read in step 585 | see that section |
 
 The plan, as revised in step 581 when §14 proved too large for one step:
 580 reads §12 and §13 (cryptography, trust), 581 §14.1 to §14.9, 582
@@ -489,7 +490,7 @@ section number.
 | 16.1, 16.9 | 18.1, 18.2, 18.3 | Labels and versions; no Codestream content type; deterministic CBOR; regions of interest; assertion metadata. (2.5 adds a "process time" pair, `processStart`/`processEnd`, read in step 582.) | as in the 2.4 reading | as in the 2.4 reading: n/a, by design | as in the 2.4 reading |
 | 16.2 | 18.4 | The table of standard labels, now with `c2pa.hash.segment` and `c2pa.linked-resource-integrity`. | the hash labels as in the 2.4 reading; the two new ones are step 582's *waits* | covered for the 2.4 labels; waits for the two new ones | as in the 2.4 reading |
 | 16.3.1, 16.3.2, 16.3.3 | 18.5, 18.6, 18.7 | The data, BMFF and box hashes: not in an external reference or cloud data; `start`/`length`; `pad`; the BMFF rules for `alg`, exclusions, subsets, offsets, paths, filters; the general box hash. | as in the 2.4 reading | as in the 2.4 reading (covered; by design for `pad` and the BMFF filters; **partial** for the box hash outside JPEG) | as in the 2.4 reading |
-| 16.3.1.6 | — | **New.** Special considerations for RIFF data hashes. | `RiffManifestStoreExtractor` and `DataHashCheck` (SPEC-055, SPEC-058): read in step 584 with Appendix A, which holds the RIFF embedding | to be read in step 584 | — |
+| 16.3.1.6 | — | **New.** Special considerations for RIFF data hashes. | `RiffManifestStoreExtractor` and `DataHashCheck` (SPEC-055, SPEC-058): read in step 584 with Appendix A, which holds the RIFF embedding | covered by construction (read in step 584) | read |
 | 16.3.2.2 | 18.6.2 | **New wording.** A non-fragmented MP4 carries `hash`, `merkle`, or both; a fragmented one validated by a Merkle tree carries `merkle` and no `hash`; live segments carry `hash` and no `merkle`. | non-fragmented with both: `hash` first, then the tree over the `mdat` (SPEC-080); fragmented with both: refused as `assertion.bmffHash.mismatch` (`BmffHashCheck`), where 2.5 §14.12.2 names `assertion.bmffHash.malformed`; live segments are not read | covered; **partial** for the fragmented case's code (the same verdict; step 582's row, corrected here) | measured: `MdatMerkleTest` AC1, AC3, AC5 |
 | 16.3.2.3, 16.3.2.6 | 18.6.3, 18.6.6 | `initHash` for fragmented MP4 only; chunk validation; several init segments; `uniqueId`/`localId`; block sizes. | as in the 2.4 reading | as in the 2.4 reading | as in the 2.4 reading |
 | 16.3.4 | 18.8 | **Changed.** The collection hash's `uri` is a relative URI except in container formats whose members have an absolute URI of their own (WARC). | refused by name | n/a (refused) | read |
@@ -562,3 +563,82 @@ None. Two rules became stricter for writers without a matching check in
 file that breaks either is read here as before. Neither lets a changed
 byte, assertion or signature pass. Both go into step 585's list of rules
 2.5 states and this verifier does not check, beside the *waits* rows.
+
+## What 2.5 dropped, the tally, and the four decisions (step 585)
+
+### Rules 2.4 had and 2.5 dropped
+
+80 normative sentences of 2.4 have no identical sentence in 2.5. Each was
+matched to its nearest 2.5 sentence (text similarity over the whole page);
+read one by one, almost all moved (the JUMBF box rules into §11.5's table,
+`c2pa.removed` into Appendix H.5) or were reworded without changing what a
+validator does. These are the ones that are gone, or changed in what they
+ask of a validator:
+
+| 2.4 § | the rule that went | here | effect |
+|---|---|---|---|
+| 13.2.1 | Any of the three curves shall be accepted under any ECDSA algorithm. | a crossed pairing refused since step 422; 2.5 §12.3.1 now permits that | none: the verifier already did what 2.5 allows (step 580) |
+| 15.9.1 | Check `revocationReason` to tell `removeFromCRL` from a revocation. | still checked; RFC 5280 says the same | none (step 581) |
+| 15.10.3.2 | Every `hashed_ext_uri` is validated. 2.5: only one the validator chooses to retrieve. | nothing is fetched | none (step 582) |
+| 15.12.1.3 | A corrupted wrapper, more than one wrapper, or a partly copied text is rejected, with `manifest.text.corruptedWrapper` or `.multipleWrappers`. 2.5: treated as no manifests. | still rejected under the two codes | **S4** |
+| 11.2.3 | An update manifest may name a v1 or v2 ingredient. 2.5: v3 only. | any version is read | none for content: a rule for writers with no check in §14 (step 584) |
+| A.3.2 | `caBX` before `IDAT` only recommended. 2.5: *shall*. | read anywhere | none for content (step 584) |
+| A.5.3 | An `update` store holds only update manifests. | `update` refused | none (P10-3) |
+| 18.8.3 | A collection member's `uri` is relative. 2.5: absolute allowed in WARC-like containers. | collection hash refused | none |
+| A.7.1, A.9 | `manifest.html.multipleManifests`, `manifest.structuredText.*`. 2.5: no manifests. | HTML and structured text not read | none |
+| 17 | The harms-modelling text. | — | none |
+
+No dropped rule makes this verifier more lenient than 2.5. Where it is now
+stricter than 2.5 asks, it is S4, or a rule for writers (`caBX` position,
+the ingredient version in an update manifest) that §14 does not check and
+that this verifier, like every validator, reads as before.
+
+### Rules 2.5 adds that wait for `c2pa-rs`
+
+The four rows of step 582 marked *waits* and not yet listed are added to
+`docs/milestones.md`, *C2PA 2.5: what waits for `c2pa-rs`*: the segment
+hash as a hard binding and as a forbidden label, `claim.actions.missing`,
+the `processStart`/`processEnd` check, and `c2pa.linked-resource-integrity`.
+With them the list holds every 2.5 rule that `c2pa-rs` 0.92.1 does not
+apply and this verifier therefore does not apply either. None of them
+lets a changed byte, a changed assertion or a broken signature pass.
+
+### The tally
+
+Measured: the verdict column of every table in this document, counted by
+its first keyword. Rows here are table rows; after step 579 related 2.4
+rows were grouped where 2.5 changed nothing between them, so the count is
+of rows as written, not of the 566 rows of the 2.4 reading.
+
+| verdict | rows |
+|---|---|
+| covered | 168 |
+| as in the 2.4 reading (grouped rows whose verdicts differ among themselves) | 11 |
+| partial | 25 |
+| waits for `c2pa-rs` (6 of them covered otherwise) | 9 |
+| by design | 34 |
+| n/a | 59 |
+| gap, unchanged (issues #7 and #8) | 2 |
+| candidate or pointing at one (S1 to S4) | 6 |
+| **total** | **314** |
+
+**No row gives a wrong `Valid` or `Trusted` under 2.5.** Every difference
+from 2.5 is one of three kinds: a rule that waits for `c2pa-rs` (the
+verdict equals `c2patool`'s), a writer's rule with no check in §14, or a
+place where this verifier is stricter (S1 to S4).
+
+### The four decisions
+
+These are Maurice's. The advice is the reading's; none is built.
+
+| | what | this verifier | 2.5 and `c2patool` | advice |
+|---|---|---|---|---|
+| S1 | the certificate profile above the signer | applied to every certificate | 2.5: the signer only; `c2patool` trusts an RSA-1024 intermediate | keep: stricter, for keys that are weak anywhere in the chain; record it as by design |
+| S2 | label 33 protected beside an unprotected `"x5chain"` | refused as two credentials | 2.5 and `c2patool` 0.29.0 use label 33 (`Trusted`) | follow 2.5 for this case only; the reverse stays refused. A spec amendment, tests red first |
+| S3 | a redacted assertion kept as a zeroed Redaction UUID box | hashed, fails, `Invalid` | 2.5 shall accept; `c2pa-rs` 0.92.1 does | probe first (a file built for it), then decide |
+| S4 | two stores, two text wrappers, a truncated wrapper | `Invalid` | 2.5: no manifests; `c2patool` not measured | measure `c2patool` first, then decide |
+
+`docs/conformance.md` and the README need no change for this reading: the
+conformance table is about the 2.4 predicates, and the README names the
+2.5 items already built (ML-DSA, the certificate profile).
+

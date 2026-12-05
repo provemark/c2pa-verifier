@@ -12894,3 +12894,11 @@ README are where the disclosure lives.
 - Measured: the per-section diffs of 2.5 chapters 5 to 11, Appendix A, Appendices E and H against 2.4; the status-of-constructs table of both pages compared column by column.
 - Reasoned: the changed rules against `UpdateManifestCheck`, `JumbfParser`, `PlainTextManifestStoreExtractor`, `JpegManifestStoreExtractor`, `HashedUriCheck`.
 - Decided by Maurice: none.
+
+## 2026-12-05 — Step 585: reading C2PA 2.5, closing
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en doe stap 585".
+- Produced: the closing section of `docs/reading-c2pa-2.5.md` (dropped rules, tally, decisions S1–S4), five rows and a step row in `docs/milestones.md`, `notes/step-585-reading-2.5-close.md`, `NOTES.md`.
+- Measured: nearest-sentence matching of the 80 dropped 2.4 sentences against 2.5; the verdict column of the reading's tables, counted.
+- Reasoned: each dropped sentence against the verifier's behaviour as read in steps 580–584.
+- Decided by Maurice: none (S1–S4 are open).
