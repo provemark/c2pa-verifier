@@ -9,6 +9,17 @@ committed.
 
 ### Changed
 
+- A signer's chain under label 33 in the protected COSE header and the
+  same chain under `"x5chain"` beside it is now one credential, read from
+  label 33, as C2PA 2.5 §13.2 and §13.5 say and `c2patool` 0.29.0 does
+  (SPEC-047 amendment 3). Such a file was `Invalid`
+  (`signingCredential.invalid`). Different chains under the two labels
+  stay refused, now also when both sit in the protected header (before,
+  label 33 was read there; SPEC-008 amendment 4); `c2patool` accepts a
+  different chain under an unprotected `"x5chain"`. The same label in both
+  headers, and `"x5chain"` protected beside an unprotected label 33, stay
+  refused. Over the corpus three probes change their reasons, all
+  `Invalid` before and after.
 - A redacted assertion kept in the store as a placeholder, one `uuid`
   content box holding the C2PA Redaction UUID and only zero bytes, is now
   read as a redaction, as C2PA 2.5 §14.10.3 requires and `c2patool` 0.29.0

@@ -227,14 +227,11 @@ it('AC10: a missing or malformed chain is an error', function (): void {
         ->toThrow(CoseException::class, 'x5chain is empty');
 })->group('SPEC-008');
 
-it('AC11: 33 wins over the string label', function (): void {
-    $cose = spec008Parse(spec008Variant('double-label'));
-
-    expect(array_keys($cose->protected))->toBe([1, 33, 'x5chain'])
-        ->and($cose->chain)->toHaveCount(2)
-        ->and(spec008Cn($cose->chain[0]))->toBe('C2PA Signer')
-        ->and($cose->chainProtected)->toBeTrue()
-        ->and(array_keys($cose->otherHeaders))->toBe(['x5chain', 'pad']);
+it('AC11: different chains under 33 and the string label are refused', function (): void {
+    // amendment 4 (SPEC-047 amendment 3, C2PA 2.5 §13.2): the variant's two labels hold the same
+    // certificates in reverse order, so two credentials; the same chain under both is AC7 of SPEC-047
+    expect(fn () => spec008Parse(spec008Variant('double-label')))
+        ->toThrow(CoseException::class, 'two credentials in the protected header');
 })->group('SPEC-008');
 
 it('AC12: limits are enforced before allocation', function (): void {

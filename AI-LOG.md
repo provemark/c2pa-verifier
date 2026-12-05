@@ -12934,3 +12934,11 @@ README are where the disclosure lives.
 - Measured: nothing new (step 560's measurement is cited).
 - Reasoned: the rule from C2PA 2.5 §13.2 and §13.5 in form (b), and its extension to a protected header holding both labels with different chains.
 - Decided by Maurice: form (b), the same chain only; the amendment's text is open for approval.
+
+## 2026-12-05 — Step 590: label 33 and "x5chain" as one credential (SPEC-047 amendment 3)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, push maar en bouw" (step 589 pushed, then build the amendment).
+- Produced: `src/Cose/CoseSign1.php` (`findChain()`, `sameChain()`); `bin/make-x5chain-same-variant.php`; `tests/Fixtures/chain-constraints/x5chain-same-unprotected.png` and its 0.29.0 oracle; tests AC7–AC10 in `tests/Unit/Cose/X5chainPlacementTest.php`; SPEC-008 AC11 test replaced; SPEC-047 amendment 3 marked approved with traceability; SPEC-008 amendment 4; `tests/Fixtures/cose/README.md`; `docs/comparison.md`, `CHANGELOG.md`, `docs/milestones.md`, `docs/reading-c2pa-2.5.md`; `notes/step-590-label-33-one-credential.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.0 on the new fixture (`Trusted`); tests red before the code (SPEC-047 AC7, AC8; the new SPEC-008 AC11 on the old tree); corpus before/after with `corpus-norm241.php` (2,294 shared runs, three probes change reasons, all `Invalid`); `composer check`, `pest --parallel` (1,821 passed, 1 skipped).
+- Reasoned: only the protected label 33 chain is used, so nothing unsigned chooses the signer; SPEC-008 AC11 falls under the amendment's "wherever they sit".
+- Decided by Maurice: approval of SPEC-047 amendment 3 ("akkoord, push maar en bouw").

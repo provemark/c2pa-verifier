@@ -426,7 +426,7 @@ amendment.
 | | what | status |
 |---|---|---|
 | S1 | the certificate profile above the signer: kept, by design | decided |
-| S2 | label 33 protected beside an unprotected `"x5chain"`: follow 2.5 | to build |
+| S2 | label 33 beside `"x5chain"`: one credential when the chain is the same (SPEC-047 amendment 3; different chains stay refused) | built, step 590 |
 | S3 | a zeroed Redaction UUID box accepted as a redaction (SPEC-035 amendment 8; another UUID with zeros stays refused) | built, step 588 |
 | S4 | several stores in a container: kept; text with two wrappers or one that does not decode: no manifests | text part to build |
 

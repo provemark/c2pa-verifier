@@ -630,14 +630,15 @@ place where this verifier is stricter (S1 to S4).
 ### The four decisions
 
 Advice from the reading; S3 and S4 measured in step 586; decided by
-Maurice on 2026-12-05 as advised. None is built yet: S2, S3 and the text
-part of S4 each become a spec amendment of their own, explained first,
-with tests seen red.
+Maurice on 2026-12-05 as advised. S2, S3 and the text part of S4 each
+become a spec amendment of their own, explained first, with tests seen
+red: S3 was built in step 588, S2 in step 590; the text part of S4 is
+still to build.
 
 | | what | this verifier | 2.5 and `c2patool` | decision |
 |---|---|---|---|---|
 | S1 | the certificate profile above the signer | applied to every certificate | 2.5: the signer only; `c2patool` trusts an RSA-1024 intermediate | **keep**: stricter, for keys that are weak anywhere in the chain; by design |
-| S2 | label 33 protected beside an unprotected `"x5chain"` | refused as two credentials | 2.5 and `c2patool` 0.29.0 use label 33 (`Trusted`) | **follow 2.5** for this case only; the reverse (`"x5chain"` protected, 33 unprotected) stays refused |
+| S2 | label 33 protected beside an unprotected `"x5chain"` | refused as two credentials | 2.5 and `c2patool` 0.29.0 use label 33 (`Trusted`) | **follow 2.5** for this case only; the reverse (`"x5chain"` protected, 33 unprotected) stays refused. **Built in step 590** (SPEC-047 amendment 3), in form (b): the same chain only; a different chain stays refused (`c2patool`: `Trusted`) |
 | S3 | a redacted assertion kept as a zeroed Redaction UUID box | `Invalid` (measured below) | 2.5 shall accept; `c2patool` 0.29.0 `Trusted` (measured below) | **follow 2.5**: accept one UUID content box holding the Redaction UUID and only zeros; any other content stays `assertion.notRedacted`. **Built in step 588** (SPEC-035 amendment 8) |
 | S4 | several stores in a container | `Invalid` (`general.error`) | 2.5: no manifests; `c2patool` 0.29.0 refuses or reads one store and fails its hash (measured below) | **keep**: the same verdict as `c2patool` |
 | S4 | two text wrappers, or a wrapper that does not decode | `Invalid` (`manifest.text.multipleWrappers`, `.corruptedWrapper`) | 2.5: no manifests; `c2patool` 0.28.1 (text build) "No claim found" (measured below) | **follow 2.5**: no manifests. A length field one byte too long stays `Invalid` (`c2patool`: `Valid`) |

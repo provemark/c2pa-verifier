@@ -348,6 +348,14 @@ final readonly class CoseSign1
    both headers is an error. `chainProtected` is used by SPEC-047's rule for
    claims v2 and later (`CoseSign1::ofManifest()`). The error message for a
    missing chain keeps AC10's opening words.
+4. **2026-12-05, defined in SPEC-047 amendment 3 and approved with it by
+   Maurice van Loon (step 590).** AC11 is replaced. C2PA 2.5 §13.2 makes
+   label 33 and `"x5chain"` one credential only when they hold the same
+   chain; different chains are two credentials and are refused
+   (`signingCredential.invalid`), also when both sit in the protected
+   header. The same chain under both labels is read from label 33, as AC11
+   said. The `double-label` variant (different chains, both protected) is
+   now refused.
 
 ## Traceability
 
@@ -367,6 +375,6 @@ least one test; every source file maps back to this spec.
 | AC9 | tests/Unit/Cose/CoseSign1Test.php :: AC9: the protected header must be a map with an integer alg / SPEC-008 | src/Cose/CoseSign1.php :: fromBytes() (protected header and alg checks) |
 | AC10 | tests/Unit/Cose/CoseSign1Test.php :: AC10: a missing or malformed chain is an error / SPEC-008 | src/Cose/CoseSign1.php :: findChain(), chain(), isX509() |
 | AC13 (amendment 2) | tests/Unit/Cose/CoseSign1Test.php :: AC13: a one-certificate x5chain as a bare byte string is read as a chain of one / SPEC-008 | src/Cose/CoseSign1.php :: chain() |
-| AC11 | tests/Unit/Cose/CoseSign1Test.php :: AC11: 33 wins over the string label / SPEC-008 | src/Cose/CoseSign1.php :: findChain() (label order) |
+| AC11 (amendment 4) | tests/Unit/Cose/CoseSign1Test.php :: AC11: different chains under 33 and the string label are refused / SPEC-008 | src/Cose/CoseSign1.php :: findChain() (SPEC-047 amendment 3) |
 | AC12 | tests/Unit/Cose/CoseSign1Test.php :: AC12: limits are enforced before allocation / SPEC-008 | src/Cose/CoseSign1.php :: fromBytes() (protected limit), chain() (chain and certificate limits), DEFAULT_MAX_* |
 | Step 255 (no behaviour change) | tests/Unit/Cose/CoseSign1Test.php :: ofManifest() decodes a manifest's signature once, and Certificate::chainOf() builds its chain once; a fault is not remembered (step 255) / SPEC-008 | src/Cose/CoseSign1.php :: ofManifest() (a WeakMap per manifest); src/Trust/Certificate.php :: chainOf() (a WeakMap per signature); its callers in src/Verifier/Verifier.php :: chainOf(), src/Trust/ChainCheck.php, src/Trust/CertificateProfileCheck.php |

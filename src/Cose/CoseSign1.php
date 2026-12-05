@@ -189,10 +189,15 @@ final readonly class CoseSign1
     }
 
     /**
-     * Where the chain is, as c2pa-rs's cert_chain_from_sign1 looks (SPEC-047): protected 33, then
-     * protected "x5chain" — 33 wins within the bucket (C2PA 2.4 §14.5) — and only when neither is
-     * there, the unprotected "x5chain" of older C2PA versions. Label 33 is not read from the
-     * unprotected header, and a chain in both headers is refused.
+     * Where the chain is (SPEC-047): the protected header first, and only when it holds none, the
+     * unprotected "x5chain" of older C2PA versions. Label 33 is never read from the unprotected header.
+     *
+     * - The same label in both buckets is two credentials (C2PA 2.5 §13.5; amendment 2).
+     * - Label 33 and "x5chain" are one credential when they hold the same chain, and label 33 is used
+     *   (C2PA 2.5 §13.2, §13.5); different chains under the two labels are two credentials, wherever
+     *   the "x5chain" sits (amendment 3, form (b)).
+     * - "x5chain" protected beside label 33 unprotected is refused: 2.5 read literally would use the
+     *   unsigned 33, and the signature would not cover which certificate signed (amendment 3).
      *
      * @param  array<int|string, mixed>  $protected
      * @param  array<int|string, mixed>  $unprotected
@@ -200,21 +205,60 @@ final readonly class CoseSign1
      */
     private static function findChain(array $protected, array $unprotected): array
     {
-        foreach ([self::LABEL_X5CHAIN, self::LABEL_X5CHAIN_DEPRECATED] as $label) {
-            if (array_key_exists($label, $protected)) {
-                // either label unprotected beside a protected chain is a second credential: C2PA 2.4 §14.5 rejects
-                // it as malformed (SPEC-047 amendment 2); label 33 is never read from there, but still counts
-                if (array_key_exists(self::LABEL_X5CHAIN_DEPRECATED, $unprotected) || array_key_exists(self::LABEL_X5CHAIN, $unprotected)) {
-                    throw new CoseException('an x5chain in both the protected and the unprotected header; which certificate signed is ambiguous (SPEC-047)', StatusCode::SigningCredentialInvalid);
-                }
-
-                return [$protected[$label], true];
-            }
+        $text = self::LABEL_X5CHAIN_DEPRECATED;
+        if ((array_key_exists(self::LABEL_X5CHAIN, $protected) && array_key_exists(self::LABEL_X5CHAIN, $unprotected))
+            || (array_key_exists($text, $protected) && array_key_exists($text, $unprotected))) {
+            throw new CoseException('an x5chain in both the protected and the unprotected header under the same label: two credentials, which certificate signed is ambiguous (C2PA 2.5 §13.5; SPEC-047)', StatusCode::SigningCredentialInvalid);
         }
-        if (array_key_exists(self::LABEL_X5CHAIN_DEPRECATED, $unprotected)) {
-            return [$unprotected[self::LABEL_X5CHAIN_DEPRECATED], false];
+        if (array_key_exists(self::LABEL_X5CHAIN, $protected)) {
+            foreach (['protected' => $protected, 'unprotected' => $unprotected] as $bucket => $headers) {
+                if (array_key_exists($text, $headers) && ! self::sameChain($headers[$text], $protected[self::LABEL_X5CHAIN])) {
+                    throw new CoseException($bucket === 'protected'
+                        ? 'two credentials in the protected header: label 33 and "x5chain" hold different chains; only the same chain under both labels is one credential (C2PA 2.5 §13.2; SPEC-047 amendment 3)'
+                        : 'two credentials, in both the protected and the unprotected header: label 33 (protected) and "x5chain" (unprotected) hold different chains; only the same chain under both labels is one credential (C2PA 2.5 §13.2; SPEC-047 amendment 3)', StatusCode::SigningCredentialInvalid);
+                }
+            }
+
+            return [$protected[self::LABEL_X5CHAIN], true];
+        }
+        if (array_key_exists($text, $protected)) {
+            if (array_key_exists(self::LABEL_X5CHAIN, $unprotected)) {
+                throw new CoseException('"x5chain" in the protected header and label 33 in the unprotected one: both headers hold a chain, and an unsigned label 33 is never used (SPEC-047 amendment 3)', StatusCode::SigningCredentialInvalid);
+            }
+
+            return [$protected[$text], true];
+        }
+        if (array_key_exists($text, $unprotected)) {
+            return [$unprotected[$text], false];
         }
         throw new CoseException('no x5chain in either header bucket: none in the protected header (label 33 or "x5chain"), none under "x5chain" in the unprotected one; label 33 is not read from the unprotected header (SPEC-047)', StatusCode::SigningCredentialInvalid);
+    }
+
+    /**
+     * Whether two x5chain values are the same chain: the same certificates, byte for byte, in the same
+     * order; a single byte string and an array of that one certificate are the same (RFC 9360). A value
+     * of any other shape is never the same, so it cannot be waved through as one credential.
+     */
+    private static function sameChain(mixed $a, mixed $b): bool
+    {
+        $certificates = static function (mixed $value): ?array {
+            $list = $value instanceof CborBytes ? [$value] : $value;
+            if (! is_array($list) || ! array_is_list($list) || $list === []) {
+                return null;
+            }
+            $bytes = [];
+            foreach ($list as $certificate) {
+                if (! $certificate instanceof CborBytes) {
+                    return null;
+                }
+                $bytes[] = $certificate->bytes;
+            }
+
+            return $bytes;
+        };
+        $left = $certificates($a);
+
+        return $left !== null && $left === $certificates($b);
     }
 
     /**

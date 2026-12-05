@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Provemark\C2paVerifier\Cose\CoseException;
+use Provemark\C2paVerifier\Cose\CoseSign1;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
@@ -93,3 +95,103 @@ it('AC6: a chain under label 33 in both headers is refused, as C2PA 2.4 §14.5 s
     $oracle = json_decode((string) file_get_contents(Corpus::fixtures().'/c2patool/manifest-probes/x5chain-unprotected-too--0.28.1.json'), true);
     expect(is_array($oracle) ? $oracle['validation_state'] ?? null : null)->toBe('Trusted');
 })->group('SPEC-047');
+
+/*
+ * Amendment 3 (C2PA 2.5 §13.2, §13.5; decision S2, form (b)): label 33 and "x5chain" holding the same
+ * chain are one credential, label 33 used; different chains under the two labels are two credentials;
+ * the same label in both buckets, and an unsigned 33 beside a protected "x5chain", stay refused. Shapes
+ * a file cannot carry without a new signature are built here as COSE_Sign1 bytes and read by
+ * CoseSign1::fromBytes(), which looks for the chain before anything is verified.
+ */
+
+/** A CBOR head: major type and argument, shortest form. */
+function spec047a3Head(int $major, int $argument): string
+{
+    return match (true) {
+        $argument < 24 => pack('C', ($major << 5) | $argument),
+        $argument < 0x100 => pack('CC', ($major << 5) | 24, $argument),
+        $argument < 0x10000 => pack('Cn', ($major << 5) | 25, $argument),
+        default => pack('CN', ($major << 5) | 26, $argument),
+    };
+}
+
+function spec047a3Bytes(string $bytes): string
+{
+    return spec047a3Head(2, strlen($bytes)).$bytes;
+}
+
+/** The DER of one of the probe hierarchy's PEM files, as a one-element x5chain array. */
+function spec047a3Chain(string $pem): string
+{
+    $text = (string) file_get_contents(Corpus::fixtures()."/chain-constraints/{$pem}.pem");
+    $der = base64_decode(preg_replace('/-----[^-]+-----|\s/', '', $text) ?? '', true);
+    assert(is_string($der));
+
+    return "\x81".spec047a3Bytes($der);
+}
+
+/**
+ * A COSE_Sign1_Tagged with alg ES256 and these chain entries; each entry [bucket, label, x5chain CBOR].
+ *
+ * @param  list<array{0: 'protected'|'unprotected', 1: int|string, 2: string}>  $entries
+ */
+function spec047a3Cose(array $entries): string
+{
+    // per bucket: the number of entries and their encoded key-value bytes
+    $maps = ['protected' => [1, "\x01\x26"], 'unprotected' => [0, '']];
+    foreach ($entries as [$bucket, $label, $chain]) {
+        $key = is_int($label) ? spec047a3Head(0, $label) : spec047a3Head(3, strlen($label)).$label;
+        $maps[$bucket] = [$maps[$bucket][0] + 1, $maps[$bucket][1].$key.$chain];
+    }
+
+    return "\xd2\x84".spec047a3Bytes(spec047a3Head(5, $maps['protected'][0]).$maps['protected'][1]).spec047a3Head(5, $maps['unprotected'][0]).$maps['unprotected'][1]."\xf6".spec047a3Bytes(str_repeat("\x01", 64));
+}
+
+/** The chain's leaf DER, or the refusal's message. */
+function spec047a3Read(string $cose): string
+{
+    try {
+        return CoseSign1::fromBytes($cose)->chain[0]->bytes;
+    } catch (CoseException $e) {
+        return 'refused: '.$e->status->value.': '.$e->getMessage();
+    }
+}
+
+it('AC7: the same chain under both labels is one credential (amendment 3)', function (): void {
+    $report = spec047Verify('x5chain-same-unprotected');
+    $plain = spec047Verify('plain');
+    $codes = static fn (VerificationReport $r): array => array_map(static fn (ValidationStatus $s): string => $s->code->value.' '.$s->url, $r->result->statuses);
+    expect(spec020Oracle('chain-constraints/x5chain-same-unprotected--0.29.0.json')['validation_state'])->toBe('Trusted')
+        ->and($report->result->state->value)->toBe('Trusted')
+        ->and($codes($report))->toBe($codes($plain))
+        ->and($report->signatureInfo)->toBe($plain->signatureInfo);
+
+    // both labels in the protected header, the same chain: label 33 is read
+    $same = spec047a3Read(spec047a3Cose([['protected', 33, spec047a3Chain('plain')], ['protected', 'x5chain', spec047a3Chain('plain')]]));
+    expect($same)->not->toStartWith('refused');
+})->group('SPEC-047');
+
+it('AC8: a different chain under the other label stays refused (amendment 3)', function (): void {
+    // x5chain-both: label 33 protected, another certificate under "x5chain" unprotected; c2patool 0.29.0 trusts it
+    expect(spec020Oracle('chain-constraints/x5chain-both--0.29.0.json')['validation_state'])->toBe('Trusted');
+    $report = spec047Verify('x5chain-both');
+    expect($report->result->state->value)->toBe('Invalid')
+        ->and(implode(' | ', spec047Invalid($report)))->toContain('different');
+
+    // both labels in the protected header, different chains: two credentials
+    $different = spec047a3Read(spec047a3Cose([['protected', 33, spec047a3Chain('plain')], ['protected', 'x5chain', spec047a3Chain('root')]]));
+    expect($different)->toStartWith('refused: signingCredential.invalid')
+        ->and($different)->toContain('different');
+})->group('SPEC-047');
+
+it('AC9: the same label in both buckets stays refused (amendment 3)', function (): void {
+    $same33 = spec047a3Read(spec047a3Cose([['protected', 33, spec047a3Chain('plain')], ['unprotected', 33, spec047a3Chain('plain')]]));
+    $sameText = spec047a3Read(spec047a3Cose([['protected', 'x5chain', spec047a3Chain('plain')], ['unprotected', 'x5chain', spec047a3Chain('plain')]]));
+    expect($same33)->toStartWith('refused: signingCredential.invalid')
+        ->and($sameText)->toStartWith('refused: signingCredential.invalid');
+})->group('SPEC-047');
+
+it('AC10: an unsigned 33 never wins (amendment 3)', function (string $other): void {
+    $read = spec047a3Read(spec047a3Cose([['protected', 'x5chain', spec047a3Chain('plain')], ['unprotected', 33, spec047a3Chain($other)]]));
+    expect($read)->toStartWith('refused: signingCredential.invalid');
+})->with(['the same chain' => 'plain', 'another chain' => 'root'])->group('SPEC-047');
