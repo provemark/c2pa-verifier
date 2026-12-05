@@ -12808,3 +12808,10 @@ README are where the disclosure lives.
 - Produced: `bin/make-ml-dsa-ingredient-variant.php`; `tests/Fixtures/ml-dsa/mldsa44-ingredient.jpg` and `.settings.json`; `tests/Fixtures/c2patool/ml-dsa/mldsa44-ingredient--0.29.0.json`; two tests in `tests/Unit/Cose/MlDsaTest.php`; SPEC-092 amendment 1; `tests/Fixtures/ml-dsa/README.md`, `notes/step-573-ml-dsa-ingredient.md`, `NOTES.md`.
 - Measured: the fixture under this verifier (option off and on) and `c2patool` 0.29.0; 4 mutations of the wiring (a first fixture left one green, so the ingredient moved under an ML-DSA root); SPEC-092 on PHP 8.5, 8.3 and in `php:8.4-cli-trixie` and `php:8.4-cli-bookworm`; `composer check` and `pest --parallel`.
 - Decided by Maurice: the four items for 0.12.0, this the third.
+
+## 2026-12-05 — Step 574: FragmentedVerifier takes the ML-DSA option (SPEC-092 amendment 2)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord, doe 1 t/m 4" (2: `FragmentedVerifier` gets the ML-DSA option).
+- Produced: `src/Verifier/FragmentedVerifier.php` (constructor); `bin/make-ml-dsa-fragmented-variant.php`; `tests/Fixtures/ml-dsa/mldsa44-fragmented-init.mp4` and `.settings.json`; two tests in `tests/Unit/Cose/MlDsaTest.php`; `tests/Fixtures/api/public-surface.txt` and `tests/Unit/ApiSurfaceTest.php` (218); SPEC-092 amendment 2; `README.md`, `CHANGELOG.md`, `notes/step-574-fragmented-ml-dsa.md`, `NOTES.md`.
+- Measured: the tests red first (unknown named parameter; the API surface test on the new symbol); the stream under `c2patool` 0.29.0 (`fragment` mode) and this verifier both ways; SPEC-092 on PHP 8.5, 8.3 and in two PHP 8.4 images; `bin/api-check.php`; `composer check` and `pest --parallel`.
+- Decided by Maurice: the four items for 0.12.0, this the second.

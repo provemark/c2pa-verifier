@@ -20,6 +20,7 @@ use Provemark\C2paVerifier\Trust\CertificateExtensions;
 use Provemark\C2paVerifier\Trust\CertificateProfileCheck;
 use Provemark\C2paVerifier\Trust\TrustException;
 use Provemark\C2paVerifier\Trust\TrustSettings;
+use Provemark\C2paVerifier\Verifier\FragmentedVerifier;
 use Provemark\C2paVerifier\Verifier\VerificationReport;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
@@ -331,4 +332,49 @@ it('amendment 1: on — the same ingredient manifest verifies, and the file is T
 
     expect($state)->toBe('Trusted')
         ->and($codes)->toBe(['ingredient.manifest.validated', 'signingCredential.trusted']);
+})->skip(fn (): bool => ! MlDsa::available(), 'this PHP cannot verify ML-DSA (AC8 holds it to algorithm.unsupported)')->group('SPEC-092');
+
+// --- Amendment 2: FragmentedVerifier takes the option ----------------------------------------------------------
+
+/**
+ * mldsa44-fragmented-init.mp4 (bin/make-ml-dsa-fragmented-variant.php): bmff-fragmented/init.mp4 with its claim
+ * signed with ML-DSA-44 under a throw-away P-256 root, verified with bmff-fragmented/seg_1…5.m4s.
+ */
+function spec092Fragmented(FragmentedVerifier $verifier): VerificationReport
+{
+    $init = fopen(Corpus::fixtures().'/ml-dsa/mldsa44-fragmented-init.mp4', 'rb');
+    if ($init === false) {
+        throw new RuntimeException('cannot open mldsa44-fragmented-init.mp4');
+    }
+    $fragments = (static function (): Generator {
+        foreach (['seg_1.m4s', 'seg_2.m4s', 'seg_3.m4s', 'seg_4.m4s', 'seg_5.m4s'] as $name) {
+            $stream = fopen(Corpus::fixtures().'/bmff-fragmented/'.$name, 'rb');
+            if ($stream === false) {
+                throw new RuntimeException("cannot open {$name}");
+            }
+            try {
+                yield $name => $stream;
+            } finally {
+                fclose($stream);
+            }
+        }
+    })();
+
+    return $verifier->verify($init, $fragments, TrustSettings::fromJson((string) file_get_contents(Corpus::fixtures().'/ml-dsa/mldsa44-fragmented-init.settings.json')));
+}
+
+it('amendment 2: FragmentedVerifier, off by default — an init segment signed with ML-DSA is algorithm.unsupported', function (): void {
+    $report = spec092Fragmented(new FragmentedVerifier);
+
+    expect($report->result->state->value)->toBe('Invalid')
+        ->and(spec092Codes($report))->toContain('algorithm.unsupported')
+        ->and(spec092Codes($report))->not->toContain('claimSignature.validated');
+})->group('SPEC-092');
+
+it('amendment 2: FragmentedVerifier(mlDsa: true) — the same stream is Trusted, its merkle tree intact', function (): void {
+    $report = spec092Fragmented(new FragmentedVerifier(mlDsa: true));
+
+    expect($report->result->state->value)->toBe('Trusted')
+        ->and(spec092Codes($report))->toContain('claimSignature.validated')
+        ->and(spec092Codes($report))->toContain('assertion.bmffHash.match');
 })->skip(fn (): bool => ! MlDsa::available(), 'this PHP cannot verify ML-DSA (AC8 holds it to algorithm.unsupported)')->group('SPEC-092');

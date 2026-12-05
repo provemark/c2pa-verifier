@@ -192,6 +192,15 @@ under an active manifest signed with ES256. New criterion: with the option off, 
 Where OpenSSL is older than 3.5, the settings holding the ML-DSA root are refused, as in AC1 (step 570).
 No source change.
 
+### Amendment 2 — FragmentedVerifier takes the option (approved by Maurice, 2026-12-05)
+
+`FragmentedVerifier` builds its own `Verifier` for each call, so a caller could not turn ML-DSA on for a
+fragmented stream. It gets a constructor, `new FragmentedVerifier(mlDsa: false)`, and hands the option to the
+`Verifier` it builds. One contract symbol is added (`FragmentedVerifier::__construct`, 218); 0.12.0 is a minor
+already. New fixture `mldsa44-fragmented-init.mp4` (`bin/make-ml-dsa-fragmented-variant.php`): the init segment of
+`bmff-fragmented/` with its claim signed with ML-DSA-44; the fragments are the existing ones. New criterion: off by
+default, `algorithm.unsupported` and `Invalid`; on, `Trusted` with the merkle tree intact.
+
 ## Open questions
 
 1. **How a caller turns it on** — *decided 2026-12-04: one `Verifier` option, as proposed.* Either through the existing
@@ -242,8 +251,9 @@ least one test; every source file maps back to this spec.
 | AC8 | tests/Unit/Cose/MlDsaTest.php :: AC8: on, but this PHP cannot … / SPEC-092; measured on PHP 8.3.36 | src/Cose/MlDsa.php :: available(), probe(); src/Cose/SignatureVerifier.php :: mlDsaClaim() |
 | AC9 | tests/Unit/Cose/MlDsaTest.php :: AC9: the profile accepts an ML-DSA certificate signature only with the option on … / SPEC-092 | src/Trust/CertificateProfileCheck.php :: signatureAlgorithms(), keyFaults(); src/Trust/CertificateExtensions.php :: algorithmFaults() (`mlDsaParameters`); src/Trust/ChainCheck.php :: pathFault(), profileFault() |
 | Amendment 1 | tests/Unit/Cose/MlDsaTest.php :: amendment 1: off — an ingredient manifest signed with ML-DSA is algorithm.unsupported on the ingredient, and the file Invalid; amendment 1: on — the same ingredient manifest verifies, and the file is Trusted / SPEC-092 | src/Verifier/Verifier.php :: verify() (the ingredient check's option); src/Verifier/IngredientManifestCheck.php :: withMlDsa() |
+| Amendment 2 | tests/Unit/Cose/MlDsaTest.php :: amendment 2: FragmentedVerifier, off by default — an init segment signed with ML-DSA is algorithm.unsupported; amendment 2: FragmentedVerifier(mlDsa: true) — the same stream is Trusted, its merkle tree intact / SPEC-092; tests/Unit/ApiSurfaceTest.php (218) | src/Verifier/FragmentedVerifier.php :: __construct(), verify() |
 
-Not covered by a test: ingredient manifests signed with ML-DSA
-(`IngredientManifestCheck::withMlDsa()`). No fixture has one, and a mutation that
-drops the option there stays green. Fragmented BMFF (`FragmentedVerifier`) does
-not take the option.
+Not covered by a test at step 569: ingredient manifests signed with ML-DSA
+(`IngredientManifestCheck::withMlDsa()`); a mutation that dropped the option there
+stayed green. Covered since amendment 1 (step 573). Fragmented BMFF
+(`FragmentedVerifier`) did not take the option; it does since amendment 2 (step 574).

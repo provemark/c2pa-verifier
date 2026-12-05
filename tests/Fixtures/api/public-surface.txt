@@ -182,6 +182,7 @@ Trust\TrustSettings :: property anchorSets
 Trust\TrustSettings :: property trustAnchors
 Trust\TrustSettings :: property trustConfig
 Trust\TrustSettings :: property verifyTrust
+Verifier\FragmentedVerifier :: method __construct
 Verifier\FragmentedVerifier :: method merkleMapOf
 Verifier\FragmentedVerifier :: method verify
 Verifier\ManifestEvidence :: const CLOCK

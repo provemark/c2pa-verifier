@@ -285,6 +285,7 @@ signatures. `c2patool` does not verify them yet, so here they are
 
 ```php
 $verifier = new Verifier(mlDsa: true);
+$fragmented = new FragmentedVerifier(mlDsa: true);   // a DASH init segment and its fragments
 ```
 
 With it on, the claim signature is verified as RFC 9964 says (pure ML-DSA,
@@ -334,7 +335,7 @@ without saying so.
 | class | what it is for |
 |---|---|
 | `Verifier\Verifier` | the one call: `verify($stream, $settings)` |
-| `Verifier\FragmentedVerifier` | a DASH init segment and its fragments as one verdict: `verify($init, $fragments, $settings)`, one open fragment stream at a time |
+| `Verifier\FragmentedVerifier` | a DASH init segment and its fragments as one verdict: `verify($init, $fragments, $settings)`, one open fragment stream at a time; `new FragmentedVerifier(mlDsa: true)` as `Verifier`'s |
 | `Verifier\VerificationReport` | what comes back: `$result`, `$format`, `$hasManifest`, `$remoteManifestUrl`, `$signatureInfo`, `toArray()`, `toJson()`, `trustLists()`, `evidence()`, `evidenceToArray()`, `evidenceToJson()` (the evidence as a document to keep, [`docs/evidence-format.md`](docs/evidence-format.md)) |
 | `Verifier\ManifestEvidence` | what one manifest's verdict rested on: the time judged at and its source, the anchors reached, the signer's `x5chain` certificates as DER, every time-stamp token offered, and every OCSP response its signer's revocation check walked |
 | `Timestamp\TimestampEvidence` | one time-stamp token: where it came from, its bytes, time and certificates, and whether it was used, rejected or not tried, with its codes |

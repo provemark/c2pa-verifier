@@ -8,7 +8,9 @@ committed.
 ## Unreleased
 
 For the next minor (0.12.0): the `Verifier` takes an optional last
-constructor argument. No contract symbol is added or removed (217).
+constructor argument, and `FragmentedVerifier` gets a constructor with the
+same option. One contract symbol is added (218:
+`FragmentedVerifier::__construct`).
 
 ### Added
 
@@ -24,7 +26,10 @@ constructor argument. No contract symbol is added or removed (217).
   verifies without a digest: measured on PHP 8.4 and 8.5, refused on PHP
   8.3, where ML-DSA stays `algorithm.unsupported` with the option on. On an
   OpenSSL before 3.5, trust settings with an ML-DSA anchor are refused as a
-  whole, as any unreadable anchor. The arithmetic
+  whole, as any unreadable anchor.
+  `new FragmentedVerifier(mlDsa: true)` does the same for a fragmented
+  stream (amendment 2), and an ingredient manifest signed with ML-DSA is
+  verified like the active one (tested since amendment 1). The arithmetic
   agrees with all 610 empty-context Wycheproof ML-DSA verify vectors; the
   verdict is **not** measured against `c2patool`.
 

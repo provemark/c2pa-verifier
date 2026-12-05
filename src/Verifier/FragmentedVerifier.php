@@ -30,6 +30,12 @@ use Provemark\C2paVerifier\Trust\TrustSettings;
 final readonly class FragmentedVerifier
 {
     /**
+     * @param  bool  $mlDsa  as Verifier's (SPEC-092 amendment 2): off is c2patool's answer, `algorithm.unsupported`;
+     *                       on, ML-DSA claim signatures are verified where this PHP can
+     */
+    public function __construct(private bool $mlDsa = false) {}
+
+    /**
      * An init segment and its fragments, as one report.
      *
      * The report is the same `VerificationReport` a whole file yields, so anything
@@ -52,7 +58,7 @@ final readonly class FragmentedVerifier
         // that knows this call's fragments, so one handed in at construction time
         // could not be used. An earlier draft took one and quietly ignored it, which
         // PHPStan caught and which would have read as a seam that was not one.
-        return (new Verifier(bmffHash: new BmffHashCheck(fragments: $fragments)))
+        return (new Verifier(bmffHash: new BmffHashCheck(fragments: $fragments), mlDsa: $this->mlDsa))
             ->verify($init, $settings, $validationTime);
     }
 
