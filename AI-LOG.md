@@ -12942,3 +12942,11 @@ README are where the disclosure lives.
 - Measured: `c2patool` 0.29.0 on the new fixture (`Trusted`); tests red before the code (SPEC-047 AC7, AC8; the new SPEC-008 AC11 on the old tree); corpus before/after with `corpus-norm241.php` (2,294 shared runs, three probes change reasons, all `Invalid`); `composer check`, `pest --parallel` (1,821 passed, 1 skipped).
 - Reasoned: only the protected label 33 chain is used, so nothing unsigned chooses the signer; SPEC-008 AC11 falls under the amendment's "wherever they sit".
 - Decided by Maurice: approval of SPEC-047 amendment 3 ("akkoord, push maar en bouw").
+
+## 2026-12-05 — Step 591: SPEC-060 amendment 4 proposed
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en bereid S4 voor"; then "akkoord, corruptedWrapper houden, schrijf het amendement (stap 591)".
+- Produced: amendment 4 in `specs/SPEC-060-plain-text.md` (proposed, not approved), `notes/step-591-text-wrappers-amendment.md`, `NOTES.md`.
+- Measured: the current verdicts on the text fixtures with `bin/c2pa-verify --text`.
+- Reasoned: the rule from C2PA 2.5 §14.5.2.6, A.8.4.2, §14.12.1.3.3 and `c2pa` 0.92.1 `plain_text_io.rs`; no file can become `Valid`.
+- Decided by Maurice: follow 2.5 for text (S4); keep `manifest.text.corruptedWrapper` for a store fault inside a valid wrapper. The amendment's text is open for approval.

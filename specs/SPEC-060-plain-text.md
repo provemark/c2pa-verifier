@@ -344,6 +344,21 @@ constructor parameter: `null` is text off. The CLI gains `--text`.
    **Weight A: no verdict changes; the report names what the
    specification names.**
 
+4. **2026-12-05, step 591, from the reading of C2PA 2.5 (candidate S4, its text part; Maurice decided to follow 2.5 and to keep `manifest.text.corruptedWrapper` for a store fault inside a valid wrapper: "akkoord, corruptedWrapper houden"). Proposed: the text awaits approval; no code until it is.** C2PA 2.5 §14.5.2.6: *"If no valid C2PATextManifestWrapper is found, or more than one valid C2PATextManifestWrapper is found, the asset shall be treated as if no manifests were located."* A.8.4.2: *"If the magic number does not match, or the structure cannot be fully decoded and parsed, the candidate is not a valid wrapper and shall be ignored."* §14.12.1.3.3: a truncated or absent wrapper *"cannot be decoded, so the asset is treated as if no manifests were located"*. 2.5 removed both text codes. `c2pa` 0.92.1 (`plain_text_io.rs`, `decode_frame()` and `extract()`) reads exactly this way, and `c2patool` 0.28.1 built with `unstable_plain_text` says *No claim found* to two wrappers, a cut store and version 2 (step 586). This verifier refuses all three (amendment 3).
+   - **A valid wrapper** is a candidate whose run holds the magic `C2PATXT\0`, version 1, a length field, and at least that many bytes after the header: the frame `c2pa` decodes. Any other candidate (another magic, another version, a run shorter than its length field) is ignored: its bytes stay text, inside the data hash.
+   - **None, or more than one valid wrapper: no manifest** (`null`), as for a text that was never signed. The second and later valid wrappers are counted, not held: their stores are passed over, within the same bounds.
+   - **One valid wrapper: its store is read and judged as a store.** A length field under 8, or an LBox that differs from the length field, stays `Invalid` with `manifest.text.corruptedWrapper` (the C2PA 2.4 code for an *"invalid … manifest length"*; 2.5 names none, `c2patool` emits none). `text/length-too-long.txt` therefore stays `Invalid` (`c2patool`: `Valid`, by S4's decision).
+   - **This verifier's own limits** (the store bound, the memory budget, the padding bound) stay `general.error`: a refusal to examine, not a verdict. A candidate past the store bound is refused before its validity is known.
+   - `manifest.text.multipleWrappers` is no longer emitted. Both `StatusCode` cases stay: removing one would change the contract.
+   - Not done: 2.5's optional hint that a text *"appears to be a fragment of a larger asset"* (a *may*; it would need a report field).
+   - **AC4 (changed again):** `text/version-2.txt` is no manifest: `hasManifest` false, no failure code.
+   - **AC5 (changed again):** `text/two-wrappers.txt` is no manifest, and so is a text with three valid wrappers (built in the test). A good wrapper followed by a candidate of the magic and version 1 that does not fit (amendment 2, B; built in the test): that candidate is ignored, the good one read, and the file is `Invalid` with `assertion.dataHash.mismatch`, the candidate's bytes being text.
+   - **AC6 (changed again):** `text/cut-in-store.txt` and `text/letter-in-run.txt` are no manifest. A cut candidate before the fixture's wrapper (amendment 2, B; built in the test): as AC5's, the good one read, `assertion.dataHash.mismatch`. `text/length-too-long.txt`, and a valid wrapper whose length field is under 8 (built in the test), stay `Invalid` with `manifest.text.corruptedWrapper`.
+   - **AC7 (changed again):** in `text/bad-then-good.txt` the version-`09` candidate is ignored and the good wrapper read: `Invalid`, `claimSignature.validated` and `assertion.dataHash.mismatch`, as the oracle says (AC7's original text).
+   - **AC17 (new) — nothing else moves:** every text fixture and every media fixture, before and after, with text on; only the files named in AC4 to AC7 move.
+
+   **Weight B: verdicts change from a refusal to "no Content Credentials".** A text whose wrapper was cut or doubled no longer reads as refused; no file becomes `Valid` or `Trusted` that was not, because an ignored candidate stays inside the hash and none or two valid wrappers give no manifest.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
