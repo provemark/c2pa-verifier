@@ -1,6 +1,6 @@
 # The same command as locally, on the three PHP versions the package
 # promises, and requirements.php on the four it does not (SPEC-054). Nothing here reaches outside the repository except Composer's
-# own package downloads: no service, no extension, no binary. So there is no
+# own package downloads and, for the ML-DSA job, the official PHP image: no service, no extension, no binary. So there is no
 # non-blocking job and no continue-on-error — a red job is a red run.
 name: ci
 
@@ -87,14 +87,44 @@ jobs:
       - run: php -l tests/Support/requirements-probe.php
       - run: php tests/Support/requirements-probe.php --assert-unsupported
 
+  # SPEC-092: ML-DSA needs OpenSSL 3.5 or later, and the runner's PHP builds
+  # have an older one, so in `check` the seven criteria that verify ML-DSA
+  # skip themselves (step 570). Here they run on the official PHP image of
+  # Debian trixie, which carries OpenSSL 3.5, and --fail-on-skipped turns a
+  # skip into a failure: if the image ever loses ML-DSA, this job goes red
+  # instead of quietly passing (measured both ways, step 572). Dependencies
+  # are installed on the runner and mounted; the image only runs the tests.
+  ml-dsa:
+    name: SPEC-092 on OpenSSL 3.5 (PHP 8.4, php:8.4-cli-trixie)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: openssl, mbstring, sodium
+          coverage: none
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php8.4-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-php8.4-
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: >-
+          docker run --rm -v "$PWD":/app -w /app php:8.4-cli-trixie
+          sh -c 'php -r "echo OPENSSL_VERSION_TEXT, PHP_EOL;" && vendor/bin/pest --group=SPEC-092 --fail-on-skipped'
+
   # One job for a branch protection rule to hang on. It succeeds only when
   # every matrix leg succeeded; a skipped or cancelled leg is not success.
   all-green:
     name: all green
-    needs: [check, older-php]
+    needs: [check, older-php, ml-dsa]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - run: |
           test "${{ needs.check.result }}" = "success" || { echo "check: ${{ needs.check.result }}"; exit 1; }
           test "${{ needs.older-php.result }}" = "success" || { echo "older-php: ${{ needs.older-php.result }}"; exit 1; }
+          test "${{ needs.ml-dsa.result }}" = "success" || { echo "ml-dsa: ${{ needs.ml-dsa.result }}"; exit 1; }

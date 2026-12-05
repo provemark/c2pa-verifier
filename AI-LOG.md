@@ -12794,3 +12794,10 @@ README are where the disclosure lives.
 - Measured: the review by two subagents with fresh context (scope split: hash and report code; signature, trust, time-stamp, verifier and ML-DSA code), each finding reproduced by the agent and again by the model; the twin file under this verifier and `c2patool` 0.29.0 before the fix; the tests red, then green; 4 mutations; the corpus before and after (2,280 runs equal); `composer check` and `pest --parallel`.
 - Reasoned: the severity (the hashed box was always the real one; the risk is a renderer taking the first box with the label); that one reviewer note on `signingCredential.trusted` beside a signature-check refusal matches `c2patool` 0.29.0 (checked on `ecdsa-pairing/es256-p384`), so it is no finding.
 - Decided by Maurice: the review's scope; the fix as proposed.
+
+## 2026-12-05 — Step 572: a CI job where ML-DSA runs
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "wat zou er nog meer in 0.12 kunnen?", then "akkoord, doe 1 t/m 4" (1: a CI job with OpenSSL 3.5 or later).
+- Produced: `.github/workflows/ci.yml` (job `ml-dsa`, `all green` needs it), `notes/step-572-ml-dsa-ci-job.md`, `NOTES.md`.
+- Measured: `vendor/bin/pest --group=SPEC-092 --fail-on-skipped` in `php:8.4-cli-trixie` (OpenSSL 3.5.9: 9 passed, exit 0) and `php:8.4-cli-bookworm` (OpenSSL 3.0.22: 7 skipped, exit 1), under colima; the workflow parsed with Ruby's YAML.
+- Decided by Maurice: the four items for 0.12.0, this the first.
