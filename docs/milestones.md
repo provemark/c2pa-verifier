@@ -396,7 +396,7 @@ against `c2patool` before it becomes a spec.
 | §14.10.4.2.4 | `relatedAssertions` to a redacted assertion: `assertion.redacted` (informational) | accepted, not reported |
 | §14.11.3.2 | an ingredient's own `relatedAssertions` | not checked |
 | §13.4.2 | a TSA anchor not used for a time-stamp asserting a time outside its "notBefore"/"notAfter" | judged at `genTime` since SPEC-079; an `untrusted` stretch applied, a `trusted` start not (SPEC-079 amendments 1 and 4) |
-| §13.2, §13.5 | either label (33 or `"x5chain"`) accepted; label 33 wins when both are present; the credential in the protected header | an unprotected chain is refused in a claim v2 (SPEC-047), a chain in both headers refused; `c2pa` 0.92.0 applies the label rule and trusts both shapes (step 549) |
+| §13.2, §13.5 | either label (33 or `"x5chain"`) accepted; label 33 wins when both are present; the credential in the protected header | the same chain under both labels is one credential, label 33 used (SPEC-047 amendment 3, step 590); different chains, the same label in both headers, and an unprotected chain in a claim v2 are refused; `c2pa` 0.92.0 trusts a different chain under an unprotected `"x5chain"` (step 560) |
 | §13.4.3 | an `allowed_list` only in a `manifest` entry | refused in a `tsa` or `cawg` entry (SPEC-031); `c2pa` 0.92.2 ignores it there (step 564) |
 | §14.10.1.2, §16.3.6 | `c2pa.hash.segment` as a hard binding | not counted: a manifest with only it has no hard binding, `claim.hardBindings.missing`; beside a data hash, one binding here and two in 2.5 (read, step 582) |
 | §14.10.4.2.1, §14.10.4.2.2 | `c2pa.hash.segment` forbidden in cloud data and external references | not in either list (step 582) |

@@ -12958,3 +12958,11 @@ README are where the disclosure lives.
 - Measured: tests red before the code (8 failed), green after (76); every fixture with text on, old tree against new (1,184 files, five moved, the ones the amendment names); `composer check`, `pest --parallel`.
 - Reasoned: no file can become `Valid` or `Trusted`.
 - Decided by Maurice: approval of SPEC-060 amendment 4 ("akkoord, push maar en bouw"); keep `manifest.text.corruptedWrapper` (step 591).
+
+## 2026-12-05 — Step 593: the C2PA 2.5 reading after the four decisions (docs only)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "is nu 2.5 geimplementeerd?"; then "ja, doe die documentatiestap".
+- Produced: `docs/reading-c2pa-2.5.md` (rows updated, section *After the decisions (step 593)*), `docs/milestones.md` (one row), `notes/step-593-c2pa-2.5-after-decisions.md`, `NOTES.md`.
+- Measured: verdict keywords counted before and after with a scratch script (deltas only); CI of step 592 green.
+- Reasoned: which rows the builds of steps 588, 590 and 592 touch.
+- Decided by Maurice: none.
