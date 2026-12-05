@@ -12886,3 +12886,11 @@ README are where the disclosure lives.
 - Measured: the per-section diff of 2.5 §16 against 2.4 §18, filtered to validator-relevant lines.
 - Reasoned: the changed rules against `IngredientAssertion` and `BmffHashCheck`.
 - Decided by Maurice: none.
+
+## 2026-12-05 — Step 584: reading C2PA 2.5, Appendix A and the rest
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en doe stap 584".
+- Produced: the step-584 section of `docs/reading-c2pa-2.5.md` and its tally, a fix to a broken table there, `notes/step-584-reading-2.5-embedding-and-rest.md`, `NOTES.md`.
+- Measured: the per-section diffs of 2.5 chapters 5 to 11, Appendix A, Appendices E and H against 2.4; the status-of-constructs table of both pages compared column by column.
+- Reasoned: the changed rules against `UpdateManifestCheck`, `JumbfParser`, `PlainTextManifestStoreExtractor`, `JpegManifestStoreExtractor`, `HashedUriCheck`.
+- Decided by Maurice: none.

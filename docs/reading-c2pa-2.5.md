@@ -81,7 +81,6 @@ word:
 
 | | rows |
 |---|---|
-
 | carried, covered | 98 |
 | carried, by design | 21 |
 | carried, n/a | 21 |
@@ -90,7 +89,8 @@ word:
 | §14.1 to §14.9, read in step 581: 55 rows (merged where nothing between them changed), plus 10 new rules | see that section |
 | §14.10 to §14.12, read in step 582: 94 rows (merged where nothing between them changed), plus 13 new rules | see that section |
 | §16, read in step 583: 98 rows (grouped where 2.5 changed nothing a validator meets) | see that section |
-| to be read again (steps 584 and 585) | 119 |
+| Appendix A, chapters 5 to 11 and the rest, read in step 584: 119 rows (grouped where 2.5 changed nothing a validator meets) | see that section |
+| to be read again | 0 |
 
 The plan, as revised in step 581 when §14 proved too large for one step:
 580 reads §12 and §13 (cryptography, trust), 581 §14.1 to §14.9, 582
@@ -514,3 +514,51 @@ None. One row of step 582 was corrected here: a fragmented BMFF hash with
 both `hash` and `merkle` is refused as `assertion.bmffHash.mismatch`, not
 under 2.5's `assertion.bmffHash.malformed`. The verdict is the same; the
 row now says *partial (the code)*.
+
+## Appendix A, chapters 5 to 11, §15 and the rest (step 584)
+
+The last 119 rows of the 2.4 reading: Appendix A (embedding, 42 rows), 2.4
+§5 to §11 (now §5, §8, §9, §10 and a rewritten §11, 72 rows), the
+deprecation appendix (2.4 Appendix C, now Appendix E, with the deprecated
+constructs gathered in a new Appendix H) and three rows of the 2.4
+reading's own measurement tables, which are no rules of the specification
+and do not change. 55 of 70 sections in the chapters and 113 of 137 in
+Appendix A differ from 2.4; most of it is renumbering, "time-stamp"
+becoming "time stamp", RFC 8152 becoming RFC 9052, CDDL relaid, and §11
+rewritten around one table of the C2PA JUMBF boxes. The rows below are
+those where 2.5 changed what a validator meets; every other row keeps its
+2.4 verdict and evidence.
+
+| 2.5 § | 2.4 § | rule (paraphrased) | where | verdict | how known |
+|---|---|---|---|---|---|
+| 5, 8, 9, 10 | 5, 6, 8, 10 | Compatibility, labels, versioning, the assertion store, redaction, time, identifiers, URIs, the claim, time stamps, multiple-step processing. | as in the 2.4 reading | as in the 2.4 reading | as in the 2.4 reading |
+| 8.2.1 | 6.2.1 | **New.** Top-level namespaces listed in a C2PA namespace registry, beside `c2pa` and entity namespaces. | label syntax is a rule for writers | n/a (generator) | read |
+| 8.8 | 6.8 | **Changed.** Redaction is removal or the *Redacted Assertion Representation*; the validator side moved to §14.10.3. | see step 582 | see S3 | read |
+| 8.9 | 6.9 | **New.** Time values are absolute, `lowerBound` or `upperBound`; a trusted time stamp does not replace them. | the validator side (`whenStart`/`whenEnd`, process times) is step 582's *waits* | n/a beyond step 582's rows | read |
+| 9.4.1, 9.4.2.1 | 8.4.1, 8.4.2.1 | **New.** A JUMBF URI may end in `&cbor=` and a JSON Pointer, to name one action (§16.4.1.4.6); the URI grammar admits `&` and `=`. The extension is for that use only. | `Manifest::resolve()` follows box labels; a hashed URI with `&cbor=` names no box and is reported as unresolved (`HashedUriCheck`) | n/a (an identifier, not a reference a validator follows); fail-closed if one appears in a hashed URI | read |
+| 10.2.1 | 10.2.1 | The v1 claim schema is now marked deprecated. | read as before | covered | as in the 2.4 reading |
+| 11.2, 11.5 | 11.1.4.2, 11.2.1 | The store, the manifests and their boxes, now in one table: exactly one assertion store, claim and claim signature per manifest; `c2md` accepted. | as in the 2.4 reading | covered | as in the 2.4 reading |
+| 11.3.2 | 11.2.2 | A standard manifest has exactly one hard binding (the list of labels moved to §16.3). | as in the 2.4 reading | **partial**, as in the 2.4 reading | as in the 2.4 reading |
+| 11.3.3 | 11.2.3 | **Changed.** An update manifest's one ingredient is `c2pa.ingredient.v3`; 2.4 also allowed a v1 or v2 ingredient with `c2pa_manifest`. The list of forbidden bindings names `c2pa.hash.segment` and drops `c2pa.hash.bmff.v2`, which §14.10.1.3 still lists. | `UpdateManifestCheck::rules()` counts ingredients and their relationship, not their version, and refuses every `c2pa.hash.*` label | covered for the bindings; **by design** for the version (§14.10.1.3 lists no version check, and a validator checks no more than it lists) | read |
+| 11.5.2 | 11.2.4 | **New wording.** A compressed manifest is hashed as stored, over the `brob` box, not decompressed. | `c2cm` is refused | by design: fail closed, as in the 2.4 reading | read |
+| 11.5.3.1, 11.5.3.4 | 11.1.2 | Unknown boxes are skipped; **new:** they must meet the toggle and label rules. | `JumbfParser::description()` applies the toggle and label rules to every description box, known or not | covered | measured: `JumbfParserTest` AC12, AC18 |
+| A.3.1 | A.3.1 | **New.** Exif compressed files use APP11 as JPEG does; a CIPA Multi-Picture file carries the store in the first image. | `JpegManifestStoreExtractor` reads the first image's segments | covered (the first image is the one read) | read |
+| A.3.2 | A.3.2 | **Changed.** `caBX` *shall* precede `IDAT` (2.4: recommended). | a `caBX` after `IDAT` is read; the hash binds the chunk where it is | **by design** (§14 lists no check of the position; no verdict on the content depends on it) | measured: `PngManifestStoreExtractorTest` AC8, AC9 |
+| A.3.4, A.3.6, A.3.13 to A.3.16 | — | **New formats.** TTML, MIDI, `.facti`/`.facta`/`.factv`, Parquet, ONNX, SafeTensors; Ogg Vorbis now has an embedding. | not read | n/a (not supported: no verdict) | read |
+| A.3.9, 16.3.1.6 | A.3.7 | RIFF as before; **new:** a writer should exclude the RIFF size field so that an update manifest can grow the store. | `DataHashCheck` takes any exclusion that meets the cover rule | covered by construction | read |
+| A.3.17 | A.9.2 | **New.** Append-only text: checkpoints on sentinel lines, each with a segment hash and a `parentOf` link to the one before. | not read; the segment hash is step 582's *waits* | n/a | read |
+| A.5.1.2, A.5.2 | A.5.1.2, A.5.3 | **Changed.** The BMFF box is now named `ContentProvenanceBox`. Its place: after `ftyp`, and before the first `mdat` or `moov` *or adjacent to `moov`* (looser than 2.4); an `update` box is the last top-level box. | position and FullBox fields not checked; `original` and `update` refused; padding after the store refused | as in the 2.4 reading: P10-2 (documentation only), P10-3 and P10-4 (stricter than `c2patool`, fail-closed) | read |
+| A.5.5 | A.5.6 | **Changed.** `ftyp` should not be excluded (2.4: shall be). | the verifier hashes what the exclusions say and requires no `ftyp` exclusion | n/a (generator) | read |
+| A.8.2, A.8.5 | A.8.2 | **New.** The text wrapper may end in padding bytes, ignored on decoding, so that its length is fixed in advance. | `PlainTextManifestStoreExtractor` reads the declared store and counts the padding without judging it | covered | measured: `PlainTextTest` AC9 ("three more padding selectors"), AC15 |
+| A.8.4.1, A.8.4.2 | A.8.4.1 | **Changed.** More than one valid wrapper: treat as no manifest; a candidate that does not decode is ignored. | see S4 | see S4 | read |
+| A.7.1.4 | A.7.1.4 | **New.** HTML: several matching elements mean no manifest. | HTML is not read | n/a | read |
+| E.1, H | C.1, 7 | The status table. Moved in 2.5: `c2pa.hash.segment` defined; `templateParameters`, the string label `"x5chain"`, `trustListUri` and the action `c2pa.removed` deprecated. Appendix H keeps their history; validators shall still accept `"x5chain"` and should accept `c2pa.removed`, with its validation rule unchanged. | `"x5chain"` accepted (`CoseSign1::findChain()`); `c2pa.removed` as in the 2.4 reading | covered; `c2pa.removed` by design as in the 2.4 reading | measured: the status table parsed from both pages, column 2.4 against 2.5 |
+| 15 | 19 | Live media. | not read: issue #8, step 578 | n/a (belongs with live video) | read |
+
+### Candidates (step 584)
+
+None. Two rules became stricter for writers without a matching check in
+§14: `caBX` before `IDAT`, and a v3 ingredient in an update manifest. A
+file that breaks either is read here as before. Neither lets a changed
+byte, assertion or signature pass. Both go into step 585's list of rules
+2.5 states and this verifier does not check, beside the *waits* rows.
