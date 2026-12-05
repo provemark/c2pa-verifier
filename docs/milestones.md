@@ -417,6 +417,19 @@ against `c2patool` before it becomes a spec.
 | 569 | SPEC-092 built: ML-DSA opt-in, off by default; default on waits for `c2patool` | done 2026-12-04 |
 | 579–585 | the whole of 2.5 read against the verifier (`docs/reading-c2pa-2.5.md`): no wrong `Valid` or `Trusted`; five rows added above; decisions S1–S4 open | done 2026-12-05 |
 
+## C2PA 2.5: the four decisions of the reading
+
+Decided by Maurice on 2026-12-05 (`docs/reading-c2pa-2.5.md`, *The four
+decisions*). Each change is one step with its own explanation and spec
+amendment.
+
+| | what | status |
+|---|---|---|
+| S1 | the certificate profile above the signer: kept, by design | decided |
+| S2 | label 33 protected beside an unprotected `"x5chain"`: follow 2.5 | to build |
+| S3 | a zeroed Redaction UUID box accepted as a redaction | to build |
+| S4 | several stores in a container: kept; text with two wrappers or one that does not decode: no manifests | text part to build |
+
 ## Before 2.5: is all of 2.4 there?
 
 Maurice's question of 2026-10-25: has every rule of C2PA 2.4 a validator

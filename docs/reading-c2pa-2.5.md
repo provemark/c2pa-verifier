@@ -629,14 +629,62 @@ place where this verifier is stricter (S1 to S4).
 
 ### The four decisions
 
-These are Maurice's. The advice is the reading's; none is built.
+Advice from the reading; S3 and S4 measured in step 586; decided by
+Maurice on 2026-12-05 as advised. None is built yet: S2, S3 and the text
+part of S4 each become a spec amendment of their own, explained first,
+with tests seen red.
 
-| | what | this verifier | 2.5 and `c2patool` | advice |
+| | what | this verifier | 2.5 and `c2patool` | decision |
 |---|---|---|---|---|
-| S1 | the certificate profile above the signer | applied to every certificate | 2.5: the signer only; `c2patool` trusts an RSA-1024 intermediate | keep: stricter, for keys that are weak anywhere in the chain; record it as by design |
-| S2 | label 33 protected beside an unprotected `"x5chain"` | refused as two credentials | 2.5 and `c2patool` 0.29.0 use label 33 (`Trusted`) | follow 2.5 for this case only; the reverse stays refused. A spec amendment, tests red first |
-| S3 | a redacted assertion kept as a zeroed Redaction UUID box | hashed, fails, `Invalid` | 2.5 shall accept; `c2pa-rs` 0.92.1 does | probe first (a file built for it), then decide |
-| S4 | two stores, two text wrappers, a truncated wrapper | `Invalid` | 2.5: no manifests; `c2patool` not measured | measure `c2patool` first, then decide |
+| S1 | the certificate profile above the signer | applied to every certificate | 2.5: the signer only; `c2patool` trusts an RSA-1024 intermediate | **keep**: stricter, for keys that are weak anywhere in the chain; by design |
+| S2 | label 33 protected beside an unprotected `"x5chain"` | refused as two credentials | 2.5 and `c2patool` 0.29.0 use label 33 (`Trusted`) | **follow 2.5** for this case only; the reverse (`"x5chain"` protected, 33 unprotected) stays refused |
+| S3 | a redacted assertion kept as a zeroed Redaction UUID box | `Invalid` (measured below) | 2.5 shall accept; `c2patool` 0.29.0 `Trusted` (measured below) | **follow 2.5**: accept one UUID content box holding the Redaction UUID and only zeros; any other content stays `assertion.notRedacted` |
+| S4 | several stores in a container | `Invalid` (`general.error`) | 2.5: no manifests; `c2patool` 0.29.0 refuses or reads one store and fails its hash (measured below) | **keep**: the same verdict as `c2patool` |
+| S4 | two text wrappers, or a wrapper that does not decode | `Invalid` (`manifest.text.multipleWrappers`, `.corruptedWrapper`) | 2.5: no manifests; `c2patool` 0.28.1 (text build) "No claim found" (measured below) | **follow 2.5**: no manifests. A length field one byte too long stays `Invalid` (`c2patool`: `Valid`) |
+
+### The measurements behind S3 and S4 (step 586)
+
+**S3.** A probe built from `tests/Fixtures/redactions/redacted-with-action.png`
+(a child that redacts its parent's `com.example.secret`, the box removed):
+an 80-byte assertion superbox planted at the redacted label in the
+parent's assertion store, typed `uuid`, holding one UUID content box with
+the Redaction UUID and four zero bytes, the shape `c2pa-rs`'s own test
+plants (`store.rs`, "a validly zeroed box left in the redacted slot").
+The store keeps its length: the child's COSE `pad` (unprotected, not
+signed) shrinks by the same 80 bytes, so no hash and no signature
+changes. A control plants the same box with its last byte 1. Both tools
+with `probe-root.settings.json`:
+
+| file | `c2patool` 0.29.0 | here |
+|---|---|---|
+| the fixture (box removed) | `Trusted` | `Trusted` |
+| the zeroed Redaction UUID box | `Trusted` | `Invalid`: in the ingredient, `assertion.hashedURI.mismatch` and `assertion.notRedacted` |
+| the same box, one byte not zero | `Invalid`, `assertion.notRedacted` | `Invalid`, the same two codes in the ingredient |
+
+Here the box is hashed although it is declared redacted, and the
+sixteen bytes of the UUID count as content. The control shows the probe
+is sound: `c2patool` tells the two boxes apart.
+
+**S4, containers.** The two-store fixtures already in the repository:
+
+| file | `c2patool` 0.29.0 | here |
+|---|---|---|
+| `png/two-cabx.png`, `isobmff/two-c2pa-boxes.mp4` | error: more than one manifest store detected | `Invalid`, `general.error` |
+| `wav/two-c2pa.wav`, `webp/two-c2pa.webp`, `avi/two-c2pa.avi`, `gif/two-c2pa.gif`, `mp3/two-geob.mp3` | `Invalid`, `assertion.dataHash.mismatch` (one store read) | `Invalid`, `general.error` |
+
+Neither tool reports "no manifests"; for a file with none, `c2patool`
+says "No claim found" (`fixture-unsigned.png`).
+
+**S4, text.** The text fixtures, with the text-enabled `c2patool` 0.28.1:
+`two-wrappers.txt`, `cut-in-store.txt`, `version-2.txt`,
+`magic-other.txt` and `letter-in-run.txt` give "No claim found", as an
+unsigned text does; here all are `Invalid`. `bad-then-good.txt` is
+`Invalid` in both (`c2patool`: `assertion.dataHash.mismatch`; here
+`manifest.text.corruptedWrapper`). `length-too-long.txt` is `Valid` in
+`c2patool` (it reads the store and ignores the extra byte) and `Invalid`
+here; 2.5 A.8.4.2 would ignore a wrapper that does not decode, so no
+manifests. These agree with the measurements recorded in
+`tests/Fixtures/text/README.md`.
 
 `docs/conformance.md` and the README need no change for this reading: the
 conformance table is about the 2.4 predicates, and the README names the

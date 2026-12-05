@@ -12902,3 +12902,11 @@ README are where the disclosure lives.
 - Measured: nearest-sentence matching of the 80 dropped 2.4 sentences against 2.5; the verdict column of the reading's tables, counted.
 - Reasoned: each dropped sentence against the verifier's behaviour as read in steps 580–584.
 - Decided by Maurice: none (S1–S4 are open).
+
+## 2026-12-05 — Step 586: S3 and S4 measured, the four decisions
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en laat S3 en S4 eerst meten"; then "akkoord, doe stap 586 en volg je advies".
+- Produced: *The four decisions* and *The measurements behind S3 and S4* in `docs/reading-c2pa-2.5.md`, a decisions table in `docs/milestones.md`, `notes/step-586-reading-2.5-s3-s4-measured.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.0 and this verifier on a probe with a zeroed Redaction UUID box planted in `redactions/redacted-with-action.png` (store length kept through the unprotected COSE `pad`) and on a non-zero control; both tools on the two-store container fixtures; the text-enabled `c2patool` 0.28.1 and this verifier on the text fixtures.
+- Reasoned: the advice per point from the measurements and C2PA 2.5 §14.5.1, §14.10.3, A.8.4.
+- Decided by Maurice: S1 keep the profile above the signer; S2 follow 2.5; S3 follow 2.5; S4 containers unchanged, text follows 2.5 (length-too-long stays `Invalid`).
