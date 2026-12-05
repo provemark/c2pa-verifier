@@ -86,7 +86,8 @@ word:
 | carried, by design | 21 |
 | carried, n/a | 21 |
 | carried, partial | 7 |
-| to be read again (steps 580 to 583) | 419 |
+| §12 and §13, read in step 580: 53 rows (merged where nothing between them changed), plus 7 new rules | see that section |
+| to be read again (steps 581 to 583) | 366 |
 
 The plan: step 580 reads §12 and §13 (cryptography, trust), 581 §14
 (validation), 582 §16 (standard assertions), 583 Appendix A, §15 (live
@@ -246,3 +247,96 @@ a candidate, probed as in the 2.4 reading.
 | A.3.10 | A.3.8 | The block sits after the header and before the first image descriptor. | The walk stops at the first `0x2C` or the trailer. A block after it is not read | covered | measured: `GifTest` AC9 |
 | A.5.4 | A.5.5, A.5.7–A.5.9 | Dynamic streams, non-AV timed tracks, external references, 32-bit offsets past 4 GB. | rules for the generator. Externally referenced boxes are hashed like any other box | n/a | read |
 | A.8.3.2 | A.8.3.2 | Variation selector to byte: `U+FE00`–`U+FE0F` → 0–15, `U+E0100`–`U+E01EF` → 16–255. | `SelectorReader::selectors()` | covered | measured: `PlainTextTest` AC1 (byte-exact), AC9 (amendment 2, any piece size) |
+
+## §12 and §13 — Cryptography and the trust model (step 580)
+
+2.5 moved the binding to content (2.4 §9) and cryptography (2.4 §13) into
+one chapter, §12, and the trust model from §14 to §13. The rows below are
+the 53 rows of those sections that did not carry over, read again against
+the 2.5 text, and the rules 2.5 added there. What changed is in the second
+column's note where it matters; a row with "text only" changed in wording
+or references (RFC 8152 became RFC 9052, "live video" became "live
+media"), not in what it asks.
+
+| 2.5 § | 2.4 § | rule (paraphrased) | where | verdict | how known |
+|---|---|---|---|---|---|
+| 12.1 | 13.1 | Only SHA2-256, SHA2-384 and SHA2-512 are allowed; the deprecated list is empty; any other algorithm is forbidden and not supported, not even optionally. 2.5 splits who does what: generators *should* use the allowed list, validators *shall* support it. | `DataHashCheck`, `HashedUriCheck`, `BmffHashCheck` (`ALGORITHMS`), `IngredientManifestCheck::implemented()`: anything else is `algorithm.unsupported` or a refusal | covered | measured: `DataHashCheckTest` AC7, `HashedUriCheckTest` AC7, `BmffHashCheckTest` AC6, `IngredientHashAlgorithmTest` AC1 |
+| 12.1 | 13.1 | The same list for the timestamp's hashes. | `TstInfo::DIGEST_LENGTHS`, `TimestampCheck` | covered | measured: `TsaMatrixTest` AC1, AC4, AC5, AC8 |
+| 12.1 | 13.1 | A hash value is a CBOR byte string. | `Claim::hashedUris()`, `DataHashCheck`, `BmffHashCheck::assertionOf()` | covered | measured: `ManifestStoreTest` AC11, `ReportTest` AC6, `DataHashCheckTest` AC6, `BmffHashCheckTest` AC6 |
+| 12.1 | 13.1 | The algorithm is the nearest identifier: a sibling of the hash, then each enclosing structure, then the claim's `alg`. | as in the 2.4 reading; an ingredient's `c2pa_manifest` hash uses the ingredient claim's `alg` (SPEC-052 amendment 1) | covered; by design for an ingredient's reference | measured: as in the 2.4 reading |
+| 12.1 | 13.1 | With no identifier anywhere, the claim's `alg` is used. | when the claim has none either, `algorithm.unsupported` | covered | measured: `HashedUriCheckTest` AC7 |
+| 12.1 | 13.1 | Generating hashes; keeping software current with the lists. | rules for writers and implementers | n/a | — |
+| 12.2.1 | 9.1 | A manifest has at most one hard binding. (Text unchanged; listed here because §12.2 changed around it.) | `HardBindings::in()` → `assertion.multipleHardBindings` | covered | measured: `DataHashCheckTest` AC8, AC11 |
+| 12.2.2.1, 12.2.2.2 | 9.2.1, 9.2.2 | Prefer a general box hash where the format supports one; byte ranges otherwise. New in 2.5: for live media over Enhanced RTMP, a data hash binds the manifest to the codec configuration. | `BoxHashCheck` in a JPEG (SPEC-090), refused by name elsewhere; RTMP is live media | **partial** (unchanged); n/a for RTMP | measured: `BoxHashCheckTest` |
+| 12.2.2.3 | 9.2.3 | A monolithic BMFF asset is bound with a box-exclusion hash. | `BmffHashCheck` | covered | measured: `BmffHashCheckTest` AC1–AC3 |
+| 12.2.2.3 | 9.2.3 | A fragmented MP4 combines the assertion with per-fragment hashing information. | `FragmentedVerifier` (SPEC-028) | covered | measured: `FragmentedVerifierTest` AC1–AC5 |
+| 12.2.2.3 | 9.2.3 | Live media segments. | not supported | n/a | read |
+| 12.2.2.4 | 9.2.4 | Unstructured text with a variation-selector manifest is bound with a data hash; new in 2.5, its hashing follows the text normalisation rules of §14.12 ("Validating a text data hash"). | `PlainTextManifestStoreExtractor`, `DataHashCheck` (SPEC-060, opt-in) | covered for the binding; the normalisation rules are read in step 581 | measured: `PlainTextTest` AC8 |
+| 12.2.2.5 | — | **New.** Structured text with an armour-delimited manifest (A.9) is bound with a data hash whose exclusion covers the manifest block. | structured text is not read: such a file is not a format this verifier opens | n/a (format not read; Appendix A in step 583) | read |
+| 12.2.2.6 | — | **New.** Append-only text files (logs, JSON Lines; A.3.17) are bound with a chain of segment hash assertions. | not read; the format is not opened. What an unknown hard binding does in a format that is read is §14's question (step 581) | n/a (format not read) | read |
+| 12.2.2.7 | 9.2.5 | A collection is bound with the collection data hash. | refused by name (`general.error`) | n/a (refused) | read |
+| 12.2.2.8 | — | **New.** Files of several parts (CIPA MPF, Android Ultra HDR) carry a multi-asset hash beside the hard binding, a hash per part; it changes how the hard binding is validated and is not itself a hard binding. | `c2pa.hash.multi-asset` is not read (issue #7, `PRED-ASSE-021`). 2.5 places it *beside* the hard binding, where 2.4's rule read as a fallback after one fails; how a validator uses it is in §14 and §16 (steps 581, 582) | gap (unchanged, issue #7) | read |
+| 12.2.2.9 | 9.2.6 | Include asset metadata in the hard binding; copy it into `c2pa.metadata`. | generator rules | n/a (generator) | read |
+| 12.3 | 13.2 | Only the listed signature algorithms; the hash inside a signature scheme is the scheme's own. 2.5: validators *shall* support the allowed list, *should* support the deprecated one; the section does not govern time-stamps. | `SignatureVerifier::NAMES`, `SignatureVerifier::HASHES` | covered, except ESP (next rows) | measured: `SignatureVerifierTest` AC1, AC6, AC9 |
+| 12.3.1 | 13.2.1 | A claim signature uses ES256, ES384, ES512, PS256, PS384, PS512, EdDSA, and since 2.5 also ESP256, ESP384, ESP512 (RFC 9864) and ML-DSA-44/65/87 (RFC 9964). | the 2.4 seven: covered. ML-DSA: verified with `Verifier(mlDsa: true)` (SPEC-092), `algorithm.unsupported` by default. ESP256/384/512 (COSE −9, −51, −52): `algorithm.unsupported`. `c2pa-rs` 0.92.1 knows none of the three ESP identifiers either (its source has no `ESP256`), so the verdict equals `c2patool`'s | **partial**: ESP not supported, ML-DSA opt-in; stricter than 2.5, equal to `c2patool` | measured: `SignatureVerifierTest` AC9, `MlDsaTest`; read for ESP |
+| 12.3.1 | 13.2.1 | EdDSA means Ed25519 only. | `requireFit()` | covered | measured: `SignatureVerifierTest` AC5, AC8 |
+| 12.3.1 | 13.2.1 | Keys are checked against the algorithm (RFC 9053 §2.1, §2.2; RFC 8230; for ML-DSA RFC 9964 §7.3, §7.4). | `requireFit()`; ML-DSA: the parameter set must match the alg (SPEC-092) | covered | measured: `SignatureVerifierTest` AC5; `alg44-key65` (`MlDsaTest`) |
+| 12.3.1 | 13.2.1 | **Changed.** 2.4: any of the three curves under any ECDSA algorithm shall be accepted. 2.5: P-256 with ES256 or ESP256, P-384 with ES384 or ESP384, P-521 with ES512 or ESP512; validators *may* reject other pairings. | `requireFit()` (`PAIRED_CURVES`) refuses a crossed pairing as `signingCredential.invalid` since step 422 (SPEC-009 amendment 5) | covered (the 2.4 *by design* is now the 2.5 rule) | measured: `SignatureVerifierTest` AC6, `EcdsaPairingTest` AC13 |
+| 12.3.1 | — | **New.** The algorithm list governs the claim signature, not how a CA signed a certificate; a certificate signed with RSASSA-PKCS1-v1_5 may hold a key that signs claims with RSASSA-PSS. | the certificate profile accepts the three PKCS#1 v1.5 algorithms for a certificate's own signature, and `SignatureVerifier` never verifies a claim with them | covered | measured: `SignatureVerifierTest` AC7; the profile's list as in the 2.4 reading |
+| 12.3.1 | 13.2.1 | RSA keys above 16,384 bits may be refused. | `RSA_MAX_BITS` | covered | measured: `SignatureVerifierTest` AC5 |
+| 12.3.1 | 13.2.1 | RSASSA-PSS as RFC 8230: MGF1 over the same hash, salt the hash's length; never PKCS#1 v1.5. | `RsaPss::verify()` | covered | measured: `SignatureVerifierTest` AC7, AC12 |
+| 12.3.1 | 13.2.1 | Deterministic signatures for live media. | a rule for writers | n/a | — |
+| 12.3.2, 12.3.6 | 13.2.2, 13.2.6 | The Sig_structure's payload is never nil; for a manifest it is the claim box's contents. Text only. | `CoseSign1::sigStructure()` | covered | measured: `CoseSign1Test` AC5 |
+| 12.3.2 | 13.2.2 | The signature follows RFC 9052 §4.2 and §4.4 (2.4: RFC 8152). | as in the 2.4 reading: `crit` is not read | **partial** (unchanged) | read |
+| 12.3.3 | 13.2.3 | Context `Signature1`; `external_aad` empty; `alg` protected under label 1; COSE_Sign1_Tagged; a detached payload is nil only. Text only. | `CoseSign1::fromBytes()`, `sigStructure()` | covered | measured: `CoseSign1Test` AC5–AC9, `CborDecoderTest` AC8 |
+| 12.3.4 | 13.2.4 | A claimed time of signing is the signer's word, not used for certificate validity. Text only. | `iat` is not read | covered (not used); by design (not shown) | read |
+| 12.3.5 | 13.2.5 | A generator that can validate should check its own credential. | a rule for writers | n/a | — |
+| 13.2 | 14.2 | The credential is in the protected header; none is rejected. | `CoseSign1::ofManifest()`, `findChain()` | covered | measured: `X5chainPlacementTest` AC1, AC3 |
+| 13.2, 13.5 | 14.2, 14.5 | Exactly one credential; two are rejected. **Changed:** 2.5 adds that the same chain under both `"x5chain"` and label 33 is one credential, and §13.5 says that whenever both labels are present they are one credential, label 33 used and `"x5chain"` ignored. Both labels in the protected header: 33 is used here, as 2.5 says. Label 33 protected with `"x5chain"` unprotected: refused here as two credentials (SPEC-047 amendment 2); 2.5 would use the protected 33, and so does `c2patool` 0.29.0 (step 560, `prot33-unprottext-swapped`: `Trusted`). `"x5chain"` protected with 33 unprotected: refused here; 2.5 read literally would use the unprotected, unsigned chain | **candidate S2** (stricter than 2.5 and `c2patool` for 33 protected beside an unprotected `"x5chain"`; see *Candidates*) | measured: `X5chainPlacementTest` AC2, AC6; step 560 |
+| 13.4.2 | 14.4.2 | TSA anchors are a list of their own. | `trust_kind: "tsa"` (SPEC-031) | covered; partial for the legacy single string | measured: `TrustAnchorsTest` AC6 |
+| 13.4.2 | — | **New.** A TSA trust anchor configuration holds the certificate and should hold a `notBefore` and, once trust ended, a `notAfter`; it is not used for time-stamps asserting a time outside them. | SPEC-079 AC5: a TSA anchor removed before the token's `genTime` does not vouch for it (read against 2.5 already in SPEC-079 amendment 4, step 418). A `trusted` date is not read as a `notBefore` (amendment 1, issue #9), as for signers | covered for `notAfter`; by design for `notBefore`, as §13.4.1 | measured: `TrustListDatesTest` AC5 |
+| 13.4.2 | 14.4.2 | The list includes the C2PA TSA Trust List; a validator should let users add stores, and *may* (2.4: should) offer default lists. | the caller's settings; no list bundled | by design (a library), as §13.4.1 | read |
+| 13.5 | 14.5 | Certificates in the chain are untrusted input; one or several as byte strings; the first certificate's key verifies the signature. | `ChainCheck`, `CoseSign1::chain()`, `SignatureVerifier` | covered | measured: SPEC-008, SPEC-009, SPEC-014 amendment 5 |
+| 13.5 | 14.5 | Claim generators *shall* (2.4: should) use label 33 only; `"x5chain"` is deprecated (H.2). | a rule for writers; both labels are still read | n/a (generator) | — |
+| 13.5 | 14.5 | Validators accept the header from either bucket, for older versions. | label 33 is not read from the unprotected header; a version 2 claim's chain must be protected (SPEC-047) | by design: stricter, as `c2patool` | measured: `X5chainPlacementTest` AC1, AC3 |
+| 13.5 | 14.5 | The same label in both buckets is two credentials: rejected as malformed. | SPEC-047 and amendment 2 | covered | measured: `X5chainPlacementTest` AC2, AC6 |
+| 13.5.1.1 | 14.5.1.1 | **Changed scope.** 2.4: "all certificates shall" meet the profile. 2.5: the profile is for claim signing certificates and "does not apply to TSA, OCSP or CA certificates in certificate chains". This verifier applies the signature-algorithm list, the key sizes and curves, version 3 and the Authority Key Identifier to every certificate above the leaf as well, anchor included, since step 327 (SPEC-014 amendment 8), on 2.4's wording | the leaf: `CertificateProfileCheck`; above it: `ChainCheck::profileFault()` | covered for the signer; **candidate S1** above it (stricter than 2.5; both `c2patool` versions trust an RSA-1024 intermediate, measured in step 434) | measured: trust matrix `int-rsa1024`, `anchor-rsa1024`, `int-version-2`, `int-pss-mgf1-sha384` |
+| 13.5.1.1 | 14.5.1.1 | The signer's signature algorithm is one of the listed ones, since 2.5 including id-ml-dsa-44/65/87, whose parameters must be absent (RFC 9881 §3). | `CertificateProfileCheck::SIGNATURE_ALGORITHMS`; ML-DSA with the option on, parameters refused (SPEC-092 AC9) | covered | measured: SPEC-015, SPEC-048, `MlDsaTest` AC9 |
+| 13.5.1.1 | — | **New.** An ML-DSA subject public key has no parameters and is encoded as RFC 9881 §4. | `PublicKey::fromSubjectPublicKeyInfo()`: parameters refused, the key's length checked against FIPS 204 | covered (with the option on) | measured: `MlDsaTest` |
+| 13.5.1.1 | — | **New.** The certificate's `signatureAlgorithm` is the CA's, distinct from the claim's; RSASSA-PKCS1-v1_5 is allowed there and not for claims. | as §12.3.1 above | covered | measured: `SignatureVerifierTest` AC7 |
+| 13.5.1.1 | 14.5.1.1 | For RSASSA-PSS: the hash present and SHA-256/384/512, MGF1 over the same hash. | the leaf (SPEC-015 amendment 8); above it since step 327 | covered for the signer; above it see S1 | measured: `PssParametersTest`; trust matrix `int-pss-mgf1-sha384` |
+| 13.5.1.1 | 14.5.1.1 | `id-Ed25519` without parameters (RFC 8410 §3). | the signer: `checkLeaf()` (SPEC-015 amendment 11) | covered (above the signer the profile no longer applies in 2.5, so the 2.4 *by design* is moot) | measured: `Ed25519ParametersTest` AC15 |
+| 13.5.1.1 | 14.5.1.1 | EC keys on P-256, P-384 or P-521; RSA keys of at least 2048 bits. | the leaf (`keyFaults()`); above it since step 327 | covered for the signer; above it see S1 | measured: `CertificateProfileCheckTest` AC2; trust matrix |
+| 13.5.1.1 | 14.5.1.1 | Version 3. | the leaf; above it since step 327 | covered for the signer; above it see S1 | measured: SPEC-015; trust matrix `int-version-2` |
+| 13.5.1.1 | 14.5.1.1 | No `issuerUniqueID` or `subjectUniqueID`. | the leaf (SPEC-015 amendment 9); not checked above it, which 2.5 no longer asks | covered | measured: `UniqueIdTest` |
+| 13.5.1.1 | 14.5.1.1 | A key that signs claims, time stamps or OCSP responses asserts neither `cA` nor `keyCertSign`; only end entities sign those. A key that signs certificates has `cA`. (2.5 keeps the time-stamp and OCSP part inside a section it says does not apply to TSA or OCSP certificates; read as still applying, since it names them.) | issuers: `ChainCheck::issuerFault()`; the signer and the TSA signer: `checkLeaf()` | covered | measured: trust matrix `leaf-ca-true`, `leaf-ku-cert-sign`, `int-ca-false`; SPEC-017 amendment 8 |
+| 13.5.1.1 | 14.5.1.1 | Authority Key Identifier in every certificate that is not self-signed. | the leaf; above it since step 327 | covered for the signer; above it see S1 | measured: SPEC-015; trust matrix |
+| 13.5.1.1 | 14.5.1.1 | Subject Key Identifier where a certificate acts as a CA. | through the AKI rules (step 328) | covered through the AKI rules; above the signer see S1 | measured: `int-no-ski`, `anchor-no-ski` |
+| 13.5.1.1 | 14.5.1.1 | Key Usage present; a claim signer asserts digitalSignature; keyCertSign only with `cA`. | the leaf (SPEC-015 amendment 10); issuers (SPEC-014 amendment 7) | covered | measured: `CertificateProfileCheckTest` AC4 |
+| 13.5.1.2 | 14.5.1.2 | A CA's EKU, if present, is ignored. (Text unchanged.) | the chain walk does not read an issuer's EKU | covered | read |
+| 13.5.2 | 14.5.2 | Claim generators should staple OCSP responses and shall not use CRLs; `rVals` holds only OCSP responses (schema now in G.6.4). 2.5 dropped 2.4's sentence that stapled responses "shall be validated according to section 3.2 of RFC 6960"; this verifier still does (SPEC-030) | rules for writers; the reader: `OcspCheck` | n/a (generator); the dropped sentence is step 584's | read |
+
+### Candidates (§12 and §13)
+
+Neither can give a `Valid` or `Trusted` that the specification would
+refuse: both are places where this verifier is stricter than 2.5.
+
+- **S1 — the certificate profile above the signer.** On 2.4's "all
+  certificates shall", step 327 (SPEC-014 amendment 8) applied the profile
+  to every certificate in the chain. 2.5 §13.5.1.1 limits it to claim
+  signing certificates. A chain with an RSA-1024 intermediate, a version 2
+  intermediate, or an intermediate without an Authority Key Identifier is
+  untrusted here. `c2patool` trusts the first (measured in step 434:
+  `int-rsa1024`, `anchor-rsa1024`, both versions); for the others its
+  verdict was not recorded in the 2.4 reading. Keeping it is a choice to be stricter
+  than the specification, for keys that are weak in the same way at any
+  place in the chain; dropping it would follow 2.5 and `c2patool`. A
+  decision, not a reading.
+- **S2 — label 33 protected beside an unprotected `"x5chain"`.** 2.5
+  treats the two labels as one credential and uses label 33; `c2patool`
+  0.29.0 does the same (step 560: `Trusted`, the real issuer). Here it is
+  refused as two credentials (SPEC-047 amendment 2). The signed chain is
+  the protected one, so following 2.5 in this case lets nothing unsigned
+  decide. The opposite case, `"x5chain"` protected and label 33
+  unprotected, would make an unsigned chain win if 2.5 were read
+  literally; that stays refused, as the swap of step 549 shows why.

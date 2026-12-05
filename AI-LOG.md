@@ -12854,3 +12854,11 @@ README are where the disclosure lives.
 - Measured: the 2.5 and 2.4 specification pages fetched 2026-12-05 and hashed; scratch Python scripts that split them into sections and compare section text (221 of 609 identical) and normative sentences; the 2.4 reading's rows classified (147 carried, 419 to read); ten carried rows compared by hand with the 2.5 text.
 - Reasoned: that identical section text holds the same rule; what the method cannot see.
 - Decided by Maurice: the six-step plan, and that the reading is done in this session without parallel agents.
+
+## 2026-12-05 — Step 580: reading C2PA 2.5, §12 and §13
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en doe stap 580".
+- Produced: the §12 and §13 section of `docs/reading-c2pa-2.5.md` (rows and candidates S1, S2), `notes/step-580-reading-2.5-crypto-trust.md`, `NOTES.md`.
+- Measured: a per-section diff of the 2.5 and 2.4 pages (scratch script); `c2pa-rs` 0.92.1 searched for ESP identifiers.
+- Reasoned: each changed rule against the code (`CoseSign1`, `PublicKey`, `ChainCheck`, SPEC-079, step 560's table).
+- Decided by Maurice: none (S1 and S2 are put to him).
