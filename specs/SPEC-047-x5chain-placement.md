@@ -179,6 +179,30 @@ No public API changes.
    **Weight A: stricter than `c2patool` on purpose, by the
    specification's own rule.**
 
+3. **2026-12-05, step 589, from the reading of C2PA 2.5 (candidate S2; Maurice decided to follow 2.5, in the form (b): "akkoord met (b)"). Proposed: the text awaits approval; no code until it is.** C2PA 2.5 changes the rule amendment 2 applied. §13.5: *"Validators shall accept either the string x5chain or the integer 33 as the label for this header. If both labels are present, this shall be treated as a single credential for the purpose of Section 13.2, "Identity of Signers"; validators shall use the header with the integer label 33 and ignore the header with the string x5chain as the label. … if this header appears in both the protected and unprotected buckets with the same label, a validator shall reject the claim signature as malformed due to the presence of multiple credentials."* §13.2 names the exception more narrowly: *"An exception is the case where the same X.509 certificate chain is present under both the string label x5chain and the integer label 33 … in that case the two labels shall be treated as a single credential."* Today any second chain beside a protected one is refused. Measured in step 560: label 33 protected with a different chain under `"x5chain"` unprotected (`prot33-unprottext-swapped`) is `Trusted` in `c2patool` 0.29.0, with the protected chain's issuer, and `Invalid` here.
+   - **The rule (form (b), both sentences of 2.5 at once).** Label 33 and `"x5chain"` are one credential when they hold the same chain, byte for byte (the same array of the same certificates; a single byte string and an array of that one certificate are the same chain): label 33 is used and `"x5chain"` ignored. This holds when 33 is protected and `"x5chain"` is protected or unprotected. Under two labels, different chains are two credentials and are refused (`signingCredential.invalid`, naming both), wherever they sit.
+   - **What stays refused.** The same label in both buckets (33 and 33, `"x5chain"` and `"x5chain"`), as 2.5 §13.5 says, whatever they hold. `"x5chain"` protected with 33 unprotected: read literally, 2.5 would use the unprotected, unsigned 33; the signature would then not cover which certificate signed, which is what this spec refuses (scope item 3, ADR-0005), so it stays refused. A chain only in the unprotected header of a v2 claim (AC3), and label 33 alone unprotected (AC1), are unchanged.
+   - **AC7 — the same chain under both labels is one credential**
+     - Given `chain-constraints/plain.png` with its own chain added under `"x5chain"` in the unprotected header (`x5chain-same-unprotected.png`), and with it added under `"x5chain"` in the protected header if a file of that shape can be made without a new signature (otherwise the shape is tested on `CoseSign1` directly)
+     - When verified with `chain-constraints/root.settings.json`
+     - Then the verdict and the status list of `plain.png`, the issuer of the protected chain in `signature_info`.
+   - **AC8 — a different chain under the other label stays refused** *(required: error path)*
+     - Given `plain.png` with another certificate of the same key added under `"x5chain"` unprotected (`x5chain-other-unprotected.png`, the shape of step 560's `prot33-unprottext-swapped`)
+     - When verified as AC7
+     - Then `Invalid`, `signingCredential.invalid` naming both labels, and no report names the other certificate's issuer. `c2patool` 0.29.0 says `Trusted` (step 560): stricter by decision, recorded in `docs/comparison.md`.
+   - **AC9 — the same label in both buckets stays refused** *(required: error path)*
+     - Given `plain.png` with its own chain added under label 33 unprotected (`x5chain-33-both.png`)
+     - When verified as AC7
+     - Then `Invalid`, `signingCredential.invalid`, as AC6.
+   - **AC10 — an unsigned 33 never wins** *(required: error path)*
+     - Given a COSE_Sign1 with `"x5chain"` protected and label 33 unprotected, same chain and different chain
+     - When its chain is looked for
+     - Then refused, `signingCredential.invalid`, in both cases. Tested on `CoseSign1` if no fixture can be made without a new signature.
+   - **AC11 — nothing else moves**: every media fixture under no settings and the standard settings files, before and after (`vendor/` copied, not linked). A corpus file whose protected header holds both labels with different chains would now be refused; the run is the measurement of whether one exists.
+   - **Fixtures.** A `bin/make-*` script adds the header to `plain.png`'s unprotected bucket and pays for it from the COSE `pad`, as SPEC-035 amendment 8 does; nothing is re-signed and no key is involved. What `c2patool` 0.29.0 says of each file is recorded beside it; the answers not yet measured (the same chain unprotected; 33 in both buckets with the same chain) are measured there and named in the build's note.
+
+   **Weight B.** Files that were wrongly `Invalid` become `Trusted` for one shape (the same chain under both labels); a file with two different chains under two labels in the protected header, if any exists, becomes `Invalid`.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

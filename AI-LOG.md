@@ -12926,3 +12926,11 @@ README are where the disclosure lives.
 - Measured: `c2patool` 0.29.0 on the four fixtures; the tests red then green (`vendor/bin/pest tests/Unit/Manifest/RedactedPlaceholderTest.php`); the corpus before and after (`corpus-norm241.php`, worktree with copied `vendor/`); `composer check`; `vendor/bin/pest --parallel`.
 - Reasoned: setting the box aside rather than special-casing each check, since every check already handles a removed box.
 - Decided by Maurice: amendment 8 approved; open question 5 answered as the letter of C2PA 2.5.
+
+## 2026-12-05 — Step 589: SPEC-047 amendment 3 proposed
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push maar en bereid S2 voor"; then "akkoord met (b), schrijf het amendement (stap 589)".
+- Produced: amendment 3 in `specs/SPEC-047-x5chain-placement.md` (proposed, not approved), `notes/step-589-label-33-amendment.md`, `NOTES.md`.
+- Measured: nothing new (step 560's measurement is cited).
+- Reasoned: the rule from C2PA 2.5 §13.2 and §13.5 in form (b), and its extension to a protected header holding both labels with different chains.
+- Decided by Maurice: form (b), the same chain only; the amendment's text is open for approval.
