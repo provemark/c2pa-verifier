@@ -34,7 +34,7 @@ PHP, compiled to WebAssembly; your file never leaves your device.
 > [How this is built](#how-this-is-built) — and judge the method, not the
 > tool.
 
-It reads the manifest store out of a JPEG, PNG, GIF, WebP, WAV, AVI, MP3, FLAC or ISOBMFF file
+It reads the manifest store out of a JPEG, PNG, GIF, TIFF, WebP, WAV, AVI, MP3, FLAC or ISOBMFF file
 (MP4, MOV, AVIF and HEIC, each held by a fixture here), and out of plain
 text when you turn that on ([Plain text](#plain-text-opt-in)), checks the claim
 signature, the hash binding to the asset, the certificate chain against a
@@ -55,7 +55,8 @@ WordPress and Drupal sites live. The other PHP routes to C2PA verification
 
 Milestones M0–M8 are done: the verifier reads JPEG, PNG and WebP and, since
 M8, ISOBMFF — MP4, MOV, AVIF, HEIC and fragmented DASH streams — and, since
-SPEC-055 to SPEC-059, WAV, MP3, FLAC, AVI and GIF; then JUMBF
+SPEC-055 to SPEC-059, WAV, MP3, FLAC, AVI and GIF, and since SPEC-093 TIFF
+(classic and BigTIFF); then JUMBF
 and CBOR, claim v1 and v2, and verifies COSE signatures (ES256/384/512,
 PS256/384/512, Ed25519), the hashed URIs, the data hash, the BMFF hash
 (`v2` and `v3`) and, in a JPEG, the box hash, the certificate profile and chain, and the timestamp —

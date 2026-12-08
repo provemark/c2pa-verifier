@@ -9,6 +9,7 @@ use Provemark\C2paVerifier\Container\IsobmffManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\JpegManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\PlainTextManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\PngManifestStoreExtractor;
+use Provemark\C2paVerifier\Container\TiffManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\WavManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\WebpManifestStoreExtractor;
 use Provemark\C2paVerifier\Report\ValidationState;
@@ -138,6 +139,7 @@ it('AC1: the default bound is 16 MiB in every container this verifier reads', fu
         ->and(AviManifestStoreExtractor::DEFAULT_MAX_CHUNK_LENGTH)->toBe(SPEC024_BOUND)   // amendment 4: AVI
         ->and(GifManifestStoreExtractor::DEFAULT_MAX_STORE_LENGTH)->toBe(SPEC024_BOUND)   // amendment 5: GIF
         ->and(PlainTextManifestStoreExtractor::DEFAULT_MAX_STORE_LENGTH)->toBe(SPEC024_BOUND)   // amendment 6: plain text
+        ->and(TiffManifestStoreExtractor::DEFAULT_MAX_STORE_LENGTH)->toBe(SPEC024_BOUND)   // amendment 7: TIFF
         ->and(Id3ManifestStoreExtractor::DEFAULT_MAX_OBJECT_LENGTH)->toBe(SPEC024_BOUND)   // amendment 3: MP3
         ->and(JpegManifestStoreExtractor::DEFAULT_MAX_LBOX)->toBe(SPEC024_BOUND)
         ->and(IsobmffManifestStoreExtractor::DEFAULT_MAX_BOX_LENGTH)->toBe(SPEC024_BOUND);

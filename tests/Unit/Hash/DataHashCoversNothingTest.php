@@ -100,6 +100,11 @@ it('does not refuse a data hash that leaves one byte: the floor', function (): v
             return 'anywhere';
         }
 
+        public function unsigned(): string
+        {
+            return 'what they hold (Exif or XMP metadata such as a GPS position or a capture time) is not verified';
+        }
+
         public function regions($stream): array
         {
             return [new ExclusionRegion(0, PHP_INT_MAX, 'the whole file', true)];

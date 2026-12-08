@@ -250,6 +250,11 @@ function spec012AllowExtra(): ExclusionAllowance
             return 'a test allows [46500, 64]';
         }
 
+        public function unsigned(): string
+        {
+            return 'what they hold (Exif or XMP metadata such as a GPS position or a capture time) is not verified';
+        }
+
         public function regions($stream): array
         {
             return [new ExclusionRegion(46500, 64, 'a test region', true)];

@@ -45,6 +45,11 @@ final readonly class JpegExclusionAllowance implements ExclusionAllowance
         return 'in JPEG an exclusion beyond the manifest store may lie only wholly inside the payload of an APP1 Exif or XMP segment of the primary image';
     }
 
+    public function unsigned(): string
+    {
+        return 'what they hold (Exif or XMP metadata such as a GPS position or a capture time) is not verified';
+    }
+
     public function regions($stream): array
     {
         if (! is_resource($stream) || ! rewind($stream)) {

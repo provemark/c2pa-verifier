@@ -81,9 +81,9 @@ word:
 
 | | rows |
 |---|---|
-| carried, covered | 98 |
+| carried, covered | 99 |
 | carried, by design | 21 |
-| carried, n/a | 21 |
+| carried, n/a | 20 |
 | carried, partial | 7 |
 | §12 and §13, read in step 580: 53 rows (merged where nothing between them changed), plus 7 new rules | see that section |
 | §14.1 to §14.9, read in step 581: 55 rows (merged where nothing between them changed), plus 10 new rules | see that section |
@@ -91,6 +91,10 @@ word:
 | §16, read in step 583: 98 rows (grouped where 2.5 changed nothing a validator meets) | see that section |
 | Appendix A, chapters 5 to 11 and the rest, read in step 584: 119 rows (grouped where 2.5 changed nothing a validator meets) | see that section |
 | to be read again | 0 |
+
+Step 601 (TIFF, SPEC-093) moved one carried row, §16.3.1.5 (the count
+field excluded), from n/a to covered, and the new §14.5.2.7 (the first or
+the last IFD) to covered.
 | the rules 2.4 had and 2.5 dropped, read in step 585 | see that section |
 
 The plan, as revised in step 581 when §14 proved too large for one step:
@@ -212,7 +216,7 @@ probed as in the 2.4 reading.
 | 16.3.1.1 | 18.5.1 | A data hash is not used with a compressed manifest. | compressed manifests (`c2cm`) and boxes (`brob`) are refused before any assertion is read | covered by construction | measured: `JumbfParserTest` AC13 |
 | 16.3.1.3 | 18.5.3 | JPEG: the APP11 marker and `Lp` of every C2PA segment are inside the exclusion; the segments are contiguous, so one range is enough. | `ManifestStoreBytes::$ranges` include each segment's framing; every piece must sit inside an exclusion that holds only the store | covered | measured: `DataHashCheckTest` AC3 |
 | 16.3.1.4 | 18.5.4 | PNG: the chunk's length and `caBX` type are inside the exclusion. | as above (PNG ranges start at the length field) | covered | measured: `DataHashCheckTest` AC3 |
-| 16.3.1.5 | 18.5.5 | TIFF: the IFD entry's count should be excluded. | no TIFF reader | n/a | — |
+| 16.3.1.5 | 18.5.5 | TIFF: the IFD entry's count should be excluded. | `TiffExclusionAllowance`: the count field is the one exclusion beyond the store allowed (SPEC-093, step 601) | covered | measured: `TiffTest` AC8 and its amendment 1 |
 | 16.3.2.1 | 18.6.1 | The BMFF hash's label is `c2pa.hash.bmff.v3`; `.v2` is deprecated. | `BmffHashCheck::LABELS` verifies both | covered | measured: `BmffHashCheckTest` AC1, `BmffV2ExclusionsTest` AC1 |
 | 16.3.2.1 | 18.6.1 | Merkle trees are balanced binary trees of minimum depth, NULL padding only on the right. | `BmffHashCheck::path()`: the largest power of two below the leaf count on the left, as `c2pa-rs` builds it (SPEC-028, measured in step 82). Whether a level is more than half full is not checked; a tree of another shape fails to reach the root | covered | measured: `FragmentedVerifierTest` AC1, AC8 |
 | 16.3.2.1 | 18.6.1 | Validators ignore a `c2pa.hash.bmff` (no version), as if absent. | not ignored: alone it gets `general.error` (verdict `Invalid`, as the spec's `claim.hardBindings.missing` would be); beside a v3 it counts as a second hard binding. `c2pa-rs` counts it and verifies it as version 1 | partial | read: `HardBindings::FAMILIES`, `DataHashCheck::check()`; `labels.rs` `is_hard_binding_label`; → P07-4 |
@@ -375,7 +379,7 @@ its own; its subsections are compared one by one.
 | 14.5.2.4 | 15.5.2.4 | Structured text: located as A.9 says; now a whole procedure (delimiters, trimming, `data:` URIs, "no manifests" on any fault). | not read; a §A.9 block is "no manifest" here, as the procedure's own outcome for a validator that does not resolve it | n/a | measured: `PlainTextTest` AC3 |
 | 14.5.2.5 | — | **New.** Append-only text: the last sentinel line; `manifest.appendOnlyText.noSentinel`. | not a format here | n/a | — |
 | 14.5.2.6 | 15.5.2.5 | Unstructured text: located as A.8 says; now also: no valid wrapper, or more than one, is "no manifests". | `PlainTextManifestStoreExtractor` (SPEC-060, opt-in); none or more than one valid wrapper is no manifest (amendment 4, step 592) | covered (two valid wrappers: no manifest since step 592) | measured: `PlainTextTest` AC1, AC3 |
-| 14.5.2.7 | — | **New.** TIFF: the store is in the first or the last IFD. | TIFF is not read | n/a | — |
+| 14.5.2.7 | — | **New.** TIFF: the store is in the first or the last IFD. | the last IFD, else the first, as `c2pa-rs`; one in a middle IFD is not looked for; one in both is refused (SPEC-093, step 601) | covered | measured: `TiffTest` AC4, AC5 |
 | 14.5.2.8 | — | **New.** WARC: one `c2pa-provenance` record; more is "no manifests". | WARC is not read | n/a | — |
 | 14.5.3.1 | 15.5.3.1 | Without an embedded store, look elsewhere: now `image.jpg.c2pa`, then `image.c2pa`, also inside an archive. A remote store that is encrypted or malformed gets the new `manifest.inaccessible.*` codes. | no network and no sidecar lookup; an XMP URL is reported, never fetched (SPEC-013 amendment 9) | by design: no network | measured: `VerifierTest` AC14 |
 | 14.5.3.1 | 15.5.3.1 | A remote manifest that cannot be reached: `manifest.inaccessible`. | not fetched, so no code | by design: no network | measured: `VerifierTest` AC14 |

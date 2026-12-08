@@ -161,6 +161,10 @@ imprint outside §13.1 and for a token without its TSA certificate — and
 kept the other five, each with its reason in the spec; after it the tally
 reads 334 covered and 50 partial.
 
+**TIFF (step 601, SPEC-093).** Two n/a rows, §18.5.5 (the count field
+excluded) and A.3.6 (tag 52545 in the last IFD), now read covered; the
+other columns unchanged.
+
 The counts read the verdict column; a row marked "covered for the leaf"
 counts as covered, and a candidate row can stand for a candidate that
 several rows share.
@@ -1288,7 +1292,7 @@ binding and is not read. `c2pa-rs` 0.91.1 was read beside it
 | 18.5.2 | `pad` is present and zero-filled; `pad2`, when present, is zero-filled. | `DataHashCheck` reads past both and does not require `pad`. `c2pa-rs` requires `pad` (its `DataHash` has no serde default) but does not check the zeros | **by design** (§15.12.1.1: the validator ignores `pad` and `pad2`; SPEC-012 amendment 10) | read: `DataHashCheck::check()`, SPEC-012 *Behavior* 2 (`name` and `pad` are read past); `data_hash.rs`; → P07-1 |
 | 18.5.3 | JPEG: the APP11 marker and `Lp` of every C2PA segment are inside the exclusion; the segments are contiguous, so one range is enough. | `ManifestStoreBytes::$ranges` include each segment's framing; every piece must sit inside an exclusion that holds only the store | covered | measured: `DataHashCheckTest` AC3 |
 | 18.5.4 | PNG: the chunk's length and `caBX` type are inside the exclusion. | as above (PNG ranges start at the length field) | covered | measured: `DataHashCheckTest` AC3 |
-| 18.5.5 | TIFF: the IFD entry's count should be excluded. | no TIFF reader | n/a | — |
+| 18.5.5 | TIFF: the IFD entry's count should be excluded. | `TiffExclusionAllowance`: the count field of tag 52545's entry (4 bytes, 8 in BigTIFF) is the one exclusion beyond the store a TIFF may carry; elsewhere refused, also where `c2patool` writes it (a BigTIFF, upstream issue 3181) (SPEC-093, step 601) | covered | measured: `TiffTest` AC8 and its amendment 1 |
 | 18.6.1 | The BMFF hash's label is `c2pa.hash.bmff.v3`; `.v2` is deprecated. | `BmffHashCheck::LABELS` verifies both | covered | measured: `BmffHashCheckTest` AC1, `BmffV2ExclusionsTest` AC1 |
 | 18.6.1 | Merkle trees are balanced binary trees of minimum depth, NULL padding only on the right. | `BmffHashCheck::path()`: the largest power of two below the leaf count on the left, as `c2pa-rs` builds it (SPEC-028, measured in step 82). Whether a level is more than half full is not checked; a tree of another shape fails to reach the root | covered | measured: `FragmentedVerifierTest` AC1, AC8 |
 | 18.6.1 | Validators ignore a `c2pa.hash.bmff` (no version), as if absent. | not ignored: alone it gets `general.error` (verdict `Invalid`, as the spec's `claim.hardBindings.missing` would be); beside a v3 it counts as a second hard binding. `c2pa-rs` counts it and verifies it as version 1 | partial | read: `HardBindings::FAMILIES`, `DataHashCheck::check()`; `labels.rs` `is_hard_binding_label`; → P07-4 |
@@ -1708,7 +1712,7 @@ so it is not repeated per format below.
 | A.3.4 | The GEOB's MIME type is present and is the JUMBF media type of §11.4. | Matched exactly, against `MIME_TYPES`. The legacy `application/x-c2pa-manifest-store` is also accepted | by design: SPEC-056 amendment 2, as `c2pa-rs` (`id3_helper::is_c2pa_mime_type`) | measured: `Id3ManifestStoreExtractorTest` AC2, AC15 |
 | A.3.4 | One store per tag (`c2pa-rs`: `TooManyManifestStores`). | A second C2PA GEOB is a `ContainerException` | covered | measured: `Id3ManifestStoreExtractorTest` AC6 |
 | A.3.5 | Ogg Vorbis: its own logical bitstream, first packet `\x00c2pa`. | not read: *unsupported file type* | n/a | measured: probe `j.ogg` |
-| A.3.6 | TIFF/DNG: tag 52545, type 7; one store, in the last main IFD. | not read: *unsupported file type*. With `--text`, a short synthetic header that happens to be valid UTF-8 reads as text with no manifest | n/a | measured: probes `a.tif`, `b.dng` |
+| A.3.6 | TIFF/DNG: tag 52545, type 7; one store, in the last main IFD. | `TiffManifestStoreExtractor`: the main IFD chain walked (classic and BigTIFF), tag 52545 of type 7 from the last IFD, else the first (2.5 §14.5.2.7); a second one refused; a DNG read as TIFF, unmeasured (SPEC-093, step 601) | covered | measured: `TiffTest` AC1–AC7 |
 | A.3.7 | RIFF (WAV, AVI, WebP): the store is a chunk with id `C2PA`. | `RiffManifestStoreExtractor`: one `C2PA` chunk. A second one is refused (`c2patool` takes the first) | covered | measured: `WebpManifestStoreExtractorTest` AC1, AC7; `WavManifestStoreExtractorTest` AC6; `AviTest` AC1 |
 | A.3.7 | The chunk is in the first RIFF chunk… | Only the first RIFF chunk is walked. Bytes after it are left to the data hash | covered | measured: `AviTest` AC2, AC3; `WavManifestStoreExtractorTest` AC4, `WebpManifestStoreExtractorTest` AC5 (step 440) |
 | A.3.7 | …as its last sub-chunk. | Not checked. A `C2PA` chunk in any position is extracted, and the data hash judges the file | by design: SPEC-055 (decided 2026-10-05, ADR-0005), SPEC-003 AC8. Neither `c2patool` version checks the position (`c2pa-rs` `riff_io::read_c2pa`) | measured: `WavManifestStoreExtractorTest` AC7, `WebpManifestStoreExtractorTest` AC8, `AviTest` AC4 |

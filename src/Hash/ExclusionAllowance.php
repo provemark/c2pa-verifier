@@ -23,6 +23,13 @@ interface ExclusionAllowance
     public function rule(): string;
 
     /**
+     * What the allowed bytes are, in one clause after "these bytes are not
+     * covered by the signature: ", for the informational status (SPEC-069
+     * amendment 1; SPEC-093 open question 7).
+     */
+    public function unsigned(): string;
+
+    /**
      * The asset mapped into regions, the allowed ones marked; empty when the
      * format allows nothing. Called only for a binding with such exclusions.
      *

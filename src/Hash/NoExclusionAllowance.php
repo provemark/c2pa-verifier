@@ -26,6 +26,11 @@ final readonly class NoExclusionAllowance implements ExclusionAllowance
         return sprintf('%s allows no exclusion beyond the manifest store', $this->format);
     }
 
+    public function unsigned(): string
+    {
+        return 'none are allowed';
+    }
+
     public function regions($stream): array
     {
         return [];

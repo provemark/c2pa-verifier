@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -308,3 +308,17 @@ least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
+| AC1 | tests/Unit/Verifier/TiffTest.php :: AC1: the fixture yields the store, byte-exact, with the store as its range / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find(), read() |
+| AC2 | tests/Unit/Verifier/TiffTest.php :: AC2: every layout c2patool writes is read (four datasets); AC2: every layout c2patool writes verifies as c2patool 0.29.0 says (three datasets) / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (byte order, version 42 and 43, widths); src/Verifier/Verifier.php :: inspect() (the `tiff` arm) |
+| AC3 | tests/Unit/Verifier/TiffTest.php :: AC3: no tag 52545 is no manifest (five datasets) / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (null) |
+| AC4 | tests/Unit/Verifier/TiffTest.php :: AC4: the last IFD, else the first; nowhere else / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (the last IFD, else the first) |
+| AC5 | tests/Unit/Verifier/TiffTest.php :: AC5: two stores are an error (stricter than c2pa-rs, named) (two datasets) / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (more than one tag 52545) |
+| AC6 | tests/Unit/Verifier/TiffTest.php :: AC6: a malformed entry or chain is an error (eight datasets) / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (type, cycle, IFD past the end, BigTIFF header), read() (count against LBox, `jumb`, past the end); extract() (`withStoreReached()`) |
+| AC7 | tests/Unit/Verifier/TiffTest.php :: AC7: what the hash judges is read and left to the hash, as c2patool says (three datasets) / SPEC-093 | src/Hash/DataHashCheck.php (unchanged) |
+| AC8 | tests/Unit/Verifier/TiffTest.php :: AC8: the count-field exclusion is allowed, as c2patool writes it (four datasets); AC8: a BigTIFF exclusion that misses the count field is refused (stricter than c2patool, named) / SPEC-093 | src/Hash/TiffExclusionAllowance.php :: regions(), rule(), unsigned(); src/Verifier/Verifier.php :: exclusionAllowance() |
+| AC8 (amendment 1) | tests/Unit/Verifier/TiffTest.php :: AC8 (amendment 1): beyond the store only the count field may be excluded, built in the test (three datasets) / SPEC-093 | src/Hash/TiffExclusionAllowance.php :: regions(); src/Hash/DataHashCheck.php :: check() (`unsigned()`) |
+| AC9 | tests/Unit/Verifier/TiffTest.php :: AC9: a flipped byte in the entry or the store is caught / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: read() |
+| AC10 | tests/Unit/Verifier/TiffTest.php :: AC10: the bounds apply before memory is spent; AC10: the extractor reads the header, the IFDs and the store, not the image / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: `MAX_IFDS`, `MAX_ENTRIES`, `DEFAULT_MAX_STORE_LENGTH`, read() (the budget) |
+| AC11 | tests/Unit/Verifier/TiffTest.php :: AC11: a large file is streamed / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (reads only the IFDs); src/Hash/DataHashCheck.php :: hashExcept() (unchanged) |
+| AC12 | tests/Unit/Verifier/TiffTest.php :: AC12: detection: the four TIFF signatures are tiff, nothing else is guessed / SPEC-093 | src/Container/FormatDetector.php :: detect(); src/Verifier/Verifier.php :: inspect() (the message) |
+| AC13 | tests/Unit/Verifier/TiffTest.php :: AC13: the signed fixture verifies as c2patool 0.29.0 and 0.28.1 say (four datasets) / SPEC-093 | src/Verifier/Verifier.php :: __construct() (`$tiff`) |

@@ -54,6 +54,7 @@ use Provemark\C2paVerifier\Container\JpegManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\ManifestStoreBytes;
 use Provemark\C2paVerifier\Container\PlainTextManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\PngManifestStoreExtractor;
+use Provemark\C2paVerifier\Container\TiffManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\WavManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\WebpManifestStoreExtractor;
 use Provemark\C2paVerifier\Cose\CoseSign1;
@@ -75,7 +76,7 @@ $out = $argv[3] ?? sys_get_temp_dir().'/c2pa-fuzz';
 $paths = array_slice($argv, 4);
 $trust = in_array('--trust', $paths, true);
 $paths = array_values(array_filter($paths, static fn (string $p): bool => $p !== '--trust'));
-$extensions = '{jpg,jpeg,png,gif,webp,wav,avi,mp3,flac,txt,mp4,mov,avif,heic}';   // ISOBMFF since step 299
+$extensions = '{jpg,jpeg,png,gif,tif,webp,wav,avi,mp3,flac,txt,mp4,mov,avif,heic}';   // ISOBMFF since step 299, TIFF 601
 $pairs = null;
 $pairingSeconds = null;
 if ($paths === [] && $trust) {
@@ -119,7 +120,7 @@ if ($paths === [] && $trust) {
             continue;
         }
         $path = $entry->getPathname();
-        if (preg_match('/\.(jpe?g|png|gif|webp|wav|avi|mp3|flac|mp4|mov|avif|heic)$/i', $path) === 1
+        if (preg_match('/\.(jpe?g|png|gif|tif|webp|wav|avi|mp3|flac|mp4|mov|avif|heic)$/i', $path) === 1
             || (str_ends_with($path, '.txt') && (str_contains($path, '/text/') || str_ends_with($path, '/fixture-signed.txt')))) {
             $candidates[] = $path;
         }
@@ -162,7 +163,7 @@ if ($paths === [] && $trust) {
     usort($pairs, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
 } elseif ($paths === []) {
     $root = dirname(__DIR__).'/tests/Fixtures';
-    $paths = [$root.'/public-testfiles', $root.'/c2pa-rs', $root.'/writers', $root.'/binding', $root.'/fixture-signed.jpg', $root.'/fixture-signed.png', $root.'/fixture-signed.webp', $root.'/fixture-signed.mp4', $root.'/fixture-signed.wav', $root.'/wav', $root.'/wav-writers', $root.'/fixture-signed.mp3', $root.'/mp3', $root.'/fixture-signed.flac', $root.'/flac', $root.'/fixture-signed.avi', $root.'/avi', $root.'/fixture-signed.gif', $root.'/gif', $root.'/fixture-signed.txt', $root.'/text', $root.'/fixture-signed.mov', $root.'/fixture-signed.avif', $root.'/fixture-signed.heic', $root.'/isobmff', $root.'/bmff', $root.'/bmff-shape', $root.'/bmff-tail', $root.'/bmff-fragmented', $root.'/bmff-fragmented/broken'];   // MP4 and WAV since step 213, MP3 228, FLAC 237, AVI 241, GIF 259, plain text 268, the ISOBMFF sets 299
+    $paths = [$root.'/public-testfiles', $root.'/c2pa-rs', $root.'/writers', $root.'/binding', $root.'/fixture-signed.jpg', $root.'/fixture-signed.png', $root.'/fixture-signed.webp', $root.'/fixture-signed.mp4', $root.'/fixture-signed.wav', $root.'/wav', $root.'/wav-writers', $root.'/fixture-signed.mp3', $root.'/mp3', $root.'/fixture-signed.flac', $root.'/flac', $root.'/fixture-signed.avi', $root.'/avi', $root.'/fixture-signed.gif', $root.'/gif', $root.'/fixture-signed.tif', $root.'/tiff', $root.'/fixture-signed.txt', $root.'/text', $root.'/fixture-signed.mov', $root.'/fixture-signed.avif', $root.'/fixture-signed.heic', $root.'/isobmff', $root.'/bmff', $root.'/bmff-shape', $root.'/bmff-tail', $root.'/bmff-fragmented', $root.'/bmff-fragmented/broken'];   // MP4 and WAV since step 213, MP3 228, FLAC 237, AVI 241, GIF 259, plain text 268, the ISOBMFF sets 299, TIFF 601
 }
 $files = [];
 foreach ($paths as $path) {
@@ -248,6 +249,7 @@ function fuzzStore(string $file): ?ManifestStoreBytes
             str_starts_with($head, "\xFF\xD8") => (new JpegManifestStoreExtractor)->extract($stream),
             str_starts_with($head, "\x89PNG") => (new PngManifestStoreExtractor)->extract($stream),
             str_starts_with($head, 'GIF87a'), str_starts_with($head, 'GIF89a') => (new GifManifestStoreExtractor)->extract($stream),   // as FormatDetector (SPEC-059 amendment 1 E)
+            in_array(substr($head, 0, 4), ["II*\0", "MM\0*", "II+\0", "MM\0+"], true) => (new TiffManifestStoreExtractor)->extract($stream),   // as FormatDetector (SPEC-093)
             substr($head, 0, 4) === 'RIFF' && substr($head, 8, 4) === 'WAVE' => (new WavManifestStoreExtractor)->extract($stream),   // step 212
             substr($head, 0, 4) === 'RIFF' && substr($head, 8, 4) === 'AVI ' => (new AviManifestStoreExtractor)->extract($stream),   // step 241
             str_starts_with($head, 'ID3') => (new Id3ManifestStoreExtractor)->extract($stream),   // step 228

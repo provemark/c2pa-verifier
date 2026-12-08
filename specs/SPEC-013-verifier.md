@@ -701,6 +701,19 @@ final class ManifestException extends \RuntimeException
     - **Seen red.** In each alarm, one oracle state changed by hand
       turned it red; restored, it is green.
 
+26. **2026-12-08, step 601, with SPEC-093's implementation** — the
+    report's `format` gains `tiff` (TIFF and BigTIFF, either byte order;
+    a DNG is a TIFF here); the unknown-format message names TIFF; the
+    `Verifier` constructor gains the TIFF extractor as its last parameter.
+    A TIFF's data hash is checked with the TIFF allowance (SPEC-069
+    amendment 2). No existing file changes verdict (the corpus has no
+    TIFF that was read before: every one was *unsupported file type*).
+
+    **Weight B: a new value in the report.**
+
+    Approved with SPEC-093 (its open question 7) by Maurice van Loon,
+    2026-12-08.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

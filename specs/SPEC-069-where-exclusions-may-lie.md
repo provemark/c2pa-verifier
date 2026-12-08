@@ -220,6 +220,33 @@ files, two modes), only the Pixel 10 file moves, in that explanation
 alone. `composer check` 1,058 passed. Traceability: AC1 and AC4 as above;
 `src/Hash/DataHashCheck.php :: check()` (the informational).
 
+### Amendment 2 — TIFF allows the count field (approved with SPEC-093, its open question 7, by Maurice van Loon, 2026-12-08; built in step 601)
+
+**Why.** C2PA 2.4 §18.5.5 (2.5 §16.3.1.5) says a TIFF's data hash should
+exclude the count of the IFD entry that holds the store, and `c2patool`
+writes that exclusion in every TIFF it signs (measured in steps 595 and
+598). Without an allowance every signed TIFF would be refused.
+
+**Change.** A TIFF allowance (`TiffExclusionAllowance`) with exactly one
+allowed region: the count field of tag 52545's entry, four bytes, eight in
+BigTIFF, found by the TIFF extractor's own walk. Everything else is not
+allowed, as in every other format. A BigTIFF whose exclusion `c2patool`
+put on another entry (`contentauth/c2pa-rs` issue 3181) is refused
+(SPEC-093 AC8 and open question 3).
+
+The informational's last sentence was written for Exif and XMP
+(amendment 1); for a count field it would be wrong. Each allowance now
+says what its allowed bytes are (`ExclusionAllowance::unsigned()`): JPEG
+keeps amendment 1's words exactly; TIFF says *"they are the count of the
+IFD entry that holds the manifest store, checked against the store's own
+length"*. The code, the url and the state do not change.
+
+**Built (step 601).** Tested by SPEC-093 AC8 and its amendment 1
+(`tests/Unit/Verifier/TiffTest.php`); this spec's AC1 and AC4 still pass
+with the same JPEG text. Traceability: `src/Hash/TiffExclusionAllowance.php`;
+`src/Hash/ExclusionAllowance.php :: unsigned()`;
+`src/Hash/DataHashCheck.php :: check()` (the informational).
+
 ## Open questions
 
 - **Upstream (non-blocking, Maurice's call).** The same wrong `Trusted`

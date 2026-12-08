@@ -5,6 +5,33 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
+## Unreleased
+
+Meant for the next minor: the report's `format` has a new value and the
+`Verifier` constructor a new last parameter (SPEC-093 open question 6).
+
+### Added
+- **TIFF (SPEC-093).** A TIFF whose manifest store is the value of tag
+  52545 (C2PA 2.4 §A.3.6) is read and verified like the other formats;
+  `format` is `tiff`. Classic TIFF and BigTIFF, either byte order; a DNG
+  is read as the TIFF it is, not measured. The main IFD chain is walked,
+  bounded at 4,096 IFDs of 4,096 entries; the tag is taken from the last
+  IFD, else the first (2.5 §14.5.2.7). The one exclusion beyond the store
+  a TIFF may carry is the count field of that entry (2.4 §18.5.5,
+  SPEC-069 amendment 2). Two tags, a type other than 7, a count that does
+  not equal the store's LBox, a store that is not a `jumb` box, an IFD
+  cycle or an IFD past the end are `general.error`. Stricter than
+  `c2patool`, named in `docs/comparison.md`: a BigTIFF whose exclusion
+  `c2patool` put on another entry is `Invalid` (upstream issue 3181).
+  Measured against `c2patool` 0.29.0 and 0.28.1 over 28 files: ten
+  layouts signed or not, and 18 variants (steps 595–601). The `Verifier` constructor takes the TIFF reader as its new
+  last parameter (SPEC-013 amendment 26).
+
+### Changed
+- The informational `assertion.dataHash.additionalExclusionsPresent` now
+  says per format what the allowed bytes are; JPEG's words are unchanged
+  (SPEC-069 amendment 2).
+
 ## 0.12.1 — 2026-12-05
 
 A patch release. Three rules C2PA 2.5 changed, each decided in the reading

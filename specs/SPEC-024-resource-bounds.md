@@ -259,6 +259,14 @@ reasoning that led to them stays readable.
    wrapper's padding by the same limit. The test gains the constant.
    Approved with SPEC-060 (its open question 6) by Maurice van Loon,
    2026-10-07.
+7. **2026-12-08, step 601, with SPEC-093's implementation** — AC1's list
+   gains TIFF: `TiffManifestStoreExtractor` bounds the store at the same
+   16 MiB, checked against the entry's count before anything is read, and
+   consults the same `MemoryBudget`; the IFD chain is bounded at 4,096
+   IFDs and each IFD at 4,096 entries (SPEC-093 AC10). The test gains the
+   constant.
+   Approved with SPEC-093 (its open question 7) by Maurice van Loon,
+   2026-12-08.
 
 ## Traceability
 

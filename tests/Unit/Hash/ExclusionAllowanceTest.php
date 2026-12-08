@@ -182,6 +182,11 @@ it('refuses, never allows, when the allowed regions cannot be established; a fil
             return 'none';
         }
 
+        public function unsigned(): string
+        {
+            return 'what they hold (Exif or XMP metadata such as a GPS position or a capture time) is not verified';
+        }
+
         public function regions($stream): array
         {
             throw new ContainerException('the walk broke');
@@ -221,6 +226,11 @@ it('allows an exclusion only wholly inside an allowed region: one byte past it i
         public function rule(): string
         {
             return 'a test region';
+        }
+
+        public function unsigned(): string
+        {
+            return 'what they hold (Exif or XMP metadata such as a GPS position or a capture time) is not verified';
         }
 
         public function regions($stream): array

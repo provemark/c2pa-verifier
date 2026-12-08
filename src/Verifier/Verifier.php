@@ -16,6 +16,7 @@ use Provemark\C2paVerifier\Container\ManifestStoreBytes;
 use Provemark\C2paVerifier\Container\PlainTextManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\PngManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\RemoteManifestDetector;
+use Provemark\C2paVerifier\Container\TiffManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\WavManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\WebpManifestStoreExtractor;
 use Provemark\C2paVerifier\Cose\ClaimSignatureCheck;
@@ -30,6 +31,7 @@ use Provemark\C2paVerifier\Hash\HardBindings;
 use Provemark\C2paVerifier\Hash\HashedUriCheck;
 use Provemark\C2paVerifier\Hash\JpegExclusionAllowance;
 use Provemark\C2paVerifier\Hash\NoExclusionAllowance;
+use Provemark\C2paVerifier\Hash\TiffExclusionAllowance;
 use Provemark\C2paVerifier\Jumbf\JumbfException;
 use Provemark\C2paVerifier\Jumbf\JumbfParser;
 use Provemark\C2paVerifier\Manifest\ActionsCheck;
@@ -119,6 +121,8 @@ final readonly class Verifier
         // signatures (C2PA 2.5 §12.3.1) are verified, and the profile and the chain accept ML-DSA certificates;
         // time-stamps are not affected. Not measured against c2patool, which does not verify ML-DSA yet.
         private bool $mlDsa = false,
+        // SPEC-093: last, for the same reason as SPEC-055's
+        private TiffManifestStoreExtractor $tiff = new TiffManifestStoreExtractor,
     ) {}
 
     /**
@@ -170,7 +174,7 @@ final readonly class Verifier
             $head = $this->formats->head($stream);
 
             return new VerificationReport('unknown', false, null, ValidationResult::fromStatuses([
-                new ValidationStatus(StatusCode::GeneralError, self::STORE_URL, sprintf('unsupported file type: the file starts with %s, not a JPEG, PNG, GIF, WebP, WAV, AVI, MP3, FLAC or ISOBMFF signature%s', Bytes::hex($head), $this->text === null ? '' : ', and it is not UTF-8 text')),   // SPEC-060 amendment 2 E
+                new ValidationStatus(StatusCode::GeneralError, self::STORE_URL, sprintf('unsupported file type: the file starts with %s, not a JPEG, PNG, GIF, TIFF, WebP, WAV, AVI, MP3, FLAC or ISOBMFF signature%s', Bytes::hex($head), $this->text === null ? '' : ', and it is not UTF-8 text')),   // SPEC-060 amendment 2 E
             ], []));
         }
 
@@ -180,6 +184,7 @@ final readonly class Verifier
                 'jpeg' => $this->jpeg->extract($stream),
                 'png' => $this->png->extract($stream),
                 'gif' => $this->gif->extract($stream),   // SPEC-059
+                'tiff' => $this->tiff->extract($stream),   // SPEC-093
                 'text' => $this->text->extract($stream),   // SPEC-060: only reached with text on
                 'webp' => $this->webp->extract($stream),
                 'wav' => $this->wav->extract($stream),   // SPEC-055
@@ -289,11 +294,16 @@ final readonly class Verifier
     }
 
     /**
-     * SPEC-069: where an exclusion beyond the manifest store may lie. Only JPEG has a measured writer
-     * that makes one (the Pixel 10's Exif and XMP payloads); every other format allows none.
+     * SPEC-069: where an exclusion beyond the manifest store may lie. JPEG has a measured writer
+     * that makes one (the Pixel 10's Exif and XMP payloads), and TIFF prescribes one, the count field
+     * of the store's IFD entry (SPEC-093, C2PA 2.4 §18.5.5); every other format allows none.
      */
     private static function exclusionAllowance(string $format): ExclusionAllowance
     {
+        if ($format === 'tiff') {
+            return new TiffExclusionAllowance;
+        }
+
         return $format === 'jpeg' ? new JpegExclusionAllowance : new NoExclusionAllowance(match ($format) {
             'png' => 'PNG', 'webp' => 'WebP', 'gif' => 'GIF', 'wav' => 'WAV', 'avi' => 'AVI', 'mp3' => 'MP3', 'flac' => 'FLAC', 'text' => 'plain text',
             default => $format,

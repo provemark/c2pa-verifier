@@ -13022,3 +13022,11 @@ README are where the disclosure lives.
 - Measured: `vendor/bin/pest --group=SPEC-093`: 44 failed (26 × `TiffManifestStoreExtractor` not found, 3 × `TiffExclusionAllowance` not found, 15 assertion failures because a TIFF is still `unknown`); Pint passes.
 - Reasoned: AC8 amendment 1 by rewriting the fixture's `{start: 1098, length: 4}` in the store's CBOR (same length) and recomputing the hash, so a refusal can only come from the allowance.
 - Decided by Maurice: none in this step.
+
+## 2026-12-08 — Step 601: TIFF built (SPEC-093)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord met optie a" (then tests red, then the build).
+- Produced: `src/Container/TiffManifestStoreExtractor.php`, `src/Hash/TiffExclusionAllowance.php`; `ExclusionAllowance::unsigned()` in the interface, `JpegExclusionAllowance`, `NoExclusionAllowance`, `DataHashCheck` and four test doubles; `FormatDetector`, `Verifier`, `bin/fuzz.php`; `tests/Unit/Container/ResourceBoundsTest.php` (the TIFF bound); SPEC-093 implemented with its traceability, SPEC-013 amendment 26, SPEC-024 amendment 7, SPEC-069 amendment 2; `docs/comparison.md`, `docs/milestones.md`, `docs/reading-c2pa-2.4.md`, `docs/reading-c2pa-2.5.md`, `README.md`, `CHANGELOG.md` (Unreleased); `notes/step-601-tiff-built.md`, `NOTES.md`.
+- Measured: `vendor/bin/pest --group=SPEC-093` 44 failed before, 44 passed after; `composer check` 1,866 passed, 1 skipped; `vendor/bin/pest --parallel` the same; the corpus against `v0.12.1` (scratch script, worktree with `vendor/` copied): 56 of 2,352 runs differ, all TIFF.
+- Reasoned: a tag in a middle IFD is ignored for AC5 as the approved spec says (a first build counted it; corrected before commit).
+- Decided by Maurice: none in this step (the spec's decisions were taken in steps 597 and 599).

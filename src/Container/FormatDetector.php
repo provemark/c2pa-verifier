@@ -7,7 +7,7 @@ namespace Provemark\C2paVerifier\Container;
 /**
  * The container format from the first bytes of the stream (SPEC-013): JPEG's
  * SOI, PNG's signature, RIFF's header with the WEBP or WAVE form type
- * (SPEC-055), ISOBMFF's `ftyp`, MP3 (SPEC-056) and FLAC (SPEC-057). For MP3 and FLAC the detector reads
+ * (SPEC-055), ISOBMFF's `ftyp`, TIFF's byte order and version (SPEC-093), MP3 (SPEC-056) and FLAC (SPEC-057). For MP3 and FLAC the detector reads
  * past the twelve-byte probe: for a tagless file the second MPEG frame header,
  * where the first frame's length says; for a tagged one each tag header, a
  * small probe for zero padding after it, and four bytes where the audio should
@@ -24,7 +24,7 @@ final readonly class FormatDetector
 
     /**
      * @param  resource  $stream  readable and seekable
-     * @return 'jpeg'|'png'|'gif'|'webp'|'wav'|'avi'|'isobmff'|'mp3'|'flac'|null
+     * @return 'jpeg'|'png'|'gif'|'tiff'|'webp'|'wav'|'avi'|'isobmff'|'mp3'|'flac'|null
      */
     public function detect($stream): ?string
     {
@@ -37,6 +37,10 @@ final readonly class FormatDetector
         }
         if (str_starts_with($head, 'GIF87a') || str_starts_with($head, 'GIF89a')) {
             return 'gif';   // SPEC-059: c2patool reads the C2PA_GIF block under either version
+        }
+        // TIFF (SPEC-093): the byte order and the version, 42 or 43 (BigTIFF); a DNG is a TIFF here (open question 4)
+        if (in_array(substr($head, 0, 4), ["II*\0", "MM\0*", "II+\0", "MM\0+"], true)) {
+            return 'tiff';
         }
         if (strlen($head) === self::PROBE_LENGTH && str_starts_with($head, 'RIFF') && substr($head, 8, 4) === 'WEBP') {
             return 'webp';
