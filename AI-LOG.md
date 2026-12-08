@@ -13006,3 +13006,11 @@ README are where the disclosure lives.
 - Measured: signed with `c2patool` 0.29.0 (thumbnail off); every file read with 0.29.0 and 0.28.1; the exclusions of the signed files with `--detailed`; `composer check` (1,822 passed, 1 skipped).
 - Reasoned: two variants corrected before commit (`flip-count` duplicated `count-minus-1`; `flip-store` hit the claim without a thumbnail); AC8's two hand-made exclusions need an amendment.
 - Decided by Maurice: none in this step.
+
+## 2026-12-08 — Step 599: SPEC-093 amendment 1
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord met optie a".
+- Produced: `specs/SPEC-093-tiff.md` (amendment 1), `NOTES.md`.
+- Measured: `php bin/spec-check.php` (OK).
+- Reasoned: `DataHashCheck` checks the allowance before hashing, so a test-built assertion reaches the rule without a signature.
+- Decided by Maurice: option (a), AC8's two exclusions built in the test rather than re-signed with a throw-away key.

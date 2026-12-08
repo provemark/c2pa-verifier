@@ -281,7 +281,25 @@ last constructor parameter; a fault before tag 52545 is found carries
 
 ## Amendments
 
-None.
+1. **2026-12-08, step 599, approved by Maurice van Loon** — AC8's two
+   hand-made exclusions are built in the test, not signed. `c2patool`
+   cannot be told which exclusions to write (step 598), so
+   `excl-offset-field.tif` and `excl-image.tif` cannot be made with it.
+   The rule AC8 tests runs before the hash is computed, so no signature
+   is needed to reach it.
+
+   - **AC8, second part, now reads:** given the signed fixture, its
+     store, the TIFF allowance and a `c2pa.hash.data` built in the test
+     whose exclusions are the store and (i) the C2PA entry's value-offset
+     field, (ii) 4 bytes of pixel data, or (iii) the count field, the hash
+     recomputed in the test over what the exclusions leave: (i) and (ii)
+     are each `assertion.dataHash.mismatch` naming the exclusion and the
+     rule; (iii) is `assertion.dataHash.match` with
+     `assertion.dataHash.additionalExclusionsPresent`. The whole-verifier
+     path is `tiff/big.tif`, as before. The files `excl-offset-field.tif`
+     and `excl-image.tif` are not made.
+
+   Approved by Maurice van Loon, 2026-12-08 (step 599).
 
 ## Traceability
 
