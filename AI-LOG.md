@@ -12998,3 +12998,11 @@ README are where the disclosure lives.
 - Measured: `php bin/spec-check.php` (OK, 94 specs).
 - Reasoned: none beyond recording the decisions.
 - Decided by Maurice: all seven open questions of SPEC-093 as proposed, including refusing the misplaced BigTIFF exclusion.
+
+## 2026-12-08 — Step 598: the TIFF fixtures
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord met alle voorstellen" (the spec, and then fixtures and tests).
+- Produced: `bin/make-tiff-variants.php`, `tests/Fixtures/fixture-unsigned.tif`, `tests/Fixtures/fixture-signed.tif`, `tests/Fixtures/fixture-signed-tif.manifest.json`, `tests/Fixtures/tiff/` (25 files and a README), `tests/Fixtures/c2patool/tiff/` (four recordings and a README), `notes/step-598-tiff-fixtures.md`, `NOTES.md`.
+- Measured: signed with `c2patool` 0.29.0 (thumbnail off); every file read with 0.29.0 and 0.28.1; the exclusions of the signed files with `--detailed`; `composer check` (1,822 passed, 1 skipped).
+- Reasoned: two variants corrected before commit (`flip-count` duplicated `count-minus-1`; `flip-store` hit the claim without a thumbnail); AC8's two hand-made exclusions need an amendment.
+- Decided by Maurice: none in this step.
