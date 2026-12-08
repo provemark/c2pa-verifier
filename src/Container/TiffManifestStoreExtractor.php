@@ -123,12 +123,18 @@ final readonly class TiffManifestStoreExtractor
         $entrySize = $big ? 20 : 12;        // tag (2), type (2), count, value
         $end = $reader->end();
 
-        /** @var list<list<array{entry: int, type: int, count: int, offset: int}>> $tags per IFD, tag 52545's entries */
-        $tags = [];
+        // tag 52545's entries in the first IFD and in the IFD being read, at most two of each:
+        // only those two IFDs are read for a store (AC4), and two already make AC5's fault, so
+        // nothing more is kept, whatever the file holds (amendment 3)
+        /** @var list<array{entry: int, type: int, count: int, offset: int}> $firstTags */
+        $firstTags = [];
+        /** @var list<array{entry: int, type: int, count: int, offset: int}> $lastTags */
+        $lastTags = [];
+        $ifds = 0;
         $seen = [];
         $spans = [];   // the IFDs read, as [start, end) sorted by start: none may overlap another (amendment 2 B)
         for ($at = $first; $at !== 0;) {
-            if (count($tags) >= self::MAX_IFDS) {
+            if ($ifds >= self::MAX_IFDS) {
                 throw new ContainerException(sprintf('more than %d IFDs in the chain (offset %d)', self::MAX_IFDS, $at));
             }
             if (isset($seen[$at])) {
@@ -136,17 +142,17 @@ final readonly class TiffManifestStoreExtractor
             }
             $seen[$at] = true;
             if ($at < 0 || $at >= $end) {
-                throw new ContainerException(sprintf('IFD %d is at offset %d, past the end of the %d-byte file', count($tags), $at, $end));
+                throw new ContainerException(sprintf('IFD %d is at offset %d, past the end of the %d-byte file', $ifds, $at, $end));
             }
             $reader->seek($at);
             $n = self::uint($reader->readExactly($countSize, $at, 'an IFD entry count'), $le);
             if ($n < 0 || $n > self::MAX_ENTRIES) {   // a count above PHP_INT_MAX reads as -1 (amendment 2 A)
-                throw new ContainerException(sprintf('IFD %d at offset %d declares %s entries, more than %d', count($tags), $at, $n < 0 ? 'more than 2^63' : (string) $n, self::MAX_ENTRIES));
+                throw new ContainerException(sprintf('IFD %d at offset %d declares %s entries, more than %d', $ifds, $at, $n < 0 ? 'more than 2^63' : (string) $n, self::MAX_ENTRIES));
             }
-            self::claim($spans, $at, $at + $countSize + $n * $entrySize + $width, count($tags));
+            self::claim($spans, $at, $at + $countSize + $n * $entrySize + $width, $ifds);
             $body = $reader->readExactly($n * $entrySize + $width, $at + $countSize, 'an IFD');
             $found = [];
-            for ($i = 0; $i < $n; $i++) {
+            for ($i = 0; $i < $n && count($found) < 2; $i++) {
                 $e = $i * $entrySize;
                 if (self::uint(substr($body, $e, 2), $le) === self::TAG) {
                     $found[] = [
@@ -157,30 +163,34 @@ final readonly class TiffManifestStoreExtractor
                     ];
                 }
             }
-            $tags[] = $found;
+            if ($ifds === 0) {
+                $firstTags = $found;
+            }
+            $lastTags = $found;
+            $ifds++;
             $at = self::uint(substr($body, $n * $entrySize, $width), $le);
         }
-        if ($tags === []) {
+        if ($ifds === 0) {
             throw new ContainerException('the TIFF has no IFD');
         }
 
-        $last = count($tags) - 1;
-        $index = $tags[$last] !== [] ? $last : ($tags[0] !== [] ? 0 : null);
+        $last = $ifds - 1;
+        $index = $lastTags !== [] ? $last : ($firstTags !== [] ? 0 : null);
         if ($index === null) {
             return null;   // no tag in the last or the first IFD; one in a middle IFD is not looked for (AC4)
         }
         $reached = true;
         // the IFDs a store is read from: the last and the first; a middle IFD is not looked at (AC4)
         $all = [];
-        foreach (array_unique([0, $last]) as $i) {
-            foreach ($tags[$i] as $tag) {
+        foreach ($last === 0 ? [0 => $firstTags] : [0 => $firstTags, $last => $lastTags] as $i => $found) {
+            foreach ($found as $tag) {
                 $all[] = sprintf('IFD %d (entry at offset %d)', $i, $tag['entry']);
             }
         }
         if (count($all) > 1) {
-            throw new ContainerException(sprintf('tag 52545 appears %d times, in %s; a TIFF carries at most one manifest store', count($all), implode(', ', $all)));
+            throw new ContainerException(sprintf('tag 52545 appears more than once, in %s; a TIFF carries at most one manifest store', implode(', ', $all)));
         }
-        $tag = $tags[$index][0];
+        $tag = ($index === 0 ? $firstTags : $lastTags)[0];
         if ($tag['type'] !== self::TYPE_UNDEFINED) {
             throw new ContainerException(sprintf('tag 52545 in IFD %d has type %d, not 7 (UNDEFINED) (entry at offset %d)', $index, $tag['type'], $tag['entry']));
         }
@@ -193,7 +203,10 @@ final readonly class TiffManifestStoreExtractor
      * or throws when they overlap one of them (amendment 2 B): each byte of the
      * chain is then read once, and the walk costs no more than the file is long.
      *
-     * @param  list<array{int, int}>  $spans  sorted by start, none overlapping
+     * A span is never empty (the smallest IFD is 6 bytes, 16 in BigTIFF), which
+     * the test against the two neighbours relies on.
+     *
+     * @param  list<array{int, int}>  $spans  sorted by start, none overlapping, none empty
      */
     private static function claim(array &$spans, int $start, int $end, int $index): void
     {

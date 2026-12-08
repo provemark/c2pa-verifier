@@ -522,3 +522,32 @@ it('AC10 (amendment 2 B): IFDs may not overlap, and the walk costs no more than 
     expect($fault)->toContain('overlaps')
         ->and($seconds)->toBeLessThan(0.5);
 })->group('SPEC-093');
+
+it('AC10 (amendment 3): the walk keeps no more than the two IFDs it reads', function (): void {
+    // 200 classic IFDs, each holding 4,096 entries of tag 52545 (the second review's file, 9.8 MB)
+    $ifds = 200;
+    $entries = TiffManifestStoreExtractor::MAX_ENTRIES;
+    $size = 2 + 12 * $entries + 4;
+    $stream = fopen('php://temp', 'w+b');
+    assert($stream !== false);
+    fwrite($stream, 'II*'."\0".pack('V', 8));
+    $body = str_repeat(pack('vvVV', 0xCD41, 7, 100, 0), $entries);
+    for ($k = 0; $k < $ifds; $k++) {
+        $at = 8 + $size * $k;
+        fwrite($stream, pack('v', $entries).$body.pack('V', $k === $ifds - 1 ? 0 : $at + $size));
+    }
+    unset($body);
+    rewind($stream);
+    gc_collect_cycles();
+    $before = memory_get_usage();
+    memory_reset_peak_usage();
+    $report = (new Verifier)->verify($stream);
+    $grown = memory_get_peak_usage() - $before;
+    /** @var array<string, mixed> $tree */
+    $tree = $report->toArray();
+
+    expect($grown)->toBeLessThan(16 * 1024 * 1024)
+        ->and($report->format)->toBe('tiff')
+        ->and($tree['validation_state'])->toBe('Invalid')
+        ->and(spec093Codes($tree, 'failure'))->toBe(['general.error']);
+})->group('SPEC-093');

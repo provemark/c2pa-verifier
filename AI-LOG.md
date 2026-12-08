@@ -13038,3 +13038,10 @@ README are where the disclosure lives.
 - Measured: the review's two reproductions before (`LogicException`; 3.03 s) and after (an `Invalid` report; 0.00 s); the three new tests red (3 failed) then green (47 passed); `composer check` 1,869 passed, 1 skipped; `vendor/bin/pest --parallel` the same; the corpus against step 601: 0 of 2,352 runs differ.
 - Reasoned: the other places a value above `PHP_INT_MAX` reads as −1 already end in a `ContainerException`.
 - Decided by Maurice: fix all five findings in one step, including refusing overlapping IFDs (amendment 2).
+
+## 2026-12-08 — Step 603: the TIFF walk's memory bound
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "is het veilig genoeg de nieuwe toevoegingen", then "ja, laat de fixes van 602 reviewen", then "akkoord met stap 603".
+- Produced: a fuzz run over the TIFF fixtures; a second review of step 602 (a separate review agent, its findings checked here); `src/Container/TiffManifestStoreExtractor.php` (two IFDs kept, two entries each; docblock); `tests/Unit/Verifier/TiffTest.php` (one test); `specs/SPEC-093-tiff.md` (amendment 3, traceability); `notes/step-603-tiff-memory-bound.md`, `NOTES.md`.
+- Measured: `bin/fuzz.php` seeds 604 and 605 (`--trust`), 400 rounds over the TIFF fixtures, 0 faults, 136 suspects all inside `pad` and agreed by c2patool 0.29.0 and 0.28.1; the review's memory reproduction before (326 MB; fatal at 128 MB) and after (2.1 MB); the new test red then green; `composer check` 1,870 passed, 1 skipped; `vendor/bin/pest --parallel` the same; the corpus against step 602: 4 of 2,352 runs differ, the two AC5 files, message wording only.
+- Decided by Maurice: have step 602's fixes reviewed; fix the memory issue as amendment 3.

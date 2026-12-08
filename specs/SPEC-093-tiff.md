@@ -336,6 +336,26 @@ last constructor parameter; a fault before tag 52545 is found carries
 
    Approved by Maurice van Loon, 2026-12-08 (step 602).
 
+3. **2026-12-08, step 603, approved by Maurice van Loon** — found by a
+   second review, of step 602's fixes. Amendment 2 B bounded the bytes the
+   walk reads, not the memory it keeps: every tag-52545 entry of every IFD
+   was kept, middle IFDs included, at about 33 times its size in the file.
+   A 9.8 MB classic TIFF of 200 IFDs, each holding 4,096 such entries, took
+   326 MB (measured) and ended in a fatal out-of-memory error under PHP's
+   default 128 MB, which no caller can catch.
+   - **The walk now keeps the entries of the first IFD and of the IFD it
+     is in, and at most two of each**: only those two IFDs are ever read
+     (AC4), and two entries already make AC5's fault. No verdict changes;
+     AC5's message names at most two entries per IFD.
+   - **AC10 now also** — given that file (built in the test): a report,
+     `tiff`, `Invalid`, one `general.error`, with the verifier's peak
+     memory growing by less than 16 MiB.
+   - Also: `claim()`'s docblock states that a span is never empty (the
+     smallest IFD is 6 bytes, 16 in BigTIFF), which its overlap test
+     relies on.
+
+   Approved by Maurice van Loon, 2026-12-08 (step 603).
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
@@ -359,3 +379,4 @@ least one test; every source file maps back to this spec.
 | AC13 | tests/Unit/Verifier/TiffTest.php :: AC13: the signed fixture verifies as c2patool 0.29.0 and 0.28.1 say (four datasets) / SPEC-093 | src/Verifier/Verifier.php :: __construct() (`$tiff`) |
 | AC6 (amendment 2) | tests/Unit/Verifier/TiffTest.php :: AC6 (amendment 2 A): an entry count that reads as negative is a fault, not a crash; AC6 (amendment 2 C): a store small enough to sit in the entry is named / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (`$n < 0`), read() (the inline value) |
 | AC10 (amendment 2) | tests/Unit/Verifier/TiffTest.php :: AC10 (amendment 2 B): IFDs may not overlap, and the walk costs no more than the file / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: claim() |
+| AC10 (amendment 3) | tests/Unit/Verifier/TiffTest.php :: AC10 (amendment 3): the walk keeps no more than the two IFDs it reads / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (`$firstTags`, `$lastTags`, at most two each) |
