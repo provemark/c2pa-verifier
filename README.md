@@ -92,7 +92,10 @@ what it does, does not do, and where it differs from `c2patool`, measured.
 composer require provemark/c2pa-verifier
 ```
 
-The current tag is **`v0.12.1`**, still a `0.x` on purpose. `0.12.1` follows
+The current tag is **`v0.13.0`**, still a `0.x` on purpose. `0.13.0` reads
+TIFF and BigTIFF, a DNG as the TIFF it is (SPEC-093); a BigTIFF that
+`c2patool` signs with its count exclusion on the wrong entry is `Invalid`
+here (`docs/comparison.md`). `0.12.1` follows
 three rules C2PA 2.5 changed: a zeroed redaction placeholder is a redaction
 (SPEC-035 amendment 8), the same chain under label 33 and `"x5chain"` is one
 credential (SPEC-047 amendment 3), and a cut or doubled text wrapper is no

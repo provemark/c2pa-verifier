@@ -5,10 +5,16 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
-## Unreleased
+## 0.13.0 — 2026-12-08
 
-Meant for the next minor: the report's `format` has a new value and the
-`Verifier` constructor a new last parameter (SPEC-093 open question 6).
+A minor, because the report's `format` has a new value, `tiff`, and the
+`Verifier` constructor a new last parameter (SPEC-093 open question 6). A
+caller that names its arguments or passes none needs no change; one that
+switches on `format` sees a value it did not know.
+
+Measured against `v0.12.1` over every fixture, in four trust
+configurations, as a report and as crJSON (step 604): verdicts move only
+in the TIFF files, which `0.12.1` did not read.
 
 ### Added
 - **TIFF (SPEC-093).** A TIFF whose manifest store is the value of tag
@@ -24,7 +30,10 @@ Meant for the next minor: the report's `format` has a new value and the
   `c2patool`, named in `docs/comparison.md`: a BigTIFF whose exclusion
   `c2patool` put on another entry is `Invalid` (upstream issue 3181).
   Measured against `c2patool` 0.29.0 and 0.28.1 over 28 files: ten
-  layouts signed or not, and 18 variants (steps 595–601). The `Verifier` constructor takes the TIFF reader as its new
+  layouts signed or not, and 18 variants (steps 595–601). Two reviews
+  before the release found a crash, a slow walk and a memory blow-up on
+  hostile TIFFs, all fixed (steps 602–603, SPEC-093 amendments 2 and 3).
+  The `Verifier` constructor takes the TIFF reader as its new
   last parameter (SPEC-013 amendment 26).
 
 ### Changed

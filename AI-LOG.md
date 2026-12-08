@@ -13045,3 +13045,10 @@ README are where the disclosure lives.
 - Produced: a fuzz run over the TIFF fixtures; a second review of step 602 (a separate review agent, its findings checked here); `src/Container/TiffManifestStoreExtractor.php` (two IFDs kept, two entries each; docblock); `tests/Unit/Verifier/TiffTest.php` (one test); `specs/SPEC-093-tiff.md` (amendment 3, traceability); `notes/step-603-tiff-memory-bound.md`, `NOTES.md`.
 - Measured: `bin/fuzz.php` seeds 604 and 605 (`--trust`), 400 rounds over the TIFF fixtures, 0 faults, 136 suspects all inside `pad` and agreed by c2patool 0.29.0 and 0.28.1; the review's memory reproduction before (326 MB; fatal at 128 MB) and after (2.1 MB); the new test red then green; `composer check` 1,870 passed, 1 skipped; `vendor/bin/pest --parallel` the same; the corpus against step 602: 4 of 2,352 runs differ, the two AC5 files, message wording only.
 - Decided by Maurice: have step 602's fixes reviewed; fix the memory issue as amendment 3.
+
+## 2026-12-08 — Step 604: prepare 0.13.0
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "maak release 0.13.0 klaar".
+- Produced: `CHANGELOG.md` (0.13.0), `src/Verifier/Verifier.php` (`VERSION`), `README.md`, `SECURITY.md` (the two TIFF reviews, not counted, never released), `notes/step-604-prepare-0.13.0.md`, `NOTES.md`.
+- Measured: a comparison against a `v0.12.1` worktree (copied `vendor/`), `Command::run()` in process over every fixture, four configurations, report and crJSON: 0 of 7,738 shared runs differ after replacing the version and the new word in the "unsupported file type" message; `bin/fuzz.php` seeds 606 and 607 (`--trust`), 1,000 rounds over the TIFF fixtures, 0 faults, 349 suspects all inside `pad`; `bin/package-check.php`, `bin/api-check.php`, `composer check` 1,870 passed.
+- Decided by Maurice: prepare 0.13.0. Tag, release and Packagist wait for his word.

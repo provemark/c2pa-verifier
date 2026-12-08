@@ -410,7 +410,17 @@ the whole code before `0.10.0`, fixed in it:
   Not counted, because the rule that broke is this verifier's own, stricter
   than `c2patool`, which does not refuse such a file. SPEC-067 amendment 2.
 
-The method — for every rule of the form "check X when Y is present",
+- **2026-12-08, two reviews of the TIFF reader before its release — not
+  counted above, never released** (`notes/step-602-tiff-review-fixes.md`,
+  `notes/step-603-tiff-memory-bound.md`). Two review passes, run as Claude
+  Code subagents (`AI-LOG.md`), each finding re-run before it was fixed.
+  No wrong `Valid` or `Trusted`. On hostile TIFFs: a BigTIFF entry count
+  that read as −1 made `verify()` throw; overlapping IFDs made a 64 KB
+  file cost 3 s; and every tag-52545 entry of every IFD was kept, so a
+  9.8 MB file ended in a fatal out-of-memory error. All fixed before
+  `0.13.0` (SPEC-093 amendments 2 and 3). A fuzz run over the TIFF
+  fixtures after the fixes: 37,125 runs, no fault.
+
 build a *signed* manifest in which Y is absent and measure — is now
 tooling (`bin/make-absence-variants.php`) and part of every new spec.
 
