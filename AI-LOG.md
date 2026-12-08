@@ -12982,3 +12982,11 @@ README are where the disclosure lives.
 - Measured: seven TIFFs (from the `c2pa-rs` fixtures, with `tiffcp -B` and `tiffcp -8` variants) signed and read with `c2patool` 0.29.0 and 0.28.1 (`--settings`, `--detailed`); the IFD chain walked with a scratch script; one byte flipped in the count field, value-offset field, image data and store; a store moved into IFD0; every file read with `php bin/c2pa-verify` at `v0.12.1`; `gh api` listing of `c2pa-org/public-testfiles` (no DNG).
 - Reasoned: the reader and hash-check rules a TIFF spec would need; the BigTIFF exclusion checked against `c2pa-rs` main and its security policy (an ordinary bug, no exploit file built); a read of `tiff_io.rs` suggesting a store in IFD0 would not verify, refuted by measurement.
 - Decided by Maurice: measure first (this step); DNG from public-testfiles, else left open (none there); report the BigTIFF exclusion as an ordinary upstream issue.
+
+## 2026-12-08 — Step 596: SPEC-093 drafted (TIFF)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "schrijf de SPEC-draft voor TIFF".
+- Produced: `specs/SPEC-093-tiff.md` (status `draft`), `NOTES.md`.
+- Measured: `php bin/spec-check.php` (94 specs, SPEC-093 draft); CI of step 595 green (9/9).
+- Reasoned: the reader, the allowance and the acceptance criteria from step 595 and from SPEC-059, SPEC-069 and `DataHashCheck`; seven open questions, one blocking (the BigTIFF exclusion).
+- Decided by Maurice: none yet; the spec waits for approval.
