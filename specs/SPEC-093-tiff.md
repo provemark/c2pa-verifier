@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -242,10 +242,12 @@ last constructor parameter; a fault before tag 52545 is found carries
 1. **Two stores (AC5): refuse, stricter than `c2pa-rs`.** Proposal: yes,
    as for GIF, RIFF and ID3. `c2pa-rs` takes the last; the other one is
    then hashed, so a second store cannot hide content, but two stores are
-   not one credential. Non-blocker.
+   not one credential. Non-blocker. **Decided by Maurice van Loon, 2026-12-08: as proposed.**
+   *Status 2026-12-08 (step 597):* decided by Maurice van Loon (2026-12-08); refuse, stricter than `c2pa-rs`, the state is the same.
 2. **A store in a middle IFD (AC4): no manifest, as `c2pa-rs`.**
    Proposal: yes. It cannot give a wrong `Valid`; reading it would read a
-   store `c2patool` does not see. Non-blocker.
+   store `c2patool` does not see. Non-blocker. **Decided by Maurice van Loon, 2026-12-08: as proposed.**
+   *Status 2026-12-08 (step 597):* decided by Maurice van Loon (2026-12-08); no manifest, as `c2pa-rs`.
 3. **The misplaced BigTIFF exclusion (AC8): refuse.** Proposal: yes.
    Those 8 bytes are not the count field, so they are a range beyond the
    store in no allowed region; SPEC-069 refuses that in every format.
@@ -253,24 +255,29 @@ last constructor parameter; a fault before tag 52545 is found carries
    entry (every single-page BigTIFF measured) is then `Invalid` here and
    `Trusted` there, until issue 3181 is fixed and files are re-signed.
    **Blocker**: it decides whether this spec matches `c2patool` on
-   BigTIFF at all.
+   BigTIFF at all. **Decided by Maurice van Loon, 2026-12-08: as proposed.**
+   *Status 2026-12-08 (step 597):* decided by Maurice van Loon (2026-12-08); refuse; BigTIFF differs from `c2patool` until upstream issue 3181 is fixed.
 4. **DNG: read as TIFF, unmeasured.** Proposal: yes, named in
    `docs/comparison.md` as not measured. A DNG starts as a TIFF, its
    store is in a main IFD, and the reader trusts nothing DNG-specific;
    the alternative, refusing a TIFF with tag `0xC612` (DNGVersion), would
-   make a DNG `unknown` again. Non-blocker.
+   make a DNG `unknown` again. Non-blocker. **Decided by Maurice van Loon, 2026-12-08: as proposed.**
+   *Status 2026-12-08 (step 597):* decided by Maurice van Loon (2026-12-08); read as TIFF, named as unmeasured.
 5. **Fixtures written by our own script, not copied.** Proposal: yes, as
    for GIF. Small TIFFs (a few KiB) keep the package small, and the
-   script makes every variant reproducible. Non-blocker.
+   script makes every variant reproducible. Non-blocker. **Decided by Maurice van Loon, 2026-12-08: as proposed.**
+   *Status 2026-12-08 (step 597):* decided by Maurice van Loon (2026-12-08); own script.
 6. **Patch or minor.** The `Verifier` constructor gains a parameter and
    `format` a value, so this is a minor (0.13.0), as GIF was 0.4.0.
    Proposal: build it, and decide the release with whatever else waits
-   for a minor (few minors). Non-blocker.
+   for a minor (few minors). Non-blocker. **Decided by Maurice van Loon, 2026-12-08: as proposed.**
+   *Status 2026-12-08 (step 597):* decided by Maurice van Loon (2026-12-08); a minor; the release is decided later.
 7. **Amendments this forces** (named now): SPEC-013 (the `format` value
    `tiff`, the message, the constructor parameter), SPEC-024 (the TIFF
    bounds in its list), SPEC-069 (the TIFF allowance, and an explanation
    for `additionalExclusionsPresent` that does not speak of Exif or XMP
-   for a count field). Non-blocker: written with the build.
+   for a count field). Non-blocker: written with the build. **Decided by Maurice van Loon, 2026-12-08: as proposed.**
+   *Status 2026-12-08 (step 597):* decided by Maurice van Loon (2026-12-08); a process note.
 
 ## Amendments
 

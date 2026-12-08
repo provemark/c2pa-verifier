@@ -12990,3 +12990,11 @@ README are where the disclosure lives.
 - Measured: `php bin/spec-check.php` (94 specs, SPEC-093 draft); CI of step 595 green (9/9).
 - Reasoned: the reader, the allowance and the acceptance criteria from step 595 and from SPEC-059, SPEC-069 and `DataHashCheck`; seven open questions, one blocking (the BigTIFF exclusion).
 - Decided by Maurice: none yet; the spec waits for approval.
+
+## 2026-12-08 — Step 597: SPEC-093 approved
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord met alle voorstellen".
+- Produced: `specs/SPEC-093-tiff.md` (status `approved`, the seven decisions and their status lines), `NOTES.md`.
+- Measured: `php bin/spec-check.php` (OK, 94 specs).
+- Reasoned: none beyond recording the decisions.
+- Decided by Maurice: all seven open questions of SPEC-093 as proposed, including refusing the misplaced BigTIFF exclusion.
