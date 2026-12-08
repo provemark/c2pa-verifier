@@ -12974,3 +12974,11 @@ README are where the disclosure lives.
 - Measured: the corpus against `v0.12.0` in four configurations, report and crJSON (1,245 files, 7,738 runs a side; 66 differ, in eleven files); `bin/package-check.php`; CI of step 592.
 - Reasoned: a patch, since the contract is unchanged.
 - Decided by Maurice: no running ahead of the official tools on 2.5; prepare the patch release. Tag and publication wait for his word.
+
+## 2026-12-08 — Step 595: TIFF measured before a spec
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "kan je kijken naar het TIFF-voorstel?", then "ja, schrijf de meetstap uit", then "akkoord, DNG optie a", "kan je het goed nagaan of het echt een issue is", "ja, stel de issue-tekst op", "ok, plaats de issue en werk §6 bij".
+- Produced: `notes/step-595-tiff-measured.md`, an upstream bug report on `contentauth/c2pa-rs` (BigTIFF count-field exclusion, issue 3181, posted with Maurice's go), a correction section in `notes/step-203-format-survey.md`, `NOTES.md`.
+- Measured: seven TIFFs (from the `c2pa-rs` fixtures, with `tiffcp -B` and `tiffcp -8` variants) signed and read with `c2patool` 0.29.0 and 0.28.1 (`--settings`, `--detailed`); the IFD chain walked with a scratch script; one byte flipped in the count field, value-offset field, image data and store; a store moved into IFD0; every file read with `php bin/c2pa-verify` at `v0.12.1`; `gh api` listing of `c2pa-org/public-testfiles` (no DNG).
+- Reasoned: the reader and hash-check rules a TIFF spec would need; the BigTIFF exclusion checked against `c2pa-rs` main and its security policy (an ordinary bug, no exploit file built); a read of `tiff_io.rs` suggesting a store in IFD0 would not verify, refuted by measurement.
+- Decided by Maurice: measure first (this step); DNG from public-testfiles, else left open (none there); report the BigTIFF exclusion as an ordinary upstream issue.

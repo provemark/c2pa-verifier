@@ -123,3 +123,10 @@ proposed, not decided, and follows the families above: AVI → MP3 and FLAC
 approval, tests seen red, build, corpus and fuzzing. A refactor that shares
 a reader (RIFF for WebP, WAV and AVI) is its own step, with no change in
 behaviour.
+
+## Correction (step 595)
+
+The TIFF row and the paragraph on SPEC-012 name the IFD entry's
+*value-offset* field as the second exclusion. Measured in step 595, it is
+the entry's **count** field (the same four bytes this step saw, wrongly
+named), as C2PA 2.4 §18.5.5 says. See `notes/step-595-tiff-measured.md`.
