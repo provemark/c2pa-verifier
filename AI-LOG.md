@@ -13052,3 +13052,10 @@ README are where the disclosure lives.
 - Produced: `CHANGELOG.md` (0.13.0), `src/Verifier/Verifier.php` (`VERSION`), `README.md`, `SECURITY.md` (the two TIFF reviews, not counted, never released), `notes/step-604-prepare-0.13.0.md`, `NOTES.md`.
 - Measured: a comparison against a `v0.12.1` worktree (copied `vendor/`), `Command::run()` in process over every fixture, four configurations, report and crJSON: 0 of 7,738 shared runs differ after replacing the version and the new word in the "unsupported file type" message; `bin/fuzz.php` seeds 606 and 607 (`--trust`), 1,000 rounds over the TIFF fixtures, 0 faults, 349 suspects all inside `pad`; `bin/package-check.php`, `bin/api-check.php`, `composer check` 1,870 passed.
 - Decided by Maurice: prepare 0.13.0. Tag, release and Packagist wait for his word.
+
+## 2026-12-08 — Step 605: 0.13.0 released
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, push het", then "ja, tag en maak de release".
+- Produced: push of step 604; tag `v0.13.0` (annotated, on `3ac7caf`); the GitHub release `v0.13.0` (the CHANGELOG entry); `notes/step-605-release-0.13.0-released.md`, `NOTES.md`.
+- Measured: CI on the commit (run 48132389806) and on the tag (run 48133441435), 9 of 9 `success` each; Packagist's metadata (`v0.13.0`, `3ac7caf`); a fresh `composer require 'provemark/c2pa-verifier:^0.13'` (747 files, `VERSION` 0.13.0) and `vendor/bin/c2pa-verify` on three TIFF fixtures.
+- Decided by Maurice: push step 604, tag `v0.13.0`, make the GitHub release.
