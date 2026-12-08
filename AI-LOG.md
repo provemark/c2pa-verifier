@@ -13014,3 +13014,11 @@ README are where the disclosure lives.
 - Measured: `php bin/spec-check.php` (OK).
 - Reasoned: `DataHashCheck` checks the allowance before hashing, so a test-built assertion reaches the rule without a signature.
 - Decided by Maurice: option (a), AC8's two exclusions built in the test rather than re-signed with a throw-away key.
+
+## 2026-12-08 — Step 600: SPEC-093's tests, red
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord met optie a" (then the tests, red before green).
+- Produced: `tests/Unit/Verifier/TiffTest.php` (44 tests, group SPEC-093), `NOTES.md`.
+- Measured: `vendor/bin/pest --group=SPEC-093`: 44 failed (26 × `TiffManifestStoreExtractor` not found, 3 × `TiffExclusionAllowance` not found, 15 assertion failures because a TIFF is still `unknown`); Pint passes.
+- Reasoned: AC8 amendment 1 by rewriting the fixture's `{start: 1098, length: 4}` in the store's CBOR (same length) and recomputing the hash, so a refusal can only come from the allowance.
+- Decided by Maurice: none in this step.
