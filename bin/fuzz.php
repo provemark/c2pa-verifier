@@ -76,7 +76,7 @@ $out = $argv[3] ?? sys_get_temp_dir().'/c2pa-fuzz';
 $paths = array_slice($argv, 4);
 $trust = in_array('--trust', $paths, true);
 $paths = array_values(array_filter($paths, static fn (string $p): bool => $p !== '--trust'));
-$extensions = '{jpg,jpeg,png,gif,tif,webp,wav,avi,mp3,flac,txt,mp4,mov,avif,heic}';   // ISOBMFF since step 299, TIFF 601
+$extensions = '{jpg,jpeg,png,gif,tif,tiff,dng,webp,wav,avi,mp3,flac,txt,mp4,mov,avif,heic}';   // ISOBMFF since step 299, TIFF 601
 $pairs = null;
 $pairingSeconds = null;
 if ($paths === [] && $trust) {
@@ -120,7 +120,7 @@ if ($paths === [] && $trust) {
             continue;
         }
         $path = $entry->getPathname();
-        if (preg_match('/\.(jpe?g|png|gif|tif|webp|wav|avi|mp3|flac|mp4|mov|avif|heic)$/i', $path) === 1
+        if (preg_match('/\.(jpe?g|png|gif|tiff?|dng|webp|wav|avi|mp3|flac|mp4|mov|avif|heic)$/i', $path) === 1
             || (str_ends_with($path, '.txt') && (str_contains($path, '/text/') || str_ends_with($path, '/fixture-signed.txt')))) {
             $candidates[] = $path;
         }

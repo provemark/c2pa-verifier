@@ -301,6 +301,41 @@ last constructor parameter; a fault before tag 52545 is found carries
 
    Approved by Maurice van Loon, 2026-12-08 (step 599).
 
+2. **2026-12-08, step 602, approved by Maurice van Loon** — found by the
+   review of steps 595–601, before anything was pushed. Two of its
+   findings were reproduced:
+
+   - **A — an entry count that reads as negative is a fault, not a
+     crash.** A BigTIFF entry count of 2^63 or more read as −1, passed the
+     4,096 bound and asked for a negative read: an uncaught
+     `LogicException` from `Verifier::verify()` on a 96-byte file. A count
+     outside 0 to 4,096 is now a `ContainerException`.
+     - **AC6 now also** — given that file (built in the test): a
+       `ContainerException`; verified, `tiff`, `Invalid`, one
+       `general.error`, `hasManifest` false.
+   - **B — IFDs may not overlap.** Cycle detection knew only exact
+     offsets, so 4,096 IFDs 4 bytes apart, each declaring 4,096 entries,
+     made a 65,550-byte file cost 3.0 s to walk (measured), twice with a
+     store. An IFD whose bytes overlap an IFD already read is now a fault,
+     so the walk reads each byte at most once and costs no more than the
+     file is long. TIFF 6.0 §2 gives each IFD its own bytes; no writer
+     measured overlaps them. Stricter than `c2pa-rs`, which was not
+     measured on such a file; in `docs/comparison.md`.
+     - **AC10 now also** — given that file (built in the test): a
+       `ContainerException` naming the overlap, within 0.5 s.
+   - **C — a store small enough to sit in the entry is named.** A count
+     of 4 or less (8 or less in BigTIFF) means the value field holds the
+     data itself, not an offset; it was read as an offset and reported as
+     a store past the end. It is now refused with that cause.
+     - **AC6 now also** — given a BigTIFF whose tag 52545 has count 8
+       (built in the test): a `ContainerException` naming the inline value.
+   - Also, outside this spec's criteria: `bin/fuzz.php` takes `.tiff` and
+     `.dng` too, and the README and `docs/comparison.md` name the TIFF
+     signatures among those that make a text be read as another format
+     (SPEC-060 AC16), a change for a caller with text on.
+
+   Approved by Maurice van Loon, 2026-12-08 (step 602).
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
@@ -322,3 +357,5 @@ least one test; every source file maps back to this spec.
 | AC11 | tests/Unit/Verifier/TiffTest.php :: AC11: a large file is streamed / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (reads only the IFDs); src/Hash/DataHashCheck.php :: hashExcept() (unchanged) |
 | AC12 | tests/Unit/Verifier/TiffTest.php :: AC12: detection: the four TIFF signatures are tiff, nothing else is guessed / SPEC-093 | src/Container/FormatDetector.php :: detect(); src/Verifier/Verifier.php :: inspect() (the message) |
 | AC13 | tests/Unit/Verifier/TiffTest.php :: AC13: the signed fixture verifies as c2patool 0.29.0 and 0.28.1 say (four datasets) / SPEC-093 | src/Verifier/Verifier.php :: __construct() (`$tiff`) |
+| AC6 (amendment 2) | tests/Unit/Verifier/TiffTest.php :: AC6 (amendment 2 A): an entry count that reads as negative is a fault, not a crash; AC6 (amendment 2 C): a store small enough to sit in the entry is named / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: find() (`$n < 0`), read() (the inline value) |
+| AC10 (amendment 2) | tests/Unit/Verifier/TiffTest.php :: AC10 (amendment 2 B): IFDs may not overlap, and the walk costs no more than the file / SPEC-093 | src/Container/TiffManifestStoreExtractor.php :: claim() |

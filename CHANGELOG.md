@@ -20,7 +20,7 @@ Meant for the next minor: the report's `format` has a new value and the
   a TIFF may carry is the count field of that entry (2.4 §18.5.5,
   SPEC-069 amendment 2). Two tags, a type other than 7, a count that does
   not equal the store's LBox, a store that is not a `jumb` box, an IFD
-  cycle or an IFD past the end are `general.error`. Stricter than
+  cycle, IFDs that overlap or an IFD past the end are `general.error`. Stricter than
   `c2patool`, named in `docs/comparison.md`: a BigTIFF whose exclusion
   `c2patool` put on another entry is `Invalid` (upstream issue 3181).
   Measured against `c2patool` 0.29.0 and 0.28.1 over 28 files: ten
@@ -28,6 +28,9 @@ Meant for the next minor: the report's `format` has a new value and the
   last parameter (SPEC-013 amendment 26).
 
 ### Changed
+- With text on (SPEC-060), a UTF-8 text that begins with a TIFF signature
+  (`II*\0`, `MM\0*`, `II+\0`, `MM\0+`) is read as TIFF, not as text, as
+  one beginning with `GIF89a` or `ftyp` already was.
 - The informational `assertion.dataHash.additionalExclusionsPresent` now
   says per format what the allowed bytes are; JPEG's words are unchanged
   (SPEC-069 amendment 2).

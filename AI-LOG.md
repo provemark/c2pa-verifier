@@ -13030,3 +13030,11 @@ README are where the disclosure lives.
 - Measured: `vendor/bin/pest --group=SPEC-093` 44 failed before, 44 passed after; `composer check` 1,866 passed, 1 skipped; `vendor/bin/pest --parallel` the same; the corpus against `v0.12.1` (scratch script, worktree with `vendor/` copied): 56 of 2,352 runs differ, all TIFF.
 - Reasoned: a tag in a middle IFD is ignored for AC5 as the approved spec says (a first build counted it; corrected before commit).
 - Decided by Maurice: none in this step (the spec's decisions were taken in steps 597 and 599).
+
+## 2026-12-08 — Step 602: the TIFF review, and its fixes
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "doe een goede review", then "akkoord met stap 602".
+- Produced: a code review of `7215532..134d65a` (run as a separate review agent, its findings checked here); `src/Container/TiffManifestStoreExtractor.php` (count bound, `claim()` for overlapping IFDs, the inline count); `tests/Unit/Verifier/TiffTest.php` (three tests); `specs/SPEC-093-tiff.md` (amendment 2, traceability); `bin/fuzz.php`; `README.md`, `docs/comparison.md`, `CHANGELOG.md`; `notes/step-602-tiff-review-fixes.md`, `NOTES.md`.
+- Measured: the review's two reproductions before (`LogicException`; 3.03 s) and after (an `Invalid` report; 0.00 s); the three new tests red (3 failed) then green (47 passed); `composer check` 1,869 passed, 1 skipped; `vendor/bin/pest --parallel` the same; the corpus against step 601: 0 of 2,352 runs differ.
+- Reasoned: the other places a value above `PHP_INT_MAX` reads as −1 already end in a `ContainerException`.
+- Decided by Maurice: fix all five findings in one step, including refusing overlapping IFDs (amendment 2).

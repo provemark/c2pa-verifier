@@ -465,3 +465,60 @@ it('AC13: the signed fixture verifies as c2patool 0.29.0 and 0.28.1 say', functi
     '0.28.1' => ['fixture-signed.0.28.1', false],
     '0.28.1 trusted' => ['fixture-signed.0.28.1.trusted', true],
 ])->group('SPEC-093');
+
+it('AC6 (amendment 2 A): an entry count that reads as negative is a fault, not a crash', function (): void {
+    // a BigTIFF whose IFD declares 2^64 - 1 entries
+    $bytes = 'II+'."\0".pack('v', 8).pack('v', 0).pack('P', 16).str_repeat("\xFF", 8).str_repeat("\0", 64);
+    $fault = null;
+    try {
+        (new TiffManifestStoreExtractor)->extract(spec093Stream($bytes));
+    } catch (ContainerException $e) {
+        $fault = $e;
+    }
+    $report = (new Verifier)->verify(spec093Stream($bytes));
+    /** @var array<string, mixed> $tree */
+    $tree = $report->toArray();
+
+    expect($fault)->toBeInstanceOf(ContainerException::class)
+        ->and($report->format)->toBe('tiff')
+        ->and($report->hasManifest)->toBeFalse()
+        ->and($tree['validation_state'])->toBe('Invalid')
+        ->and(spec093Codes($tree, 'failure'))->toBe(['general.error']);
+})->group('SPEC-093');
+
+it('AC6 (amendment 2 C): a store small enough to sit in the entry is named', function (): void {
+    // a BigTIFF with one entry, tag 52545, type 7, count 8, its value field holding the 8 bytes themselves
+    $bytes = 'II+'."\0".pack('v', 8).pack('v', 0).pack('P', 16)
+        .pack('P', 1).pack('vv', 0xCD41, 7).pack('P', 8)."\x00\x00\x00\x08jumb".pack('P', 0);
+    $fault = null;
+    try {
+        (new TiffManifestStoreExtractor)->extract(spec093Stream($bytes));
+    } catch (ContainerException $e) {
+        $fault = $e->getMessage();
+    }
+
+    expect($fault)->toContain('inline');
+})->group('SPEC-093');
+
+it('AC10 (amendment 2 B): IFDs may not overlap, and the walk costs no more than the file', function (): void {
+    // 4,096 IFDs 4 bytes apart, each declaring 4,096 entries over the same bytes (the review's file)
+    $ifds = TiffManifestStoreExtractor::MAX_IFDS;
+    $entries = TiffManifestStoreExtractor::MAX_ENTRIES;
+    $bytes = str_repeat("\0", 8 + 4 * ($ifds - 1) + 2 + 12 * $entries + 4);
+    $bytes = substr_replace($bytes, 'II*'."\0".pack('V', 8), 0, 8);
+    for ($k = 0; $k < $ifds; $k++) {
+        $bytes = substr_replace($bytes, pack('v', $entries), 8 + 4 * $k, 2);
+        $bytes = substr_replace($bytes, pack('V', $k < $ifds - 1 ? 8 + 4 * ($k + 1) : 0), 8 + 4 * $k + 2 + 12 * $entries, 4);
+    }
+    $started = hrtime(true);
+    $fault = null;
+    try {
+        (new TiffManifestStoreExtractor)->extract(spec093Stream($bytes));
+    } catch (ContainerException $e) {
+        $fault = $e->getMessage();
+    }
+    $seconds = (hrtime(true) - $started) / 1e9;
+
+    expect($fault)->toContain('overlaps')
+        ->and($seconds)->toBeLessThan(0.5);
+})->group('SPEC-093');
