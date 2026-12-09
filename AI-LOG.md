@@ -13059,3 +13059,10 @@ README are where the disclosure lives.
 - Produced: push of step 604; tag `v0.13.0` (annotated, on `3ac7caf`); the GitHub release `v0.13.0` (the CHANGELOG entry); `notes/step-605-release-0.13.0-released.md`, `NOTES.md`.
 - Measured: CI on the commit (run 48132389806) and on the tag (run 48133441435), 9 of 9 `success` each; Packagist's metadata (`v0.13.0`, `3ac7caf`); a fresh `composer require 'provemark/c2pa-verifier:^0.13'` (747 files, `VERSION` 0.13.0) and `vendor/bin/c2pa-verify` on three TIFF fixtures.
 - Decided by Maurice: push step 604, tag `v0.13.0`, make the GitHub release.
+
+## 2026-12-09 — Step 606: the middle-IFD question decided
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "akkoord met optie 3, leg het vast in SPEC-093".
+- Produced: `specs/SPEC-093-tiff.md` (amendment 4), `notes/step-601-tiff-built.md` (marked decided), `notes/step-606-middle-ifd-decided.md`, `NOTES.md`.
+- Measured: `php bin/spec-check.php` (OK). Reasoned: the case cannot give a wrong `Valid`, because the data hash covers the middle IFD and its store; the case does not occur in any file measured in step 595.
+- Decided by Maurice: a tag in a middle IFD beside one in the last or first IFD stays ignored, not refused.

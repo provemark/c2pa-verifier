@@ -51,7 +51,8 @@ named: SPEC-013 amendment 26, SPEC-024 amendment 7, SPEC-069 amendment 2.*
   question 2), so the count now covers the last and the first IFD only,
   as approved. A tag in a middle IFD is then ignored, as in `c2pa-rs`;
   its bytes are hashed like any other. Whether to refuse that case too is
-  left as a question; no file has it.
+  left as a question; no file has it. *Decided 2026-12-09 (step 606,
+  SPEC-093 amendment 4): not refused.*
 
 ## Documentation
 

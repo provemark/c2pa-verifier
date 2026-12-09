@@ -356,6 +356,23 @@ last constructor parameter; a fault before tag 52545 is found carries
 
    Approved by Maurice van Loon, 2026-12-08 (step 603).
 
+4. **2026-12-09, step 606, decided by Maurice van Loon** — the question
+   step 601 left open: a tag 52545 in a middle IFD **beside** one in the
+   last or the first IFD. The build counts only the first and the last
+   IFD for AC5, so such a tag is ignored, as in `c2pa-rs`, and the file
+   is read from the tag in the last (or first) IFD.
+   - **Decision: keep it so; it is not refused.** Open question 2 already
+     decided that a middle IFD is not looked at. Refusing a tag there
+     only when another one exists would look at it after all.
+   - **Why it cannot give a wrong `Valid`:** the middle IFD and the store
+     its tag points to are bytes like any other. The data hash covers
+     them, and changing them breaks the binding.
+   - **Measured:** no file has the case. No tool measured writes it:
+     `c2patool` 0.29.0 and 0.28.1 put the tag in IFD 0 or in an IFD of
+     its own at the end (step 595).
+   - Nothing changes in the code or the tests. The out-of-scope line on
+     middle IFDs above covers this case too.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
