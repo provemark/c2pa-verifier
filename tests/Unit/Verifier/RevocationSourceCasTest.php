@@ -226,8 +226,10 @@ it('AC5: asked although the signer\'s staple proves something', function (): voi
 
 it('AC6: not asked where a stored response already shows the CA revoked', function (): void {
     $calls = new Spec087Calls;
-    $with = spec087Verify('revocation/ca-revoked.png', spec087Settings('revocation'), spec087Source($calls));
-    $without = spec087Verify('revocation/ca-revoked.png', spec087Settings('revocation'));
+    // one time for both runs, so they cannot straddle a second once a certificate here expires (step 607)
+    $at = (new DateTimeImmutable)->format(DATE_RFC3339_EXTENDED);
+    $with = spec087Verify('revocation/ca-revoked.png', spec087Settings('revocation'), spec087Source($calls), $at);
+    $without = spec087Verify('revocation/ca-revoked.png', spec087Settings('revocation'), null, $at);
 
     expect($calls->calls)->toBe([])
         ->and(spec087Codes($with))->toContain('signingCredential.untrusted')

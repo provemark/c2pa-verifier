@@ -13066,3 +13066,10 @@ README are where the disclosure lives.
 - Produced: `specs/SPEC-093-tiff.md` (amendment 4), `notes/step-601-tiff-built.md` (marked decided), `notes/step-606-middle-ifd-decided.md`, `NOTES.md`.
 - Measured: `php bin/spec-check.php` (OK). Reasoned: the case cannot give a wrong `Valid`, because the data hash covers the middle IFD and its store; the case does not occur in any file measured in step 595.
 - Decided by Maurice: a tag in a middle IFD beside one in the last or first IFD stays ignored, not refused.
+
+## 2026-12-09 — Step 607: one clock per byte-for-byte comparison
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: why CI on step 606 was red, then "akkoord met stap 607".
+- Produced: `tests/Unit/Trust/TrustAnchorsTest.php` (`Spec031Clock`, `spec031Now()`, `spec031Verify` takes a time), `tests/Unit/Verifier/RevocationSourceCasTest.php` (AC6), `tests/Unit/Verifier/RevocationSourceTest.php` (amendment 5, `spec086Parent` takes a time), `notes/step-607-one-clock-per-comparison.md`, `NOTES.md`.
+- Measured: the CI log of run 48257615689; a scratch script verifying 140 file/settings pairs at two instants one second apart (26 differ today, 102 in 2040); AC7 with a forced one-second skew (1 failed, the CI difference); `vendor/bin/pest --group=SPEC-031|SPEC-086|SPEC-087` (12, 52, 25 passed); `composer check`; `vendor/bin/pest --parallel`.
+- Decided by Maurice: step 607 as proposed.

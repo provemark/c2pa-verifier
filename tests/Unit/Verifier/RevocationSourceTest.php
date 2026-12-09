@@ -152,9 +152,9 @@ function spec086SignerCalls(VerificationReport $report, Spec086Calls $calls): ar
     return array_values(array_filter($calls->calls, static fn (array $call): bool => isset($signers[$call[0]])));
 }
 
-function spec086Parent(?RevocationSource $source, string $settings = 'throwaway'): VerificationReport
+function spec086Parent(?RevocationSource $source, string $settings = 'throwaway', ?DateTimeImmutable $at = null): VerificationReport
 {
-    return spec086Verify(Corpus::fixtures().'/'.SPEC086_PARENT, spec086Settings($settings), $source);
+    return spec086Verify(Corpus::fixtures().'/'.SPEC086_PARENT, spec086Settings($settings), $source, $at);
 }
 
 it('AC1: a fetched good', function (): void {
@@ -397,13 +397,15 @@ it('amendment 5: no source has one spelling', function (): void {
 
 it('amendment 5: a source of the caller\'s that answers null was asked; NoRevocationSource never is', function (): void {
     $calls = new Spec086Calls;
-    $asked = spec086Parent(spec086Source($calls));
-    $default = spec086Parent(new NoRevocationSource);
+    // one time for all three runs, so they cannot straddle a second once a certificate here expires (step 607)
+    $at = new DateTimeImmutable;
+    $asked = spec086Parent(spec086Source($calls), 'throwaway', $at);
+    $default = spec086Parent(new NoRevocationSource, 'throwaway', $at);
 
     expect(spec086SignerCalls($asked, $calls))->toHaveCount(1)
         ->and(spec086Codes($asked, SPEC086_P))->toBe(['signingCredential.ocsp.inaccessible'])
         ->and(spec086Codes($default, SPEC086_P))->toBe(['signingCredential.ocsp.skipped'])
-        ->and($default->toJson())->toBe(spec086Parent(null)->toJson());
+        ->and($default->toJson())->toBe(spec086Parent(null, 'throwaway', $at)->toJson());
 })->group('SPEC-086');
 
 /** @return list<string> the pairs a run asked about, subject and issuer, as SHA-256 (amendment 6) */

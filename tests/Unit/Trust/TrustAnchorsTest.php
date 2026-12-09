@@ -25,14 +25,29 @@ function spec031Settings(string $name): TrustSettings
     return TrustSettings::fromJson((string) file_get_contents($path));
 }
 
-function spec031Verify(string $relative, ?TrustSettings $settings): VerificationReport
+/**
+ * One "now" for the whole run. Many fixtures' reports name the time they were checked at (an expired
+ * certificate is "not valid at <time>"), so two runs on the clock differ when they straddle a second
+ * (step 607; the Truepic intermediate expired on 2026-12-08 and made AC7 fail on CI).
+ */
+final class Spec031Clock
+{
+    public static ?DateTimeImmutable $now = null;
+}
+
+function spec031Now(): DateTimeImmutable
+{
+    return Spec031Clock::$now ??= new DateTimeImmutable;
+}
+
+function spec031Verify(string $relative, ?TrustSettings $settings, ?DateTimeImmutable $at = null): VerificationReport
 {
     $stream = fopen(Corpus::fixtures().'/'.$relative, 'rb');
     if ($stream === false) {
         throw new RuntimeException("cannot open {$relative}");
     }
 
-    return (new Verifier)->verify($stream, $settings);
+    return (new Verifier)->verify($stream, $settings, $at ?? spec031Now());
 }
 
 /** @return array<string, mixed> */
