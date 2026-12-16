@@ -87,6 +87,9 @@ final readonly class BmffHashCheck
     /** SPEC-072: a track excluded by index, allowed only when its handler is timed metadata (checked after the walk). */
     private const INDEXED_TRACK = '#^/moov\[1\]/trak\[([1-9][0-9]{0,8})\]$#';
 
+    /** Steps of an indexed xpath, far above the depth the walk reads (SPEC-045 amendment 3). */
+    private const MAX_XPATH_STEPS = 64;
+
     /** SPEC-072: one xpath step, a box type with an optional 1-based index. */
     private const XPATH_STEP = '#^([^\[\]/]+)(?:\[([1-9][0-9]{0,8})\])?$#';
 
@@ -728,9 +731,9 @@ final readonly class BmffHashCheck
             // SPEC-072: an indexed step is type[n], n a decimal integer from 1; anything else in brackets is malformed
             $xpath = is_array($exclusion) ? ($exclusion['xpath'] ?? null) : null;
             if (is_string($xpath) && $xpath !== '' && $xpath[0] === '/' && (str_contains($xpath, '[') || str_contains($xpath, ']'))) {
-                foreach (explode('/', substr($xpath, 1)) as $step) {
+                foreach (explode('/', substr($xpath, 1), self::MAX_XPATH_STEPS) as $step) {   // what is left over holds a slash: malformed
                     if (preg_match(self::XPATH_STEP, $step) !== 1) {
-                        return sprintf('%s: the xpath %s has a malformed step %s: an index is [n] with n a whole number from 1', self::LABEL, $xpath, self::printable($step));
+                        return sprintf('%s: the xpath %s has a malformed step %s: an index is [n] with n a whole number from 1', self::LABEL, substr($xpath, 0, 200), self::printable(substr($step, 0, 200)));
                     }
                 }
             }

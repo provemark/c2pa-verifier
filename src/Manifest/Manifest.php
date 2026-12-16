@@ -34,6 +34,9 @@ final readonly class Manifest
 
     private const URI_PREFIX = 'self#jumbf=';
 
+    /** Boxes in a URI's path: twice the depth a store may have (SPEC-045 amendment 3), so that a hostile path is not split whole. */
+    private const MAX_URI_SEGMENTS = 32;
+
     /** The C2PA Redaction UUID, CAA98EEE-9D4D-F80E-86AD-4DFFCA263973 (C2PA 2.5 §14.10.3), as its sixteen bytes. */
     private const REDACTION_UUID = "\xCA\xA9\x8E\xEE\x9D\x4D\xF8\x0E\x86\xAD\x4D\xFF\xCA\x26\x39\x73";
 
@@ -304,14 +307,16 @@ final readonly class Manifest
             throw new ManifestException(sprintf('URI %s does not start with %s', $uri, self::URI_PREFIX), StatusCode::AssertionMissing);
         }
         $path = substr(self::normalized($uri), strlen(self::URI_PREFIX));   // messages keep the URI as written
-        if (str_starts_with($path, '/c2pa/')) {
-            $segments = explode('/', substr($path, strlen('/c2pa/')));
+        $absolute = str_starts_with($path, '/c2pa/');
+        $segments = explode('/', $absolute ? substr($path, strlen('/c2pa/')) : $path, self::MAX_URI_SEGMENTS + 1);
+        if (count($segments) > self::MAX_URI_SEGMENTS) {
+            throw new ManifestException(sprintf('URI %s… names a path of more than %d boxes, deeper than a store may be', substr($uri, 0, 200), self::MAX_URI_SEGMENTS), StatusCode::AssertionMissing);
+        }
+        if ($absolute) {
             $first = array_shift($segments);
             if ($first !== $this->label) {
                 throw new ManifestException(sprintf('URI %s refers to another manifest (%s); cross-manifest references are not supported yet', $uri, (string) $first), StatusCode::AssertionMissing);
             }
-        } else {
-            $segments = explode('/', $path);
         }
 
         $box = $this->box;

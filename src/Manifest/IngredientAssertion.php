@@ -212,6 +212,6 @@ final readonly class IngredientAssertion
         }
         $path = preg_replace('~^self#jumbf=/c2pa/~', '', $this->manifest->url) ?? '';
 
-        return explode('/', $path)[0];
+        return explode('/', $path, 2)[0];
     }
 }

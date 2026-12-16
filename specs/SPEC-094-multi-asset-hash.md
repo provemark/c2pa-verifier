@@ -336,6 +336,12 @@ this text, the difference goes to the maintainer before any code is written.
    large assertion took 1.86 s and takes 0.1 s (0.05 s in 0.13.0). Measured,
    not pinned by a test: a test on time would not be steady.
 
+4. **2026-12-16, step 615, found by an independent review** — no rule
+   changes. Amendment 3 bounded the references of the parts, not those of
+   the claim: a 13 MB list named 1,000 times in `created_assertions` was
+   hashed 1,000 times (30 s, and 376 s for 12,000). Now once: 0.08 s and
+   0.23 s. Pinned by a test with room to spare (21 s before, under 2 s).
+
 ## Traceability
 
 Every acceptance criterion maps to at

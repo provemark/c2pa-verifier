@@ -7,7 +7,9 @@ use Provemark\C2paVerifier\Cbor\CborDecoder;
 use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Cbor\CborTag;
 use Provemark\C2paVerifier\Cli\Command;
+use Provemark\C2paVerifier\Hash\BmffHashCheck;
 use Provemark\C2paVerifier\Jumbf\JumbfParser;
+use Provemark\C2paVerifier\Manifest\ManifestException;
 use Provemark\C2paVerifier\Report\ValidationState;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
@@ -128,9 +130,10 @@ function spec045Cbor(mixed $v): string
 
 /**
  * fixture-signed.png with one assertion of $bytes bytes added and a claim whose created_assertions
- * names it $references times (the claim is changed, so its signature fails).
+ * names it $references times (the claim is changed, so its signature fails), with a hash that is wrong
+ * or, for the box to be read as what its label says, right.
  */
-function spec045References(int $references, int $bytes): string
+function spec045References(int $references, int $bytes, string $label = 'org.example.big', bool $right = false): string
 {
     [$store, $put] = spec045Store();
     $root = (new JumbfParser)->parse($store);
@@ -141,9 +144,9 @@ function spec045References(int $references, int $bytes): string
     $claimCbor = $claimBox->contentBoxes()[0];
     $claim = (new CborDecoder)->decode($claimCbor->data);
     assert(is_array($claim));
-    $claim['created_assertions'] = array_fill(0, $references, ['url' => 'self#jumbf=c2pa.assertions/org.example.big', 'hash' => new CborBytes(str_repeat("\0", 32))]);
+    $big = spec045Box('jumb', spec045Box('jumd', (string) hex2bin('63626f7200110010800000aa00389b71')."\x03{$label}\0").spec045Box('cbor', "\x5a".pack('N', $bytes).str_repeat('A', $bytes)));
+    $claim['created_assertions'] = array_fill(0, $references, ['url' => "self#jumbf=c2pa.assertions/{$label}", 'hash' => new CborBytes($right ? hash('sha256', substr($big, 8), true) : str_repeat("\0", 32))]);
     $newClaim = spec045Cbor($claim);
-    $big = spec045Box('jumb', spec045Box('jumd', (string) hex2bin('63626f7200110010800000aa00389b71')."\x03org.example.big\0").spec045Box('cbor', "\x5a".pack('N', $bytes).str_repeat('A', $bytes)));
 
     // the claim first (it lies after the assertion store), then the new assertion
     $delta = strlen($newClaim) - strlen($claimCbor->data);
@@ -224,6 +227,46 @@ it('AC2: one assertion referenced many times is hashed once', function (): void 
     }
     expect($seconds)->toBeLessThan(2.0)
         ->and(count($hashed))->toBe(1000);
+})->group('SPEC-045');
+
+it('SPEC-094 amendment 4: a multi-asset hash the claim names many times is hashed once', function (): void {
+    $limit = (string) ini_get('memory_limit');
+    ini_set('memory_limit', '512M');   // as AC2
+    try {
+        $file = spec045References(1000, 8 * 1048576, 'c2pa.hash.multi-asset', true);
+        $start = microtime(true);
+        $report = spec045Verify($file);
+        $seconds = microtime(true) - $start;
+        $codes = array_map(static fn (ValidationStatus $s): string => $s->code->value, $report->result->statuses);
+        unset($file, $report);
+    } finally {
+        ini_set('memory_limit', $limit);
+    }
+    expect($codes)->toContain('assertion.multiAssetHash.malformed')   // the list was read
+        ->and($seconds)->toBeLessThan(2.0);
+})->group('SPEC-045', 'SPEC-094');
+
+it('SPEC-045 amendment 3: a path of millions of slashes is not split into millions of pieces', function (): void {
+    $manifest = spec074Store('fixture-signed.png')->active;
+    $slashes = str_repeat('/', 2_000_000);
+    $peak = static function (Closure $do): int {
+        gc_collect_cycles();
+        $before = memory_get_usage();
+        memory_reset_peak_usage();
+        $do();
+
+        return intdiv(memory_get_peak_usage() - $before, 1048576);
+    };
+
+    // two million pieces take 32 MB and more; the text itself is 2 MB
+    expect($peak(static function () use ($manifest, $slashes): void {
+        foreach (['self#jumbf='.$slashes, "self#jumbf=/c2pa/{$manifest->label}/".$slashes] as $uri) {
+            expect(static fn () => $manifest->resolve($uri))->toThrow(ManifestException::class, 'more than 32 boxes');
+        }
+    }))->toBeLessThan(24)
+        ->and($peak(static function () use ($slashes): void {
+            expect(BmffHashCheck::shapeFault(['exclusions' => [['xpath' => '/moov[1]'.$slashes]]]))->toContain('malformed step');
+        }))->toBeLessThan(24);
 })->group('SPEC-045');
 
 it('AC3: the chunks of a string are charged', function (): void {

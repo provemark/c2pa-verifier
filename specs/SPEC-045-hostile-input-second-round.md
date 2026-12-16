@@ -228,6 +228,16 @@ public const int MAX_JSON_BYTES = 262144;   // open question 1
 
    Confirmed by Maurice van Loon, 2026-09-27 (step 162).
 
+3. **2026-12-16, step 615, found by an independent review.** A JUMBF URI
+   was split at every slash. One of 12 million slashes ended in PHP's fatal
+   out-of-memory error at a limit of 256 MB, in every release up to
+   `0.13.0`. A path of more than 32 boxes, twice the depth a store may have,
+   is now refused as a reference that resolves to nothing. The same for an
+   indexed BMFF xpath of more than 64 steps (`malformed`), and an
+   ingredient's URI is split once.
+
+   **Weight B:** a bound no real file comes near.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

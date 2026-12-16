@@ -50,19 +50,23 @@ final readonly class MultiAssetHashCheck
      */
     public function check(Manifest $manifest, $stream, ManifestStoreBytes $store, ExclusionAllowance $first): ?ValidationStatus
     {
-        $lists = [];
+        $lists = $references = [];
         // a v2 claim only gathers what is not its own statement (§10.2.2); a v1 claim's one list is read as created
         foreach ($manifest->claim->createdAssertions as $reference) {
             $box = self::boxOf($manifest, $reference->url, self::LABEL);
             if ($box !== null && HardBindings::baseLabel($box->description->label) === self::LABEL) {
-                if ($this->hashedUris->checkEntry($manifest, $reference)->code !== StatusCode::AssertionHashedUriMatch) {
-                    return null;   // not what the signer saw
-                }
+                $references[] = $reference;
                 $lists[spl_object_id($box)] = $box->description->label;
             }
         }
-        if ($lists === []) {
+        if ($references === [] || $lists === []) {
             return null;
+        }
+        // together, so that a box the claim names a thousand times is hashed once (amendment 4)
+        foreach ($this->hashedUris->checkEntries($manifest, $references) as $status) {
+            if ($status->code !== StatusCode::AssertionHashedUriMatch) {
+                return null;   // not what the signer saw
+            }
         }
         $label = reset($lists);
         $url = sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label);

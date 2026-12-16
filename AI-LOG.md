@@ -13122,3 +13122,10 @@ README are where the disclosure lives.
 - Produced: `Verifier::VERSION` 0.13.1, `CHANGELOG.md`, `README.md`, `SECURITY.md`, SPEC-094 amendment 3, `docs/milestones.md`; `src/Hash/HashedUriCheck.php` and `src/Hash/MultiAssetHashCheck.php` (each box hashed once); `notes/step-614-prepare-0.13.1.md`, `NOTES.md`.
 - Measured: `composer check` and `pest --parallel`: 1,938 passed, 1 skipped; `bin/api-check.php`: 222 symbols, matches; `bin/package-check.php`: passes; 8,378 runs a side against `v0.13.0`; every byte and every cut of three probes; 25,000 fuzz runs; a hostile file timed before and after; the library's suite on this code. / Reasoned: that no known caller on `^0.13` breaks on four more codes, from a search for `match` on `StatusCode`.
 - Decided by Maurice: the patch number 0.13.1, at his request. The tag waits for his word.
+
+## 2026-12-16 — Step 615: two bounds from an independent review
+- Model: Claude Opus 5.5, Claude Code CLI; the review by a separate Claude Code subagent
+- Asked: "ja" to a review by a separate agent before the tag; then "ja" to steps 615, 616 and 617 as proposed.
+- Produced: `src/Hash/MultiAssetHashCheck.php`, `src/Manifest/Manifest.php`, `src/Manifest/IngredientAssertion.php`, `src/Hash/BmffHashCheck.php`, `tests/Unit/Verifier/HostileInputSecondRoundTest.php`, SPEC-094 amendment 4, SPEC-045 amendment 3, `notes/step-615-review-bounds.md`, `NOTES.md`.
+- Measured: the reviewer's hostile files before and after; both tests red, then green; `vendor/bin/pest`: 1,940 passed, 1 skipped.
+- Decided by Maurice: fix the review's findings before the tag.
