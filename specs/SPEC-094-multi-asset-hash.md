@@ -356,6 +356,8 @@ this text, the difference goes to the maintainer before any code is written.
    **Weight B**: the second point moves a verdict of code that was never
    released.
 
+   Confirmed by Maurice van Loon, 2026-12-16.
+
 ## Traceability
 
 Every acceptance criterion maps to at
