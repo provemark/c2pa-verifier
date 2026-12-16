@@ -284,6 +284,14 @@ variants made in the tests-first step.
     the active manifest with two parents is `Invalid` with
     `manifest.multipleParents`, and the control is `Trusted`; each state
     and failure list equals `c2patool` 0.28.2's (recorded) and 0.27.22's.
+- **AC12 — a binding of any kind speaks for an update manifest** *(amendment 9)*
+  - Given a manifest whose box hash, BMFF hash or `c2pa.hash.data__1` does
+    not match, its parent with a `c2pa.hash.data` that does, and an update
+    manifest on top
+  - When the file is verified
+  - Then it is `Invalid` with the nearer binding's code, as without the
+    update manifest; and one whose box hash matches is `Trusted` with the
+    update manifest too
 
 ## References
 
@@ -518,6 +526,27 @@ actions check.
    corpus (1,882 runs) only the two new unreached fixtures move. New
    criterion AC11.
 
+9. **2026-12-16, step 616, found by an independent review** *(approved by
+   Maurice van Loon, 2026-12-16)* — the manifest that binds an update
+   manifest is the nearest one with a hard binding **of any kind**.
+
+   The walk up `parentOf` looked for the label `c2pa.hash.data` alone. It
+   passed over a box hash, a BMFF hash and an instance label such as
+   `c2pa.hash.data__1`. Two faults followed, in every release up to
+   `0.13.0`:
+   - **A wrong `Trusted`.** When the manifest passed over had a binding that
+     did not match, an older `c2pa.hash.data` further up answered for it.
+     The bytes were those the older manifest signed, but the manifest whose
+     claims the report shows was not bound to them. Three probes.
+   - **A wrong `Invalid`.** A file with a box hash that matches and an
+     update manifest on top was `claim.hardBindings.missing`. One probe.
+
+   C2PA 2.4 §15.12 says to follow `parentOf` to the first standard
+   manifest; its binding is the one to check. `c2patool` 0.29.1 agrees on
+   all nine probes of `tests/Fixtures/binding-kind/`. New criterion AC12.
+
+   **Weight A**: verdicts move both ways, on no other fixture.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
@@ -538,3 +567,4 @@ least one test; every source file maps back to this spec.
 | AC11 (amendment 8) | tests/Unit/Verifier/UpdateManifestTest.php :: AC11 / SPEC-022 | src/Manifest/UpdateManifestCheck.php (`check()`, `$unreferenced`); src/Verifier/Verifier.php; tests/Fixtures/graph-fuzz-update/ (`bin/graph-fuzz.php --export`) |
 
 `src/Manifest/UpdateManifestCheck.php` maps to this spec; `StatusCode`'s three new cases are its. Measured 2026-09-22: 9 red → 9 green, `composer check` exit 0, 345 tests, 208 fuzz runs with no fault.
+| AC12 (amendment 9) | tests/Unit/Verifier/BindingKindTest.php :: an update manifest is bound by the nearest manifest with a hard binding, of any kind / SPEC-022 | src/Manifest/UpdateManifestCheck.php (`bindingManifest()`); src/Verifier/Verifier.php (`hasOwnHardBinding()`); src/Hash/HardBindings.php; bin/make-binding-kind-variants.php |

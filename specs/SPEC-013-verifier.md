@@ -731,6 +731,23 @@ final class ManifestException extends \RuntimeException
     - No file is more lenient in 0.29.1, no named exception changes, and no
       criterion's expectation moves.
 
+28. **2026-12-16, step 616, found by an independent review** *(approved by
+    Maurice van Loon, 2026-12-16)* — amendment 13's rule, that a hard
+    binding listed only in `gathered_assertions` is not one the claim makes
+    (C2PA 2.4 §10.2.2), now holds for the box hash too. It named the data
+    and BMFF hashes only, so a JPEG with a gathered `c2pa.hash.boxes` that
+    matched was `Trusted`, in every release that reads the box hash up to
+    `0.13.0`. `c2patool` 0.29.1 refuses the file (*"claim missing hard
+    binding"*); here it is `claim.hardBindings.missing`. The bytes did match
+    what the signer hashed; what was missing is the signer's word that this
+    is the binding.
+
+    There is now one answer to "is this label a hard binding",
+    `HardBindings`, whoever asks. Pinned by
+    `tests/Unit/Verifier/BindingKindTest.php`.
+
+    **Weight A**: a verdict moves to `Invalid`, on one new probe.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

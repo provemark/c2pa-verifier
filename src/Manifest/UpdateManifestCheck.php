@@ -124,13 +124,16 @@ final readonly class UpdateManifestCheck
 
     /**
      * The manifest whose hard binding covers the asset (C2PA 2.4 §15.12): the active manifest when it
-     * is a standard manifest with a `c2pa.hash.data`, otherwise the first such manifest up the chain
+     * is a standard manifest with a hard binding, otherwise the first such manifest up the chain
      * of `parentOf` references. Null when the chain reaches none — the caller then says
      * `claim.hardBindings.missing`.
      *
      * @param  array<int|string, list<IngredientAssertion>>  $ingredients  per manifest label, from the graph
+     * @param  \Closure(Manifest): bool  $binds  whether a manifest carries a hard binding of any kind; handed in, because
+     *                                           the Manifest layer may not depend on Hash (Deptrac). Until amendment 9 it
+     *                                           looked for `c2pa.hash.data` alone and passed over every other kind.
      */
-    public static function bindingManifest(ManifestStore $store, array $ingredients): ?Manifest
+    public static function bindingManifest(ManifestStore $store, array $ingredients, \Closure $binds): ?Manifest
     {
         $label = $store->active->label;
         $seen = [];
@@ -140,8 +143,7 @@ final readonly class UpdateManifestCheck
             if ($manifest === null) {
                 return null;
             }
-            // 'c2pa.hash.data' spelled out: the Manifest layer may not depend on Hash (Deptrac)
-            if (! $manifest->isUpdateManifest && array_key_exists('c2pa.hash.data', $manifest->assertions)) {
+            if (! $manifest->isUpdateManifest && $binds($manifest)) {
                 return $manifest;
             }
             $next = null;

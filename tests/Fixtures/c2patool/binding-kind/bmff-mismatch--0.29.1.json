@@ -1,0 +1,231 @@
+{
+  "active_manifest": "urn:c2pa:5ec06160-0000-4000-8000-000000000616",
+  "manifests": {
+    "urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948": {
+      "assertions": [
+        {
+          "created": true,
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.created",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia"
+              }
+            ]
+          },
+          "label": "c2pa.actions.v2"
+        }
+      ],
+      "claim_generator_info": [
+        {
+          "name": "c2pa-verifier fixtures",
+          "org.contentauth.c2pa_rs": "0.90.22",
+          "version": "0.0.0"
+        }
+      ],
+      "claim_version": 2,
+      "instance_id": "xmp:iid:4e936c4e-e4e0-42f5-ad23-22121bd90948",
+      "label": "urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948",
+      "signature_info": {
+        "alg": "Es256",
+        "cert_serial_number": "202595",
+        "common_name": "step 616 probes",
+        "issuer": "C2PA Verifier throw-away hierarchy"
+      },
+      "title": "fixture-signed.jpg"
+    },
+    "urn:c2pa:5ec06160-0000-4000-8000-000000000616": {
+      "assertions": [
+        {
+          "created": true,
+          "data": {
+            "alg": "sha256",
+            "exclusions": [
+              {
+                "xpath": "/uuid"
+              },
+              {
+                "xpath": "/ftyp"
+              },
+              {
+                "xpath": "/mfra"
+              }
+            ],
+            "hash": "b64'FhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhY='",
+            "name": "step 616"
+          },
+          "label": "c2pa.hash.bmff.v3"
+        },
+        {
+          "created": true,
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.opened",
+                "parameters": {
+                  "ingredients": [
+                    {
+                      "hash": "b64'KQH8N+bd2+hVYWnz4KQ14nvlDF0lAnAcFhEX5XS6nIQ='",
+                      "url": "self#jumbf=c2pa.assertions/c2pa.ingredient.v3"
+                    }
+                  ]
+                }
+              },
+              {
+                "action": "c2pa.edited"
+              }
+            ]
+          },
+          "label": "c2pa.actions.v2"
+        }
+      ],
+      "claim_generator_info": [
+        {
+          "name": "c2pa-verifier fixtures",
+          "org.contentauth.c2pa_rs": "0.90.22",
+          "version": "0.0.0"
+        }
+      ],
+      "claim_version": 2,
+      "ingredients": [
+        {
+          "active_manifest": "urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948",
+          "label": "c2pa.ingredient.v3",
+          "manifest_data": {
+            "format": "application/c2pa",
+            "identifier": "urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948"
+          },
+          "relationship": "parentOf",
+          "validation_results": {
+            "activeManifest": {
+              "failure": [],
+              "informational": [],
+              "success": [
+                {
+                  "code": "claimSignature.validated",
+                  "url": "self#jumbf=/c2pa/urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948/c2pa.signature"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "instance_id": "xmp:iid:5ec06160-0000-4000-8000-000000000616",
+      "label": "urn:c2pa:5ec06160-0000-4000-8000-000000000616",
+      "signature_info": {
+        "alg": "Es256",
+        "cert_serial_number": "202595",
+        "common_name": "step 616 probes",
+        "issuer": "C2PA Verifier throw-away hierarchy"
+      },
+      "title": "fixture-signed.jpg"
+    }
+  },
+  "validation_results": {
+    "activeManifest": {
+      "failure": [
+        {
+          "code": "assertion.bmffHash.mismatch",
+          "explanation": "asset hash error, name: step 616, error: asset could not be parsed: Box size extends beyond asset bounds",
+          "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.assertions/c2pa.hash.bmff.v3"
+        }
+      ],
+      "informational": [
+        {
+          "code": "signingCredential.ocsp.skipped",
+          "explanation": "OCSP fetching skipped",
+          "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.signature"
+        },
+        {
+          "code": "assertion.bmffHash.additionalExclusionsPresent",
+          "explanation": "extra BMFF hash exclusion(s) found",
+          "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.assertions/c2pa.hash.bmff.v3"
+        }
+      ],
+      "success": [
+        {
+          "code": "signingCredential.trusted",
+          "explanation": "signing certificate trusted, found in [system_anchors] trust anchors",
+          "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.insideValidity",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.validated",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.signature"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.hash.bmff.v3",
+          "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.assertions/c2pa.hash.bmff.v3"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.ingredient.v3",
+          "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.assertions/c2pa.ingredient.v3"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.actions.v2",
+          "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.assertions/c2pa.actions.v2"
+        }
+      ]
+    },
+    "ingredientDeltas": [
+      {
+        "ingredientAssertionURI": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.assertions/c2pa.ingredient.v3",
+        "validationDeltas": {
+          "failure": [],
+          "informational": [
+            {
+              "code": "signingCredential.ocsp.skipped",
+              "explanation": "OCSP fetching skipped",
+              "url": "self#jumbf=/c2pa/urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948/c2pa.signature"
+            }
+          ],
+          "success": [
+            {
+              "code": "ingredient.manifest.validated",
+              "explanation": "ingredient hash matched",
+              "url": "self#jumbf=/c2pa/urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948"
+            },
+            {
+              "code": "signingCredential.trusted",
+              "explanation": "signing certificate trusted, found in [system_anchors] trust anchors",
+              "url": "self#jumbf=/c2pa/urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948/c2pa.signature"
+            },
+            {
+              "code": "claimSignature.insideValidity",
+              "explanation": "claim signature valid",
+              "url": "self#jumbf=/c2pa/urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948/c2pa.signature"
+            },
+            {
+              "code": "assertion.hashedURI.match",
+              "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.hash.data",
+              "url": "self#jumbf=/c2pa/urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948/c2pa.assertions/c2pa.hash.data"
+            },
+            {
+              "code": "assertion.hashedURI.match",
+              "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.actions.v2",
+              "url": "self#jumbf=/c2pa/urn:c2pa:4e936c4e-e4e0-42f5-ad23-22121bd90948/c2pa.assertions/c2pa.actions.v2"
+            }
+          ]
+        }
+      }
+    ],
+    "specVersion": "2.4.0",
+    "trustListUri": "system_anchors"
+  },
+  "validation_state": "Invalid",
+  "validation_status": [
+    {
+      "code": "assertion.bmffHash.mismatch",
+      "explanation": "asset hash error, name: step 616, error: asset could not be parsed: Box size extends beyond asset bounds",
+      "url": "self#jumbf=/c2pa/urn:c2pa:5ec06160-0000-4000-8000-000000000616/c2pa.assertions/c2pa.hash.bmff.v3"
+    }
+  ]
+}

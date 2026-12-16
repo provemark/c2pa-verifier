@@ -13129,3 +13129,10 @@ README are where the disclosure lives.
 - Produced: `src/Hash/MultiAssetHashCheck.php`, `src/Manifest/Manifest.php`, `src/Manifest/IngredientAssertion.php`, `src/Hash/BmffHashCheck.php`, `tests/Unit/Verifier/HostileInputSecondRoundTest.php`, SPEC-094 amendment 4, SPEC-045 amendment 3, `notes/step-615-review-bounds.md`, `NOTES.md`.
 - Measured: the reviewer's hostile files before and after; both tests red, then green; `vendor/bin/pest`: 1,940 passed, 1 skipped.
 - Decided by Maurice: fix the review's findings before the tag.
+
+## 2026-12-16 — Step 616: one answer to "what is a hard binding"
+- Model: Claude Opus 5.5, Claude Code CLI; the review by a separate Claude Code subagent
+- Asked: as step 615.
+- Produced: `src/Manifest/UpdateManifestCheck.php`, `src/Verifier/Verifier.php`, `bin/make-binding-kind-variants.php`, `tests/Fixtures/binding-kind/` and `c2patool`'s answers, `tests/Unit/Verifier/BindingKindTest.php`, `tests/Unit/Hash/BoxHashCheckTest.php`, SPEC-022 amendment 9, SPEC-013 amendment 28, `notes/step-616-one-hard-binding.md`, `NOTES.md`.
+- Measured: nine probes with `c2patool` 0.29.1; five tests red, then green.
+- Decided by Maurice: both amendments, before they were built.

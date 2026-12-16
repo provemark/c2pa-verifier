@@ -555,7 +555,7 @@ final readonly class Verifier
         if ($graph === null || (! $manifest->isUpdateManifest && self::hasOwnHardBinding($manifest))) {
             return $manifest;
         }
-        $found = UpdateManifestCheck::bindingManifest($manifestStore, $graph->ingredients);
+        $found = UpdateManifestCheck::bindingManifest($manifestStore, $graph->ingredients, self::hasOwnHardBinding(...));
 
         return $found ?? ($manifest->isUpdateManifest ? null : $manifest);
     }
@@ -566,15 +566,7 @@ final readonly class Verifier
      */
     private static function hasOwnHardBinding(Manifest $manifest): bool
     {
-        foreach (array_keys($manifest->assertions) as $label) {
-            foreach (['c2pa.hash.data', 'c2pa.hash.bmff', 'c2pa.hash.boxes', 'c2pa.hash.collection.data'] as $prefix) {
-                if (str_starts_with((string) $label, $prefix)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return HardBindings::in($manifest) !== [];
     }
 
     /**
@@ -585,7 +577,7 @@ final readonly class Verifier
      */
     private static function hardBindingGatheredOnly(Manifest $manifest): ?string
     {
-        $isBinding = static fn (string $label): bool => in_array(HardBindings::baseLabel($label), [DataHashCheck::LABEL, ...BmffHashCheck::LABELS], true);
+        $isBinding = HardBindings::isHardBinding(...);   // any kind (SPEC-013 amendment 28)
         $labelOf = static function (HashedUri $reference) use ($manifest): ?string {
             try {
                 return $manifest->resolve($reference->url)->description->label;
