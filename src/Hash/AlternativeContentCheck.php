@@ -57,7 +57,7 @@ final readonly class AlternativeContentCheck
             $embedded = $data['parameters']['embeddedOriginalPreservationImage'] ?? null;
             if (! is_array($embedded)) {
                 if ($active) {
-                    $statuses[] = new ValidationStatus(StatusCode::AssertionAlternativeContentRepresentationMatch, $url, 'original preservation image: the part index is inside the multi-asset hash\'s parts (C2PA 2.4 §15.10.3.2.7)');
+                    $statuses[] = new ValidationStatus(StatusCode::AssertionAlternativeContentRepresentationMatch, $url, 'original preservation image: the part index is inside the multi-asset hash\'s parts; whether that part is still in the file is not said here (C2PA 2.4 §15.10.3.2.7)');
                 }
 
                 continue;   // an index in an ingredient manifest cannot be validated there (§18.14.2.1)

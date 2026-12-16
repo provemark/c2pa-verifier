@@ -13136,3 +13136,10 @@ README are where the disclosure lives.
 - Produced: `src/Manifest/UpdateManifestCheck.php`, `src/Verifier/Verifier.php`, `bin/make-binding-kind-variants.php`, `tests/Fixtures/binding-kind/` and `c2patool`'s answers, `tests/Unit/Verifier/BindingKindTest.php`, `tests/Unit/Hash/BoxHashCheckTest.php`, SPEC-022 amendment 9, SPEC-013 amendment 28, `notes/step-616-one-hard-binding.md`, `NOTES.md`.
 - Measured: nine probes with `c2patool` 0.29.1; five tests red, then green.
 - Decided by Maurice: both amendments, before they were built.
+
+## 2026-12-16 — Step 617: what a match does not say, and the release texts
+- Model: Claude Opus 5.5, Claude Code CLI; the review by a separate Claude Code subagent
+- Asked: as step 615.
+- Produced: `src/Hash/AlternativeContentCheck.php`, `src/Hash/BmffHashCheck.php`, `src/Verifier/Verifier.php`, `src/Verifier/FragmentedVerifier.php`, their tests, two more probes, SPEC-038 amendment 4, SPEC-065 amendment 1, SPEC-094 amendment 5, `docs/comparison.md`, `CHANGELOG.md`, `SECURITY.md`, `README.md`, `docs/milestones.md`, `notes/step-617-review-texts.md`, `NOTES.md`.
+- Measured: two probes with `c2patool` 0.29.1; tests red, then green; 14 mutations; 8,710 runs a side against `v0.13.0`; `composer check` and `pest --parallel`. / Reasoned: that no real file has both a box hash and a list of parts; none is known.
+- Decided by Maurice: none in this step. The stream without fragments was not among the points he approved; it was added because the review suspected it, and it refuses more, not less.

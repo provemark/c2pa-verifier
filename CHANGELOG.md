@@ -13,11 +13,13 @@ over the whole file fails, as C2PA 2.4 §15.12.4 asks and `c2patool` 0.29.1
 does.
 
 Against `0.13.0`, every fixture was run in four trust configurations, as a
-report and as crJSON: 1,332 files, 8,378 runs a side, validation time
-2026-12-17T12:00:00Z, no exception and no exit 2. Five files change
-verdict, all `Invalid` to `Valid` (`Trusted` with their own root), all new
-probes whose list holds. Sixty-five BMFF files lose one informational code
-(below) and nothing else.
+report and as crJSON: 1,343 files, 8,710 runs a side, validation time
+2026-12-17T12:00:00Z, no exception and no exit 2. Twelve files change
+verdict, all new probes made for this release: seven whose list of parts
+holds and one with a box hash under an update manifest go from `Invalid` to
+`Valid` (`Trusted` with their own root), and four go from `Valid` or
+`Trusted` to `Invalid` (below). Sixty-five BMFF files lose one informational
+code, and one of them gains a sentence.
 
 **Two things a caller should know.** Four `StatusCode` cases are added (222
 contract symbols); a caller that matches every case exhaustively needs four
@@ -40,6 +42,18 @@ constraint.
 
 ### Fixed
 
+- **A wrong `Trusted` under an update manifest** (SPEC-022 amendment 9, up
+  to `0.13.0`). When the manifest an update manifest extends had a box
+  hash, a BMFF hash or a `c2pa.hash.data__1` that did not match, an older
+  manifest's `c2pa.hash.data` answered for it. A box hash that does match
+  was `claim.hardBindings.missing` there and is now `Trusted`.
+- **A wrong `Trusted` for a box hash listed only in
+  `gathered_assertions`** (SPEC-013 amendment 28, `0.11.0` to `0.13.0`). It
+  is `claim.hardBindings.missing`, as for the other hard bindings. Both
+  needed a trusted key. See `SECURITY.md`.
+- A URI of millions of slashes ended in PHP's out-of-memory error (SPEC-045
+  amendment 3, up to `0.13.0`). A path of more than 32 boxes is now
+  `assertion.missing`.
 - The hash of one part under a box or BMFF label (`c2pa.hash.boxes.part`)
   was counted as a second hard binding, so that an untouched file was
   `Invalid` (`assertion.multipleHardBindings`). No real file with one is
@@ -50,7 +64,9 @@ constraint.
 - A BMFF hash that excludes only the required boxes and the padding boxes
   `free` and `skip` no longer gives the informational
   `assertion.bmffHash.additionalExclusionsPresent`, as C2PA 2.4 §15.12.2
-  says and `c2patool` 0.29.1 does (SPEC-038 amendment 3). Most MP4, MOV,
+  says and `c2patool` 0.29.1 does (SPEC-038 amendment 3). When such a padding
+  box holds something, the explanation of the match says that it is not
+  covered by the signature (amendment 4). Most MP4, MOV,
   AVIF and HEIC files that `c2pa-rs` signs had it. No verdict and no
   failure code changes.
 

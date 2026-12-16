@@ -492,9 +492,13 @@ final readonly class Verifier
                 };
                 // SPEC-094: after a mismatch the signer's list of parts, if the claim makes one, decides in its place
                 // (C2PA 2.4 §15.12.4) — never for an init segment with fragments: the list is of one file's parts
-                if (! $this->bmffHash->hasFragments() && self::onlyMismatched($bound)) {
+                if (! $this->bmffHash->isStream() && self::onlyMismatched($bound)) {
                     $multiAsset = $this->multiAssetHash->check($binding, $stream, $store, self::exclusionAllowance($format));
                     if ($multiAsset !== null) {
+                        if ($multiAsset->code->isSuccess()) {   // a match replaces the failure; a reader is still told of it (amendment 5)
+                            $failed = array_values(array_filter($bound, static fn (ValidationStatus $s): bool => $s->code->isFailure()))[0];
+                            $multiAsset = new ValidationStatus($multiAsset->code, $multiAsset->url, sprintf('%s; the hard binding itself failed (%s: %s)', $multiAsset->explanation, $failed->code->value, $failed->explanation));
+                        }
                         $bound = [$multiAsset, ...array_filter($bound, static fn (ValidationStatus $s): bool => ! $s->code->isFailure())];
                     }
                 }

@@ -64,7 +64,8 @@ manifest no ingredient assertion reaches (ignored, as C2PA 2.4
 §15.11.3.3 directs, and rendered so the caller sees it is there), an
 ingredient naming a manifest the store does not hold
 (`ingredient.unknownProvenance`), CAWG identity assertions (refused),
-`c2pa.hash.boxes` and `c2pa.hash.collection.data` (refused by name),
+`c2pa.hash.boxes` outside JPEG and `c2pa.hash.collection.data` (refused by
+name),
 a part of a `c2pa.hash.multi-asset` located by a BMFF box or bound by a box
 or BMFF hash (refused; the parts it lists by offset are verified when the
 hard binding mismatches, and the report names each optional part that is
@@ -84,7 +85,7 @@ once before and was wrong: see `PRED-IMG-004` below.
 
 ## Findings so far
 
-The project keeps its own record. Thirty-three cases of a wrong `Valid` or
+The project keeps its own record. Thirty-five cases of a wrong `Valid` or
 `Trusted` have been found in it, all by the maintainers, one by the
 security review of a downstream module: two before any
 release, one after `0.1.0`, five, with eight ways to crash the verifier,
@@ -97,9 +98,10 @@ fixed in `0.2.8`, one found by a review of the whole of `src/` before
 `0.3.0`, fixed in it, one reported privately, fixed in `0.5.1`, one
 found by the trust matrix, fixed in `0.5.2`, five found by a review of
 the whole code base before `0.8.0`, fixed in it, two found by a fuzzer
-for the manifest graph, fixed in `0.8.1`, and six, with five ways to
+for the manifest graph, fixed in `0.8.1`, six, with five ways to
 crash the verifier and four to exhaust it, found by a security review of
-the whole code before `0.10.0`, fixed in it:
+the whole code before `0.10.0`, fixed in it, and two found by a review
+before `0.13.1`, fixed in it:
 
 - **2026-09-22, no hard binding** (`notes/step-47-no-hard-binding.md`).
   A correctly signed manifest with no `c2pa.hash.data` assertion — a
@@ -422,14 +424,32 @@ the whole code before `0.10.0`, fixed in it:
   9.8 MB file ended in a fatal out-of-memory error. All fixed before
   `0.13.0` (SPEC-093 amendments 2 and 3). A fuzz run over the TIFF
   fixtures after the fixes: 37,125 runs, no fault.
+- **2026-12-16, a review before `0.13.1`: which hard binding speaks for
+  the file** (`notes/step-616-one-hard-binding.md`). A Claude Code subagent
+  that had not written the code reviewed the changes since `0.13.0`
+  (`AI-LOG.md`); each finding was run again before it was fixed. Two cases
+  of a wrong `Trusted`, both older than the change under review. Neither
+  can be used without a trusted key.
+  - *An older binding answered for a newer manifest*, `0.1.0` to `0.13.0`.
+    Under an update manifest the search for the manifest that binds the
+    file knew `c2pa.hash.data` only. A nearer manifest whose box hash, BMFF
+    hash or `c2pa.hash.data__1` did not match was passed over. SPEC-022
+    amendment 9.
+  - *A box hash the signer does not vouch for*, `0.11.0` to `0.13.0`. A
+    `c2pa.hash.boxes` listed only in `gathered_assertions` counted as the
+    hard binding. SPEC-013 amendment 28.
+  - Not counted: a URI of millions of slashes in a small file ended in a
+    fatal out-of-memory error, `0.1.0` to `0.13.0` (SPEC-045 amendment 3).
 - **2026-12-16, the multi-asset hash before its release — not counted
   above, never released** (`notes/step-613-multi-asset-hash.md`,
-  `notes/step-614-prepare-0.13.1.md`). Found by the author of the code
-  while building it, no separate review. The first build read the list of
+  `notes/step-614-prepare-0.13.1.md`). The first two were
+  found by the author of the code while building it. The first build read the list of
   an init segment given with fragments, and so excused fragments the list
   does not cover; the list is now never read there. And a hostile 12 MB
-  file made one assertion be hashed 64 times (1.86 s). Both fixed before
-  `0.13.1` (SPEC-094 amendments 2 and 3).
+  file made one assertion be hashed 64 times (1.86 s). The review then found
+  the same fault in the claim's own references (376 s), and that a stream
+  given with an empty list of fragments still let the list decide. All
+  fixed before `0.13.1` (SPEC-094 amendments 2 to 5).
 
 build a *signed* manifest in which Y is absent and measure — is now
 tooling (`bin/make-absence-variants.php`) and part of every new spec.

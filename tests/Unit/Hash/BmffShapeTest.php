@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Hash\BmffHashCheck;
+use Provemark\C2paVerifier\Manifest\Assertion;
+use Provemark\C2paVerifier\Manifest\Manifest;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
@@ -146,6 +149,63 @@ it('AC5: the informational code, as 0.29.1 reports it (amendment 3)', function (
         }
         expect(spec038Has($ours, 'assertion.bmffHash.additionalExclusionsPresent'))->toBe($reported, $relative);
     }
+})->group('SPEC-038');
+
+it('amendment 4: a match names the free and skip boxes it does not cover', function (): void {
+    $explain = static function (string $bytes): string {
+        $stream = fopen('php://memory', 'w+b');
+        assert($stream !== false);
+        fwrite($stream, $bytes);
+        rewind($stream);
+        foreach ((new Verifier)->verify($stream)->result->statuses as $status) {
+            if ($status->code === StatusCode::AssertionBmffHashMatch) {
+                return $status->explanation;
+            }
+        }
+        throw new RuntimeException('no match');
+    };
+    $signed = (string) file_get_contents(Corpus::fixtures().'/fixture-signed.mp4');
+
+    // anyone may append one, and c2patool 0.29.1 calls the file valid as well (C2PA 2.4 §15.12.2)
+    expect($explain($signed.pack('N', 28).'free'.str_repeat('x', 20)))->toContain('not covered by the signature: 1 free or skip box(es) with 20 bytes of content')
+        ->and($explain($signed.pack('N', 12).'skip'.'1234'))->toContain('1 free or skip box(es) with 4 bytes')
+        ->and($explain($signed.pack('N', 8).'free'))->not->toContain('not covered')   // nothing in it to say
+        ->and($explain($signed))->not->toContain('not covered');
+})->group('SPEC-038');
+
+it('amendment 4: a free box the hash covers is not named', function (): void {
+    $bytes = file_get_contents(Corpus::fixtures().'/fixture-signed.mp4').pack('N', 28).'free'.str_repeat('x', 20);
+    $stream = fopen('php://memory', 'w+b');
+    assert($stream !== false);
+    fwrite($stream, $bytes);
+    rewind($stream);
+    $signed = spec074Store('fixture-signed.mp4')->active;
+    $assertion = $signed->assertions['c2pa.hash.bmff.v3'];
+    $data = $assertion->data;
+    assert(is_array($data) && is_array($data['exclusions']));
+    // the same assertion without /free, its digest over every other top-level box computed here
+    $data['exclusions'] = array_values(array_filter($data['exclusions'], static fn (mixed $e): bool => is_array($e) && $e['xpath'] !== '/free'));
+    $hash = hash_init('sha256');
+    for ($at = 0; $at < strlen($bytes); $at += $length) {
+        $length = (int) hexdec(bin2hex(substr($bytes, $at, 4)));
+        if (! in_array(substr($bytes, $at + 4, 4), ['ftyp', 'uuid'], true)) {
+            hash_update($hash, pack('J', $at).substr($bytes, $at, $length));
+        }
+    }
+    $data['hash'] = new CborBytes(hash_final($hash, true));
+    $class = new ReflectionClass(Manifest::class);
+    $manifest = $class->newInstanceWithoutConstructor();
+    foreach ($class->getProperties() as $property) {
+        $property->setValue($manifest, $property->getName() === 'assertions'
+            ? ['c2pa.hash.bmff.v3' => new Assertion($assertion->label, $assertion->box, $data)]
+            : $property->getValue($signed));
+    }
+    $statuses = (new BmffHashCheck)->check($manifest, $stream);
+
+    expect($statuses)->toHaveCount(1)
+        ->and($statuses[0]->code)->toBe(StatusCode::AssertionBmffHashMatch)
+        ->and($statuses[0]->explanation)->toContain('4 top-level box(es)')
+        ->and($statuses[0]->explanation)->not->toContain('not covered');
 })->group('SPEC-038');
 
 it('AC6: nothing else moves', function (): void {

@@ -116,10 +116,19 @@ final readonly class BmffHashCheck
         private int $maxExclusions = self::DEFAULT_MAX_EXCLUSIONS,
         private int $maxSubsets = self::DEFAULT_MAX_SUBSETS,
         private int $maxRanges = self::DEFAULT_MAX_RANGES,
+        private bool $isStream = false,
     ) {}
 
-    /** Whether the asset is more files than the one verified (SPEC-028): nothing over that one file alone answers for it. */
-    public function hasFragments(): bool
+    /**
+     * Whether the caller gave a stream of several files (SPEC-028), with its fragments or without any: nothing over the
+     * one file alone answers for it (SPEC-094 amendments 2 and 5).
+     */
+    public function isStream(): bool
+    {
+        return $this->isStream || $this->hasFragments();
+    }
+
+    private function hasFragments(): bool
     {
         return ! (is_array($this->fragments) && $this->fragments === []);
     }
@@ -218,7 +227,7 @@ final readonly class BmffHashCheck
             )];
         }
 
-        $matched = sprintf('the %s hash of %d top-level box(es) matches, each bound to its own offset', $assertion['alg'], count($included));
+        $matched = sprintf('the %s hash of %d top-level box(es) matches, each bound to its own offset', $assertion['alg'], count($included)).self::uncovered($boxes, $included);
         if ($assertion['merkle'] !== null) {
             $topLevel = array_values(array_filter($boxes, static fn (array $box): bool => substr_count($box['path'], '/') === 1));
 
@@ -226,6 +235,28 @@ final readonly class BmffHashCheck
         }
 
         return [...$notes, new ValidationStatus(StatusCode::AssertionBmffHashMatch, $url, $matched)];
+    }
+
+    /**
+     * SPEC-038 amendment 4: the top-level free and skip boxes that hold something and that the hash passed over. They are
+     * allowed (C2PA 2.4 §15.12.2) and no code names them, but anyone may change or add one, and a sample table may point
+     * into one.
+     *
+     * @param  list<array{offset: int, length: int, type: string, path: string}>  $boxes
+     * @param  list<array{offset: int, length: int}>  $included
+     */
+    private static function uncovered(array $boxes, array $included): string
+    {
+        $hashed = array_flip(array_column($included, 'offset'));
+        $count = $bytes = 0;
+        foreach ($boxes as $box) {
+            if (in_array($box['path'], ['/free', '/skip'], true) && $box['length'] > 8 && ! isset($hashed[$box['offset']])) {
+                $count++;
+                $bytes += $box['length'] - 8;
+            }
+        }
+
+        return $count === 0 ? '' : sprintf('; not covered by the signature: %d free or skip box(es) with %d bytes of content', $count, $bytes);
     }
 
     /**

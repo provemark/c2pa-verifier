@@ -58,7 +58,7 @@ final readonly class FragmentedVerifier
         // that knows this call's fragments, so one handed in at construction time
         // could not be used. An earlier draft took one and quietly ignored it, which
         // PHPStan caught and which would have read as a seam that was not one.
-        return (new Verifier(bmffHash: new BmffHashCheck(fragments: $fragments), mlDsa: $this->mlDsa))
+        return (new Verifier(bmffHash: new BmffHashCheck(fragments: $fragments, isStream: true), mlDsa: $this->mlDsa))
             ->verify($init, $settings, $validationTime);
     }
 

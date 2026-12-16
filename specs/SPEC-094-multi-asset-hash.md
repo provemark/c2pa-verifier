@@ -342,6 +342,20 @@ this text, the difference goes to the maintainer before any code is written.
    hashed 1,000 times (30 s, and 376 s for 12,000). Now once: 0.08 s and
    0.23 s. Pinned by a test with room to spare (21 s before, under 2 s).
 
+5. **2026-12-16, step 617, found by an independent review.**
+   - *Text.* When a match replaces the hard binding's failure, the failure
+     left the report. The match's explanation now ends with its code and
+     reason. No code and no verdict changes.
+   - *A stream without fragments.* Amendment 2 keeps the list away from an
+     init segment given with its fragments. `FragmentedVerifier` with an
+     empty list of fragments slipped past that: the list over the init
+     segment made it `Trusted`. Now the list is never read there. The same
+     file given to `Verifier` as one file stays `Trusted`, as in `c2patool`
+     0.29.1: every byte of it is covered (`binding-kind/list-fragments.jpg`).
+
+   **Weight B**: the second point moves a verdict of code that was never
+   released.
+
 ## Traceability
 
 Every acceptance criterion maps to at

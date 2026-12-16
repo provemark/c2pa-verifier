@@ -281,6 +281,19 @@ settled by adopting their proposals.
    refused here before it, so `mdat-merkle/six-blocks.mp4` and
    `pixel-shape/pixel-shape.mp4` were added to the list: both keep it.
 
+4. **2026-12-16, step 617, found by an independent review** — the match's
+   explanation names what the hash passed over. Amendment 3 took the
+   informational code away from files that exclude only `free` and `skip`
+   besides the required boxes, and called the lost hint useless, as it did
+   not name the boxes. Naming them is useful: anyone may append or change such a box, and the sample table of a signer who
+   means harm may point into it. When a top-level `free` or `skip` box that
+   the hash left out holds anything, `assertion.bmffHash.match` ends with
+   *"not covered by the signature: 1 free or skip box(es) with 20 bytes of
+   content"*. An empty one (8 bytes, as `c2pa-rs` writes) is not mentioned.
+   `c2patool` 0.29.1 says nothing here.
+
+   **Weight C**: a text. No code and no verdict changes.
+
 ## Traceability
 
 Filled when status becomes `implemented`.

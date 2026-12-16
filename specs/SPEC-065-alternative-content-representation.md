@@ -158,6 +158,19 @@ final readonly class AlternativeContentCheck   // built in Provemark\C2paVerifie
   another reading.
   *Status 2026-10-09 (step 336):* decided by Maurice van Loon with the approval: as proposed.
 
+## Amendments
+
+1. **2026-12-16, step 617, found by an independent review** — a text. An
+   original preservation image may be named by its index in the multi-asset
+   hash's parts. `assertion.alternativeContentRepresentation.match` then
+   says that the index is inside the list. It was given just as well when
+   that part had been removed from the file, and could be read as "the
+   original is here". The explanation now adds *"whether that part is still
+   in the file is not said here"*; `assertion.multiAssetHash.match` names
+   the missing parts. `c2patool` 0.29.1 gives no such code at all.
+
+   **Weight C**: no code and no verdict changes.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

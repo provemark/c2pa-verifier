@@ -263,6 +263,11 @@ it('AC3, AC7: the explanation names the fault', function (): void {
         ->and(spec094Status(spec094Probe('store-in-two-parts'), SPEC094_MISMATCH)->explanation)->toContain('no part holds the manifest store');
 })->group('SPEC-094');
 
+it('amendment 5: a match says that the hard binding failed, and why', function (): void {
+    expect(spec094Status(spec094Probe('optional-missing'), SPEC094_MATCH)->explanation)
+        ->toContain('the hard binding itself failed (assertion.dataHash.mismatch: data hash does not match');
+})->group('SPEC-094');
+
 it('AC9: a form that is not read says so', function (string $name, string $form): void {
     expect(spec094Status(spec094Probe($name), SPEC094_MALFORMED)->explanation)->toContain('not supported by this verifier')->toContain($form);
 })->with([['bmff-box-locator', 'bmffBox'], ['boxes-part', 'c2pa.hash.boxes.part']])->group('SPEC-094');

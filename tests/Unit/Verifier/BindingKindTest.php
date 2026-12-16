@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
+use Provemark\C2paVerifier\Verifier\FragmentedVerifier;
+use Provemark\C2paVerifier\Verifier\VerificationReport;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
 /*
@@ -58,3 +60,16 @@ it('a box hash the claim only gathers is no hard binding of its own', function (
     expect(step616Verify('box-gathered'))->toBe(['Invalid', ['claim.hardBindings.missing']])
         ->and(step616OracleState('box-gathered'))->toBeNull();   // "claim missing hard binding", no report
 })->group('SPEC-013');
+
+it('AC8: a list that covers the one file given decides, but never for a stream, not even one given without its fragments', function (string $name): void {
+    $path = Corpus::fixtures()."/binding-kind/{$name}.jpg";
+    $settings = TrustSettings::fromJson((string) file_get_contents(Corpus::fixtures().'/binding-kind/probe-root.settings.json'));
+    $alone = fopen($path, 'rb');
+    $init = fopen($path, 'rb');
+    assert($alone !== false && $init !== false);
+    $state = static fn (VerificationReport $report): array => [$report->result->state->value, in_array('multiAssetHash', $report->result->checksPerformed, true)];
+
+    expect($state((new Verifier)->verify($alone, $settings)))->toBe(['Trusted', true])
+        ->and(step616OracleState($name))->toBe('Trusted')
+        ->and($state((new FragmentedVerifier)->verify($init, [], $settings)))->toBe(['Invalid', false]);
+})->with(['list-one-file', 'list-fragments'])->group('SPEC-094');
