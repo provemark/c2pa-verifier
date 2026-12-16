@@ -281,7 +281,8 @@ it('AC14: nothing else in the corpus carries a box hash', function (): void {
     }
     sort($found);
     $variants = array_map(static fn (string $f): string => 'box-hash/'.basename($f), glob(Corpus::fixtures().'/box-hash/*.jpg') ?: []);
-    $expected = [...$variants, 'binding/hard-binding-boxes.bin', 'binding/hard-binding-boxes.png', 'hard-binding-redacted/hash-boxes-relative.png', SPEC090_BING];
+    $expected = [...$variants, 'binding/hard-binding-boxes.bin', 'binding/hard-binding-boxes.png', 'hard-binding-redacted/hash-boxes-relative.png', SPEC090_BING,
+        'multi-asset/boxes-part.jpg'];   // a c2pa.hash.boxes.part, the hash of one part and no hard binding (SPEC-094)
     sort($expected);
 
     expect($found)->toBe($expected)

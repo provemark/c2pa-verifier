@@ -13101,3 +13101,10 @@ README are where the disclosure lives.
 - Produced: `specs/SPEC-094-multi-asset-hash.md` (draft), `notes/step-611-spec-094-draft.md`, `NOTES.md`.
 - Measured: `c2patool` 0.29.1 on the corpus's Pixel 10 file and the sample of `c2pa-rs` issue 1890, as signed and with parts removed, cut, changed and appended; the same variants of the corpus file here. Read: C2PA 2.4 §18.9, §15.12.4, §A.2; `multi_asset_hash.rs` of `c2pa` 0.92.8.
 - Decided by Maurice: none yet; the draft has three blocking questions.
+
+## 2026-12-16 — Step 612: SPEC-094 approved, probes measured, tests red
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: why this verifier would not follow `c2patool` on the draft's differences; whether `c2patool` has a fault here; then "ja" to adapting and approving SPEC-094 and writing the red tests.
+- Produced: `specs/SPEC-094-multi-asset-hash.md` (approved; amendment 1 proposed), `bin/make-multi-asset-variants.php`, `tests/Fixtures/multi-asset/` (51 probes, two settings files, README), `tests/Fixtures/c2patool/multi-asset/` (58 answers), `tests/Unit/Hash/MultiAssetHashTest.php`, `tests/Unit/Hash/BoxHashCheckTest.php` (its corpus guard names one probe), `notes/step-612-spec-094-red.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1 on every probe and on seven variants of the Pixel 10 file; a fully excluded part changed after signing, still `Trusted` there; `vendor/bin/pest tests/Unit/Hash/MultiAssetHashTest.php`: 53 failed, 6 passed.
+- Decided by Maurice: approve SPEC-094, following `c2patool` except for the limit of 64 parts.

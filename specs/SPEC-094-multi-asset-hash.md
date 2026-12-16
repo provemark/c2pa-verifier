@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-16 (step 612; the open questions as answered there) |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -75,8 +75,9 @@ and that only what the signer marked optional is missing.
      it exactly;
    - an exclusion beyond the store is allowed only in the first part, where
      SPEC-069 allows it for the file's format;
-   - a hash over nothing binds nothing (SPEC-068), so a part of length 0 is
-     refused too.
+   - a part with bytes whose exclusions leave none of them to hash is
+     refused (SPEC-068). A part of length 0 is allowed, as §15.12.4 has it
+     ("non-negative"): it leaves no byte unchecked.
 
    Any fault there is `mismatch`.
 7. **Every byte.** The parts that are there end exactly at the end of the
@@ -87,15 +88,17 @@ and that only what the signer marked optional is missing.
    - On a match, the hard binding's mismatch is not recorded. Its
      informational codes stay. The explanation names each missing part, by
      place and length.
-   - On a failure, see open question 1.
+   - On a failure, the multi-asset code replaces the hard binding's
+     mismatch, as in `c2patool`.
    - `checks_performed` gains `multiAssetHash` when the list was read.
 
 **Out of scope** (each needs its own spec before it may be built)
 
 - A `bmffBox` locator (`mpvd`, Motion Photo in HEIC), and parts bound by a
   box hash or a BMFF hash (`c2pa.hash.boxes.part`, `c2pa.hash.bmff.*.part`).
-  Not in `c2patool` either, and no file is known. The file stays `Invalid`:
-  open question 3.
+  Not in `c2patool` either, and no file is known. Such a list is
+  `malformed`, as in `c2patool`, with an explanation that says this verifier
+  does not support the form.
 - The multi-asset hash under an update manifest. The store has grown, so
   the signed offsets no longer fit, and §15.12.4 does not say how to move
   them.
@@ -155,7 +158,7 @@ made in the test from its bytes; nothing is signed again.
   - Given, one at a time: a reference whose hash does not match, also on a
     missing optional part; a part whose exclusion covers more than the
     store; an exclusion in the second part; exclusions that leave nothing
-    of a part; a part of length 0
+    of a part that has bytes
   - Then each is `assertion.multiAssetHash.mismatch` and `Invalid`.
 
 - **AC8 — only after a mismatch** *(error path)*
@@ -168,7 +171,13 @@ made in the test from its bytes; nothing is signed again.
 - **AC9 — a form this verifier does not read** *(error path)*
   - Given a part with a `bmffBox` locator, or a reference to a
     `c2pa.hash.boxes.part`
-  - Then the file is `Invalid`, with the codes of open question 3.
+  - Then `assertion.multiAssetHash.malformed`, `Invalid`, and an explanation
+    that says the form is not supported here.
+
+- **AC12 — a part of length 0 is allowed**
+  - Given a list with a part of length 0 between two others, its hash that
+    of no bytes
+  - Then `assertion.multiAssetHash.match`, as `c2patool` 0.29.1.
 
 - **AC10 — the vocabulary grows by four codes, verbatim**
   - Then `StatusCode` has the four codes of §15.2.2, `match` a success, the
@@ -235,30 +244,66 @@ final readonly class MultiAssetHashCheck
 
 ## Open questions
 
-1. **What a failed list reports** *(blocking)*. §15.12.4 forbids the hard
-   binding's failure codes only on a match. `c2patool` drops them on a
-   failure too and gives the `multiAssetHash` code alone. Options: (a) both
-   codes; (b) the `multiAssetHash` code alone. Proposal: (a). Both are
-   true, a caller that looks for `assertion.dataHash.mismatch` today keeps
-   finding it, and the verdict is the same.
-2. **How a missing part is shown** *(blocking)*. A `Trusted` file of which a
-   part is gone is right by the specification, but a reader may want to
-   know. Proposal: in the explanation of `assertion.multiAssetHash.match`,
-   and no code of our own, because the project has no own vocabulary.
-3. **A form we do not read** *(blocking)*. Proposal: the hard binding's
-   mismatch stands and `general.error` beside it says which form is not
-   supported, as for other unsupported bindings. `c2patool` says
-   `malformed` for a `bmffBox` (read, not measured), which would blame the
-   file for what the verifier lacks.
-4. **Which formats** *(non-blocking)*. Only JPEG is measured. Proposal: all
-   formats, because the rules do not depend on it; AC8's and AC9's probes
-   include one PNG or MP4.
-5. **The limit of 64 parts** *(non-blocking)*. The real files have two and
-   three. `c2patool` has no limit. Proposal: 64, so that a hostile list is
-   bounded.
-6. **Release** *(non-blocking)*. Four codes are added to the public
-   contract, so by the rule so far this is a minor, 0.14.0, together with
-   step 610.
+*Answered by the maintainer on approval, 2026-12-16 (step 612).* The draft
+proposed to differ from `c2patool` in questions 1 and 3 and on a part of
+length 0. None of those differences prevents a wrong `Valid`, so by ADR-0005
+none is kept. Wherever `c2patool` 0.29.1's answer on a probe differs from
+this text, the difference goes to the maintainer before any code is written.
+
+1. **What a failed list reports.**
+   *Status 2026-12-16 (step 612):* The `multiAssetHash` code alone, as
+   `c2patool` (measured on the Pixel variants).
+2. **How a missing part is shown.**
+   *Status 2026-12-16 (step 612):* In the explanation of
+   `assertion.multiAssetHash.match`; no code of our own.
+3. **A form we do not read.**
+   *Status 2026-12-16 (step 612):* `assertion.multiAssetHash.malformed`, as
+   `c2patool` (read, to be measured on the probes), the explanation saying
+   that the form is not supported here.
+4. **Which formats.**
+   *Status 2026-12-16 (step 612):* All: the rules do not depend on the format. One probe
+   is a PNG.
+5. **The limit of 64 parts.**
+   *Status 2026-12-16 (step 612):* Kept, though `c2patool` has none: every parser
+   here has a hard limit, so that a hostile list is bounded.
+6. **Release.**
+   *Status 2026-12-16 (step 612):* A minor, 0.14.0, with step 610, on the maintainer's word.
+
+## Amendments
+
+1. **2026-12-16, step 612, found by measuring the probes** *(proposed, not
+   approved)* — 51 probes and seven Pixel variants, judged by `c2patool`
+   0.29.1. On most it answers as this specification says. Where it does not:
+
+   **Follow it: two changes.**
+   - **A part of length 0 is refused**, `mismatch`. `c2patool` says "no data
+     to hash". Scope item 6 and AC12 had it allowed, from reading the code.
+     AC12 goes; the case joins AC7.
+   - **Under an update manifest the list is read too.** `c2patool` gives
+     `assertion.multiAssetHash.mismatch` there, where AC8 had the hard
+     binding's own code. The store has grown, so the signed places no longer
+     fit and the store is not covered: the list cannot match. The update
+     manifest leaves AC8 and scope item 1, and joins AC7.
+
+   **Stay stricter: no change to the text, named here.**
+   - **Exclusions inside a part.** `c2patool` calls a file `Trusted` whose
+     second part is excluded whole, and it stays `Trusted` after every byte
+     of that part is changed. The same with four bytes of the image, or of
+     the second part, excluded. It reports no informational code for it.
+     Here each is `mismatch` (SPEC-068, SPEC-069): the reason ADR-0005 asks
+     for, trust in bytes nobody signed. Only the signer can write such a
+     list.
+   - **65 parts, and a length whose end passes the largest integer**:
+     `malformed` here, `Trusted` there. Bounds on the input.
+   - **Two faults at once.** The whole list is read before anything is
+     hashed, so a gap after a part with a wrong hash is `malformed` here and
+     `mismatch` there. `Invalid` in both.
+
+   No `c2patool` report at all, `Invalid` here: a malformed or missing hard
+   binding, and an assertion that the claim does not list.
+
+   **Weight A**: the first change turns a file this text would have called
+   `Trusted` into `Invalid`.
 
 ## Traceability
 
@@ -267,4 +312,15 @@ least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1–AC11             | —                           | —                    |
+| AC1 | tests/Unit/Hash/MultiAssetHashTest.php :: AC1: the optional part removed; AC1: the same in a probe of three parts… / SPEC-094 | — |
+| AC2 | tests/Unit/Hash/MultiAssetHashTest.php :: AC2: the file as signed does not change / SPEC-094 | — |
+| AC3 | tests/Unit/Hash/MultiAssetHashTest.php :: AC3, AC4: what is there must be what was signed… / SPEC-094 | — |
+| AC4 | tests/Unit/Hash/MultiAssetHashTest.php :: AC3, AC4: what is there must be what was signed… / SPEC-094 | — |
+| AC5 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold / SPEC-094 | — |
+| AC6 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold / SPEC-094 | — |
+| AC7 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold / SPEC-094 | — |
+| AC8 | tests/Unit/Hash/MultiAssetHashTest.php :: AC8: only after a mismatch, and only a list the claim makes / SPEC-094 | — |
+| AC9 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold; AC9: a form that is not read says so / SPEC-094 | — |
+| AC10 | tests/Unit/Hash/MultiAssetHashTest.php :: AC10: the vocabulary grows by four codes, verbatim / SPEC-094 | — |
+| AC11 | the corpus before and after, and the drift alarms | — |
+| AC12 | amendment 1 moves it to AC7 | — |
