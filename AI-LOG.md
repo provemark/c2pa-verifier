@@ -13073,3 +13073,10 @@ README are where the disclosure lives.
 - Produced: `tests/Unit/Trust/TrustAnchorsTest.php` (`Spec031Clock`, `spec031Now()`, `spec031Verify` takes a time), `tests/Unit/Verifier/RevocationSourceCasTest.php` (AC6), `tests/Unit/Verifier/RevocationSourceTest.php` (amendment 5, `spec086Parent` takes a time), `notes/step-607-one-clock-per-comparison.md`, `NOTES.md`.
 - Measured: the CI log of run 48257615689; a scratch script verifying 140 file/settings pairs at two instants one second apart (26 differ today, 102 in 2040); AC7 with a forced one-second skew (1 failed, the CI difference); `vendor/bin/pest --group=SPEC-031|SPEC-086|SPEC-087` (12, 52, 25 passed); `composer check`; `vendor/bin/pest --parallel`.
 - Decided by Maurice: step 607 as proposed.
+
+## 2026-12-16 — Step 608: Pint 1.33, past its advisory
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: whether the verifier needs an update (specification, upstream, downstream); then "ja" to updating Pint and committing it locally.
+- Produced: `composer.json` (`laravel/pint` `^1.33`), `notes/step-608-pint-1.33.md`, `NOTES.md`.
+- Measured: `composer audit` (one advisory before, none after); `composer check` 1,870 passed, 1 skipped.
+- Decided by Maurice: update Pint, commit locally.
