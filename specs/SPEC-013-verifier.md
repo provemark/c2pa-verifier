@@ -349,8 +349,8 @@ a short one) are made in the tests.
   data-hash checks as SPEC-011/012 implemented them). Read 2026-09-21.
 - Oracle: `c2patool 0.27.22` — every JSON under
   `tests/Fixtures/c2patool/` (steps 14, 21, 23, 24, 26); the drift alarms
-  (AC10–AC13, AC17) compare with `c2patool` 0.29.0 since amendment 25,
-  under `tests/Fixtures/c2patool/0.29.0/`; its exit
+  (AC10–AC13, AC17) compare with `c2patool` 0.29.1 since amendment 27,
+  under `tests/Fixtures/c2patool/0.29.1/`; its exit
   messages on `fixture-unsigned.*` (`Error: No claim found`) and
   `jpeg/not-a-jpeg.bin` (`Error: Unsupported file type`), measured
   2026-09-21 in step 28's preparation; its behaviour after a signature
@@ -713,6 +713,23 @@ final class ManifestException extends \RuntimeException
 
     Approved with SPEC-093 (its open question 7) by Maurice van Loon,
     2026-12-08.
+
+27. **2026-12-16, step 609, the drift alarms move to `c2patool` 0.29.1**
+    *(approved by Maurice van Loon, 2026-12-16)* — `c2patool` 0.29.1
+    (`c2pa` 0.92.8) was run on the 116 recorded files of amendment 25, each
+    with the same settings. The answers are under
+    `tests/Fixtures/c2patool/0.29.1/`. They replace 0.29.0's, which nothing
+    but the alarms read; `DRIFT_ORACLE` names the version.
+    - **Control.** 0.29.0, run again the same way, gave 115 of its 116
+      recorded answers byte for byte. The other one is the remote Photoshop
+      file: its signing certificate has expired since, so its answer now has
+      `signingCredential.expired`.
+    - **What moved.** No state and no failure code. The three Truepic files
+      and the remote Photoshop file lose `assertion.dataHash.match`, which
+      0.29.0 reported beside `assertion.dataHash.mismatch`. This verifier
+      never reported both.
+    - No file is more lenient in 0.29.1, no named exception changes, and no
+      criterion's expectation moves.
 
 ## Traceability
 

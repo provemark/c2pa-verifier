@@ -7,6 +7,6 @@ Two per file: `<name>.json` (no settings — every file is `Valid` with
 themselves; regenerating the matrix regenerates these. See
 `../../matrix/README.md`.
 
-Since step 554 the drift alarm (SPEC-013 AC17) reads `c2patool` 0.29.0's
-answers, recorded the same two ways on 2026-11-22, under
-`../0.29.0/matrix/`. They equal these in state and failure codes.
+Since step 609 the drift alarm (SPEC-013 AC17) reads `c2patool` 0.29.1's
+answers, recorded the same two ways on 2026-12-16, under
+`../0.29.1/matrix/`. They equal these in state and failure codes.

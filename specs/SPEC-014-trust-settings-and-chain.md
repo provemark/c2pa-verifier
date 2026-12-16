@@ -812,6 +812,11 @@ Deptrac: `Trust` → `Manifest`, `Report` (already), plus `Cose`, `Support`.
     `expired-signer-*` probes of the time-stamp matrices). Under
     `trust/full.settings.json` and without settings nothing differs.
 
+13. **2026-12-16, step 609, with SPEC-013 amendment 27** *(approved by
+    Maurice van Loon, 2026-12-16)* — AC10 reads the `c2patool` 0.29.1
+    answers under `tests/Fixtures/c2patool/0.29.1/`. The 22 states are the
+    same as in 0.29.0.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

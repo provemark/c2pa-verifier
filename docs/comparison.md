@@ -4,9 +4,9 @@ Measured against `c2patool` 0.27.22 (`c2pa/0.90.22`), last reviewed
 2026-09-24, over the five fixture corpora — 22 own variants, 24 files of
 `c2pa-org/public-testfiles`, 17 of `c2pa-rs`'s own fixtures, 7 from other
 writers and 23 of the algorithm matrix, 93 in all — plus the signed
-absence variants. Since step 554 (2026-11-22) the drift alarms compare
-with `c2patool` 0.29.0's answers on the same 116 recordings
-(`tests/Fixtures/c2patool/0.29.0/`); no file is more lenient there and no
+absence variants. Since step 609 (2026-12-16) the drift alarms compare
+with `c2patool` 0.29.1's answers on the same 116 recordings
+(`tests/Fixtures/c2patool/0.29.1/`); no file is more lenient there and no
 named exception changed. The drift alarms run all of it on every `composer
 check`: four of them from the lists in `tests/Pest.php`, the fifth in
 `tests/Unit/Verifier/MatrixTest.php`. The exceptions below are those
@@ -18,7 +18,7 @@ strictness must prevent a wrong `Valid` or trust in something unchecked.
 **And against `c2patool` 0.28.0** (`c2pa` 0.91.0, released 2026-09-22),
 measured on 2026-09-24 over the whole corpus (steps 107–118). The pinned
 oracle, whose JSON the drift alarms compared with, stayed 0.27.22 until
-step 554 moved it to 0.29.0.
+step 554 moved it to 0.29.0 and step 609 to 0.29.1.
 0.28.0's answers are recorded where a criterion rests on them, under
 `tests/Fixtures/c2patool/anchors/`, `x5chain/` and `absence/`. Of the 14
 files whose result 0.28.0 changed, every one has been examined:
@@ -157,10 +157,27 @@ first two by `X509_STRICT`, the third because OpenSSL cannot decode the
 key (step 563). Its native chain check does not look at them (read, not
 run). Here
 they are profile faults (`signingCredential.invalid`), and every one of
-them is `Invalid` on both sides (step 559, SPEC-061 amendment 8). Since
-step 554 the drift alarms compare with 0.29.0. Over their 116
+them is `Invalid` on both sides (step 559, SPEC-061 amendment 8). From
+step 554 to step 609 the drift alarms compared with 0.29.0. Over their 116
 recordings, only the three Truepic files and the remote Photoshop file
 move, to `Invalid`, as here.
+
+**And against `c2patool` 0.29.1** (`c2pa` 0.92.8, released 2026-12-11),
+compared with 0.29.0 on 2026-12-16 over all 962 media files under
+`tests/Fixtures/`, without settings and with the test certificates' trust
+settings (step 609). No state moved and no failure code moved. Three
+things differ:
+- `assertion.bmffHash.additionalExclusionsPresent` is no longer reported
+  for an excluded `/free` or `/skip` (72 of 1,924 runs). This verifier
+  still reports it.
+- `assertion.dataHash.match` is no longer reported beside
+  `assertion.dataHash.mismatch` (18 runs). It never was here.
+- The error text for an incomplete JPEG manifest is clearer (8 runs).
+
+It also reads `c2pa.hash.multi-asset` when the hard binding fails. No file
+of the corpus shows it, but a Pixel photo whose trailing video was removed
+does: `Trusted` there under the C2PA Trust List, `Invalid` here
+(`assertion.dataHash.mismatch`).
 
 **Since 0.2.0** (SPEC-033 to SPEC-040), every new rule was measured on
 signed probes under **both** versions before it was built. Their answers
@@ -182,7 +199,8 @@ Where the two versions differ, this verifier follows 0.28.0:
   those two.
 
 The drift alarms compared with 0.27.22's recorded JSON until step 554,
-and since then with 0.29.0's. None of these rows moves an alarm in either.
+then with 0.29.0's, and since step 609 with 0.29.1's. None of these rows
+moves an alarm in any of them.
 
 ## Where `c2patool` can do more
 

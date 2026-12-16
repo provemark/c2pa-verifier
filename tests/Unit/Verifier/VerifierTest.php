@@ -13,7 +13,7 @@ use Provemark\ContentCredentials\Core\Reading\ManifestStoreParser;
 /*
  * SPEC-013: the Verifier — one call from file to verdict. The oracle is
  * every c2patool 0.27.22 JSON under tests/Fixtures/c2patool/ (steps 14–26),
- * and for the drift alarms c2patool 0.29.0's (DRIFT_ORACLE, amendment 25),
+ * and for the drift alarms c2patool 0.29.1's (DRIFT_ORACLE, amendments 25, 27),
  * its exit messages on unsigned and unknown files (step 28), and the sister
  * library's ManifestStoreParser reading our report.
  */
@@ -478,7 +478,7 @@ it('AC11: a store with more than one manifest is measured like any other, its in
         $oracle = $c2patool($name);
         $expected = $oracle['validation_state'];
         if (in_array($name, SPEC013_PUBLIC_TSA_NOT_CONFIGURED, true)) {
-            // the Truepic files: Invalid in c2patool 0.29.0 too, for the exclusion that holds the store and other
+            // the Truepic files: Invalid in c2patool 0.29.1 too, for the exclusion that holds the store and other
             // bytes (SPEC-012 amendment 7); here also expired, their TSA reaching no configured anchor
             expect($oracle['validation_state'])->toBe('Invalid', $name)
                 ->and(spec013OracleFailures($oracle))->toContain('assertion.dataHash.mismatch');
@@ -537,7 +537,7 @@ it('AC13: the writers corpus is a fourth drift alarm — c2patool\'s state unles
         $oracle = spec013DriftOracle("writers/{$name}");
         $expected = $oracle['validation_state'];
         if (in_array($name, SPEC013_WRITERS_REMOTE, true)) {
-            // c2patool 0.29.0 fetches the remote manifest and finds the data hash broken; nothing is fetched here
+            // c2patool 0.29.1 fetches the remote manifest and finds the data hash broken; nothing is fetched here
             expect($oracle['validation_state'])->toBe('Invalid', $name);
         }
         if (in_array($name, array_merge(SPEC013_WRITERS_MULTI, SPEC013_WRITERS_REMOTE, SPEC013_WRITERS_TSA_NOT_CONFIGURED), true)) {

@@ -13080,3 +13080,10 @@ README are where the disclosure lives.
 - Produced: `composer.json` (`laravel/pint` `^1.33`), `notes/step-608-pint-1.33.md`, `NOTES.md`.
 - Measured: `composer audit` (one advisory before, none after); `composer check` 1,870 passed, 1 skipped.
 - Decided by Maurice: update Pint, commit locally.
+
+## 2026-12-16 — Step 609: the drift alarms compare with c2patool 0.29.1
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja" to recording the answers of `c2patool` 0.29.1 and drafting the amendment on `/free` and `/skip`.
+- Produced: `tests/Fixtures/c2patool/0.29.1/` (116 answers, replacing `0.29.0/`), `tests/Pest.php`, two test comments, SPEC-013 amendment 27, SPEC-014 amendment 13, `docs/comparison.md`, four fixture READMEs, `notes/step-609-drift-alarms-0.29.1.md`, `NOTES.md`.
+- Measured: 0.29.0 against its own recorded answers (115 of 116 byte for byte); 0.29.1 on the same 116; both over 962 media files, two settings each (0 states moved, 98 runs differ); the exclusions of every BMFF file through `c2patool --detailed`; six answers changed by hand, each turning its alarm red; `composer check`; `vendor/bin/pest --parallel`.
+- Decided by Maurice: move the alarms to 0.29.1.

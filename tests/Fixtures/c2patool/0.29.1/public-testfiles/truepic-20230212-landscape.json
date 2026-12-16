@@ -218,11 +218,6 @@
           "code": "assertion.hashedURI.match",
           "explanation": "hashed uri matched: self#jumbf=/c2pa/com.truepic:urn:uuid:03cf7b6b-11bc-4b2e-b760-b515a4e1141c/c2pa.assertions/c2pa.hash.data",
           "url": "self#jumbf=/c2pa/com.truepic:urn:uuid:03cf7b6b-11bc-4b2e-b760-b515a4e1141c/c2pa.assertions/c2pa.hash.data"
-        },
-        {
-          "code": "assertion.dataHash.match",
-          "explanation": "data hash valid",
-          "url": "self#jumbf=/c2pa/com.truepic:urn:uuid:03cf7b6b-11bc-4b2e-b760-b515a4e1141c/c2pa.assertions/c2pa.hash.data"
         }
       ]
     },
