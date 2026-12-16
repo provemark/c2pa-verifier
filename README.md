@@ -93,7 +93,9 @@ what it does, does not do, and where it differs from `c2patool`, measured.
 composer require provemark/c2pa-verifier
 ```
 
-The current tag is **`v0.13.0`**, still a `0.x` on purpose. `0.13.0` reads
+The current tag is **`v0.13.1`**, still a `0.x` on purpose. `0.13.1` reads the
+signer's list of parts when the hash over the whole file fails, so a photo
+that lost only an optional part is no longer `Invalid` (SPEC-094). `0.13.0` reads
 TIFF and BigTIFF, a DNG as the TIFF it is (SPEC-093); a BigTIFF that
 `c2patool` signs with its count exclusion on the wrong entry is `Invalid`
 here (`docs/comparison.md`). `0.12.1` follows

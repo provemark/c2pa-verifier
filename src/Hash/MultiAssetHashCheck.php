@@ -53,7 +53,7 @@ final readonly class MultiAssetHashCheck
         $lists = [];
         // a v2 claim only gathers what is not its own statement (§10.2.2); a v1 claim's one list is read as created
         foreach ($manifest->claim->createdAssertions as $reference) {
-            $box = self::boxOf($manifest, $reference->url);
+            $box = self::boxOf($manifest, $reference->url, self::LABEL);
             if ($box !== null && HardBindings::baseLabel($box->description->label) === self::LABEL) {
                 if ($this->hashedUris->checkEntry($manifest, $reference)->code !== StatusCode::AssertionHashedUriMatch) {
                     return null;   // not what the signer saw
@@ -103,7 +103,7 @@ final readonly class MultiAssetHashCheck
 
         $claimed = [];
         foreach ([...$manifest->claim->createdAssertions, ...$manifest->claim->gatheredAssertions] as $reference) {
-            $box = self::boxOf($manifest, $reference->url);
+            $box = self::boxOf($manifest, $reference->url, self::PART_LABEL);
             if ($box !== null) {
                 $claimed[spl_object_id($box)] = true;
             }
@@ -147,12 +147,12 @@ final readonly class MultiAssetHashCheck
                 throw $malformed(sprintf('part %d has no hashAssertion that is a hashed URI', $i));
             }
             $box = self::boxOf($manifest, $uri);
-            if ($box === null || ! isset($claimed[spl_object_id($box)])) {
-                throw $malformed(sprintf('part %d refers to %s, which is no assertion of this manifest that the claim lists', $i, $uri));
-            }
-            $label = $box->description->label;
-            if (HardBindings::baseLabel($label) !== self::PART_LABEL) {
+            $label = $box?->description->label;
+            if ($label !== null && HardBindings::baseLabel($label) !== self::PART_LABEL) {
                 throw $malformed(sprintf('part %d refers to a %s, a form not supported by this verifier: only %s is', $i, $label, self::PART_LABEL));
+            }
+            if ($box === null || $label === null || ! isset($claimed[spl_object_id($box)])) {
+                throw $malformed(sprintf('part %d refers to %s, which is no assertion of this manifest that the claim lists', $i, $uri));
             }
             // an empty alg is an absent one: the Pixel 10 writes it so
             $parts[] = ['start' => $start, 'length' => $length, 'optional' => $optional, 'label' => $label, 'reference' => new HashedUri($uri, $hash, $alg === '' ? null : $alg)];
@@ -179,8 +179,7 @@ final readonly class MultiAssetHashCheck
         }
 
         // every reference, also that of a part that is missing
-        foreach ($parts as $i => $part) {
-            $status = $this->hashedUris->checkEntry($manifest, $part['reference']);
+        foreach ($this->hashedUris->checkEntries($manifest, array_column($parts, 'reference')) as $i => $status) {
             if ($status->code !== StatusCode::AssertionHashedUriMatch) {
                 throw $mismatch(sprintf('the reference of part %d: %s', $i, $status->explanation));
             }
@@ -241,15 +240,22 @@ final readonly class MultiAssetHashCheck
             .implode('', $notes);
     }
 
-    /** The assertion a URI names, if it is one in this manifest's own assertion store. */
-    private static function boxOf(Manifest $manifest, string $uri): ?Superbox
+    /**
+     * The assertion a URI names, if it is one in this manifest's own
+     * assertion store. With $label, a URI without it is not looked up: the
+     * box's label is the URI's last segment, and a claim may list thousands.
+     */
+    private static function boxOf(Manifest $manifest, string $uri, string $label = ''): ?Superbox
     {
+        if (! str_contains($uri, $label)) {
+            return null;
+        }
         try {
             $box = $manifest->resolve($uri);
         } catch (ManifestException) {
             return null;
         }
 
-        return in_array($box, $manifest->assertionStore->superboxes(), true) ? $box : null;
+        return in_array($box, $manifest->assertionStore->children, true) ? $box : null;
     }
 }

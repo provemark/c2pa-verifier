@@ -153,9 +153,25 @@ final readonly class HashedUriCheck
      */
     public function checkEntry(Manifest $manifest, HashedUri $entry): ValidationStatus
     {
-        $digests = [];
+        return $this->checkEntries($manifest, [$entry])[0];
+    }
 
-        return $this->entry($manifest, $entry, $digests)[0];
+    /**
+     * Several entries, each box hashed once per algorithm however many name
+     * it (SPEC-045 AC2): the parts of a multi-asset hash may (SPEC-094).
+     *
+     * @param  non-empty-list<HashedUri>  $entries
+     * @return non-empty-list<ValidationStatus> in the same order
+     */
+    public function checkEntries(Manifest $manifest, array $entries): array
+    {
+        $digests = [];
+        $statuses = [];
+        foreach ($entries as $entry) {
+            $statuses[] = $this->entry($manifest, $entry, $digests)[0];
+        }
+
+        return $statuses;
     }
 
     /**

@@ -268,6 +268,8 @@ this text, the difference goes to the maintainer before any code is written.
    here has a hard limit, so that a hostile list is bounded.
 6. **Release.**
    *Status 2026-12-16 (step 612):* A minor, 0.14.0, with step 610, on the maintainer's word.
+   *Changed 2026-12-16 (step 614):* the patch 0.13.1, at the maintainer's
+   request, as 0.10.1 did with a new status code.
 
 ## Amendments
 
@@ -326,6 +328,13 @@ this text, the difference goes to the maintainer before any code is written.
      across two parts is `mismatch` here, by scope item 6, and `Trusted`
      there: a third bound where this verifier is stricter. An unknown field
      in `location` is `malformed` in both.
+
+3. **2026-12-16, step 614, found while preparing the release** — no rule
+   changes. Each box is hashed once per algorithm however many parts name it
+   (SPEC-045 AC2), and a claim's references are looked up only where their
+   URI holds the label sought. A hostile 12 MB file whose 64 parts name one
+   large assertion took 1.86 s and takes 0.1 s (0.05 s in 0.13.0). Measured,
+   not pinned by a test: a test on time would not be steady.
 
 ## Traceability
 

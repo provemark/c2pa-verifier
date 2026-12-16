@@ -13115,3 +13115,10 @@ README are where the disclosure lives.
 - Produced: `src/Hash/MultiAssetHashCheck.php`, `src/Hash/MultiAssetHashException.php`; changes in `src/Hash/DataHashCheck.php`, `BmffHashCheck.php`, `HardBindings.php`, `src/Report/StatusCode.php`, `src/Verifier/Verifier.php`; four probes more in `bin/make-multi-asset-variants.php` (all signed again) and their recorded answers; tests; SPEC-094 implemented, with amendment 2; `README.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/comparison.md`, `docs/conformance.md`, `docs/milestones.md`, both readings; `notes/step-613-multi-asset-hash.md`, `NOTES.md`.
 - Measured: `vendor/bin/pest` and `composer check`; `c2patool` 0.29.1 on the 55 probes, seven Pixel variants and one completed probe; 23 mutations, 22 caught; the corpus before and after (1,017 files, two settings): five probes from `Invalid` to `Valid`, nothing outside the probes. / Reasoned: that a match cannot hide a change, as the parts are contiguous and each is hashed under the rules of a whole file.
 - Decided by Maurice: amendment 1 approved; amendment 2 confirmed after the build, with the push of steps 608 to 613.
+
+## 2026-12-16 — Step 614: 0.13.1 prepared
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja" to preparing the release 0.14.0 locally; then "kan het niet in een 13.1?".
+- Produced: `Verifier::VERSION` 0.13.1, `CHANGELOG.md`, `README.md`, `SECURITY.md`, SPEC-094 amendment 3, `docs/milestones.md`; `src/Hash/HashedUriCheck.php` and `src/Hash/MultiAssetHashCheck.php` (each box hashed once); `notes/step-614-prepare-0.13.1.md`, `NOTES.md`.
+- Measured: `composer check` and `pest --parallel`: 1,938 passed, 1 skipped; `bin/api-check.php`: 222 symbols, matches; `bin/package-check.php`: passes; 8,378 runs a side against `v0.13.0`; every byte and every cut of three probes; 25,000 fuzz runs; a hostile file timed before and after; the library's suite on this code. / Reasoned: that no known caller on `^0.13` breaks on four more codes, from a search for `match` on `StatusCode`.
+- Decided by Maurice: the patch number 0.13.1, at his request. The tag waits for his word.

@@ -5,7 +5,27 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
-## Unreleased
+## 0.13.1 — 2026-12-16
+
+A patch release. A file made of several parts, such as a Pixel photo with
+its gain map, is now judged by the signer's list of parts when the hash
+over the whole file fails, as C2PA 2.4 §15.12.4 asks and `c2patool` 0.29.1
+does.
+
+Against `0.13.0`, every fixture was run in four trust configurations, as a
+report and as crJSON: 1,332 files, 8,378 runs a side, validation time
+2026-12-17T12:00:00Z, no exception and no exit 2. Five files change
+verdict, all `Invalid` to `Valid` (`Trusted` with their own root), all new
+probes whose list holds. Sixty-five BMFF files lose one informational code
+(below) and nothing else.
+
+**Two things a caller should know.** Four `StatusCode` cases are added (222
+contract symbols); a caller that matches every case exhaustively needs four
+more arms. And a file that was `Invalid` can now be `Trusted`: one from
+which only parts were removed that the signer marked optional. In this
+project both usually wait for a minor. They ship in a patch, Maurice's
+choice, so that a caller on `^0.13` receives them without changing its
+constraint.
 
 ### Added
 

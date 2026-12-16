@@ -422,6 +422,14 @@ the whole code before `0.10.0`, fixed in it:
   9.8 MB file ended in a fatal out-of-memory error. All fixed before
   `0.13.0` (SPEC-093 amendments 2 and 3). A fuzz run over the TIFF
   fixtures after the fixes: 37,125 runs, no fault.
+- **2026-12-16, the multi-asset hash before its release — not counted
+  above, never released** (`notes/step-613-multi-asset-hash.md`,
+  `notes/step-614-prepare-0.13.1.md`). Found by the author of the code
+  while building it, no separate review. The first build read the list of
+  an init segment given with fragments, and so excused fragments the list
+  does not cover; the list is now never read there. And a hostile 12 MB
+  file made one assertion be hashed 64 times (1.86 s). Both fixed before
+  `0.13.1` (SPEC-094 amendments 2 and 3).
 
 build a *signed* manifest in which Y is absent and measure — is now
 tooling (`bin/make-absence-variants.php`) and part of every new spec.
