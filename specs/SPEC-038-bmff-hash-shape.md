@@ -241,6 +241,46 @@ settled by adopting their proposals.
 
    Confirmed by Maurice van Loon, 2026-09-24 (step 134).
 
+3. **2026-12-16, step 610, found with `c2patool` 0.29.1** *(approved by
+   Maurice van Loon, 2026-12-16)* — a top-level `/free` or `/skip` exclusion is no longer
+   "additional".
+
+   **The rule.** C2PA 2.4 §15.12.2 gives the informational code for
+   exclusions other than *"the required exclusions (as described in
+   Section A.5.6, 'Exclusion List Requirements'), free, or skip"*. Scope
+   item 4 left `free` and `skip` out of that list, because `c2patool`
+   0.28.0 did. `c2pa` 0.92.3 corrected it, and 0.29.1 is the first
+   `c2patool` with the correction.
+
+   **What changes.**
+   - Scope item 4 also passes an exclusion whose `xpath` is exactly
+     `/free` or `/skip`, whatever its other fields, as `c2pa` does. A
+     nested one (`/moov/free`, SPEC-072) still gives the code.
+   - AC5 turns round. `fixture-signed.mp4` gives no informational code.
+     Across the corpus the code appears on exactly the files where 0.29.1
+     reports it, with amendment 2's and SPEC-071's named exceptions.
+   - The explanation says "beyond the C2PA uuid box, ftyp, mfra, free and
+     skip".
+
+   **Measured (step 609).** 36 corpus files lose the code in 0.29.1. In
+   all 36 the other exclusions are exactly `/free` and `/skip`. The 41
+   files that exclude something more keep it.
+
+   **What is given up.** The bytes inside an excluded `free` box are not
+   signed and may hold anything; the report no longer hints at that. The
+   hint said nothing useful: nearly every file `c2pa-rs` signs had it, and
+   its text did not name the boxes.
+
+   **Weight B**: an informational status leaves reports that had it. No
+   verdict, no failure code and no public symbol changes.
+
+   **Built (step 610).** Over 962 media files with two settings, only this
+   code moved: 70 of 1,924 runs, 35 files. SPEC-071 AC1's test pinned the
+   code on two files that `c2pa-rs` writes; it now expects the match
+   alone. In AC5's corpus the two files that keep the code in 0.29.1 are
+   refused here before it, so `mdat-merkle/six-blocks.mp4` and
+   `pixel-shape/pixel-shape.mp4` were added to the list: both keep it.
+
 ## Traceability
 
 Filled when status becomes `implemented`.
@@ -251,6 +291,6 @@ Filled when status becomes `implemented`.
 | AC2 | tests/Unit/Hash/BmffShapeTest.php :: AC2: unsorted or overlapping subsets / SPEC-038 | src/Hash/BmffHashCheck.php :: shapeFault() |
 | AC3 | tests/Unit/Hash/BmffShapeTest.php :: AC3: a subset that covers the whole box keeps the box's offset / SPEC-038 | src/Hash/BmffHashCheck.php :: plan() (markers) |
 | AC4 | tests/Unit/Hash/BmffShapeTest.php :: AC4: the same subsets, with the digest recomputed, pass / SPEC-038 | src/Hash/BmffHashCheck.php :: plan(), digest(); bin/make-spec038-variants.php :: bmffDigest() (the independent port) |
-| AC5 | tests/Unit/Hash/BmffShapeTest.php :: AC5: the informational code, as 0.28.0 reports it / SPEC-038 | src/Hash/BmffHashCheck.php :: hasAdditionalExclusions(), check() |
+| AC5 | tests/Unit/Hash/BmffShapeTest.php :: AC5: the informational code, as 0.29.1 reports it (amendment 3) / SPEC-038 | src/Hash/BmffHashCheck.php :: hasAdditionalExclusions(), check() |
 | AC6 | tests/Unit/Hash/BmffShapeTest.php :: AC6: nothing else moves / SPEC-038; tests/Unit/Hash/BmffV2ExclusionsTest.php (SPEC-029, unchanged); the drift alarms (SPEC-013 AC10–AC13); the before/after run of step 134b | — |
 | AC7 | tests/Unit/Hash/BmffShapeTest.php :: AC7: the vocabulary grows by two codes, verbatim (amendment 1) / SPEC-038 | src/Report/StatusCode.php :: AssertionBmffHashMalformed, AssertionBmffHashAdditionalExclusionsPresent; tests/Fixtures/api/public-surface.txt |

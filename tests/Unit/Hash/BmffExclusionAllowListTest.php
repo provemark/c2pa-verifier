@@ -40,7 +40,7 @@ it('leaves c2pa-rs\'s own exclusions as they were', function (string $relative, 
     $report = spec071Verify($relative, $settings);
 
     expect($report->result->state->value)->toBe($state, $relative)
-        ->and(array_map(static fn (ValidationStatus $s): StatusCode => $s->code, spec071Bmff($report)))->toBe([StatusCode::AssertionBmffHashAdditionalExclusionsPresent, StatusCode::AssertionBmffHashMatch]);
+        ->and(array_map(static fn (ValidationStatus $s): StatusCode => $s->code, spec071Bmff($report)))->toBe([StatusCode::AssertionBmffHashMatch]);   // free and skip are not additional (SPEC-038 amendment 3)
 })->with([
     'the v3 default, re-signed' => ['bmff-exclusion-coverage/unchanged-resigned.mp4', 'bmff-exclusion-coverage/probe-root.settings.json', 'Trusted'],
     'the v3 default, as signed' => ['fixture-signed.mp4', null, 'Valid'],

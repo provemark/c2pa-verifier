@@ -26,7 +26,8 @@ here, `assertion.bmffHash.mismatch`, naming the refused path.
 All under `probe-root.settings.json`. The answers are under
 `../c2patool/bmff-exclusion-coverage/`. All three report the informational
 `assertion.bmffHash.additionalExclusionsPresent`, also on the unchanged
-file, because `/free` and `/skip` count as additional. The two `-edited`
+file, because `/free` and `/skip` counted as additional there (no longer in
+`c2patool` 0.29.1, nor here since step 610). The two `-edited`
 files are the wrong `Trusted`. The control: the same mdat byte changed in
 `unchanged-resigned.mp4` is `Invalid`, `assertion.bmffHash.mismatch`, here
 and in 0.28.2 (measured in step 356, not kept as a file).

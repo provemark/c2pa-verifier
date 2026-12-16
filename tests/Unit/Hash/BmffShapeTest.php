@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Provemark\C2paVerifier\Hash\BmffHashCheck;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
@@ -106,17 +107,26 @@ it('AC4: the same subsets, with the digest recomputed, pass', function (): void 
     expect(spec038Verify('unchanged-resigned')->result->state->value)->toBe('Trusted');
 })->group('SPEC-038');
 
-it('AC5: the informational code, as 0.28.0 reports it', function (): void {
+it('AC5: the informational code, as 0.29.1 reports it (amendment 3)', function (): void {
     $report = spec020Verify('fixture-signed.mp4');
-    expect(spec038Codes($report, true))->toBe(['assertion.bmffHash.additionalExclusionsPresent '.SPEC038_HASH])
+    // /uuid, /ftyp, /mfra, /free and /skip: none of them is additional (C2PA 2.4 §15.12.2)
+    expect(spec038Codes($report, true))->toBe([])
         ->and($report->result->state->value)->toBe('Valid');
 
-    // across the corpus: exactly the files 0.28.0 reports it on (0.27.22: none)
+    // the rule per path: free and skip at the top level only, whatever else the exclusion says
+    foreach (['/ftyp' => false, '/mfra' => false, '/free' => false, '/skip' => false, '/moov/free' => true, '/free[1]' => true, '/mdat' => true, '/wide' => true] as $xpath => $additional) {
+        expect(BmffHashCheck::hasAdditionalExclusions([['xpath' => $xpath]]))->toBe($additional, $xpath);
+    }
+    expect(BmffHashCheck::hasAdditionalExclusions([['xpath' => '/free', 'subset' => [['offset' => 0, 'length' => 4]]]]))->toBeFalse()
+        ->and(BmffHashCheck::hasAdditionalExclusions([['xpath' => '/free'], ['xpath' => '/mdat']]))->toBeTrue();
+
+    // across the corpus: exactly the files 0.29.1 reports it on (0.28.0: free and skip too; 0.27.22: none)
+    // amendment 3 added mdat-merkle/ and pixel-shape/, which exclude more than free and skip and keep the code
     /** @var array<string, bool> $theirs */
-    $theirs = json_decode((string) file_get_contents(Corpus::fixtures().'/c2patool/bmff-shape/corpus-additional-exclusions--0.28.0.json'), true, 512, JSON_THROW_ON_ERROR);
+    $theirs = json_decode((string) file_get_contents(Corpus::fixtures().'/c2patool/bmff-shape/corpus-additional-exclusions--0.29.1.json'), true, 512, JSON_THROW_ON_ERROR);
     /** @var array<string, bool> $older */
     $older = json_decode((string) file_get_contents(Corpus::fixtures().'/c2patool/bmff-shape/corpus-additional-exclusions--0.27.22.json'), true, 512, JSON_THROW_ON_ERROR);
-    expect(count(array_filter($theirs)))->toBe(12)
+    expect(count(array_filter($theirs)))->toBe(4)
         ->and(array_filter($older))->toBe([]);
     foreach ($theirs as $relative => $reported) {
         $stream = fopen(Corpus::fixtures().'/'.$relative, 'rb');

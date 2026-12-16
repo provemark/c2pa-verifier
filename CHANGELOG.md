@@ -5,6 +5,17 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
+## Unreleased
+
+### Changed
+
+- A BMFF hash that excludes only the required boxes and the padding boxes
+  `free` and `skip` no longer gives the informational
+  `assertion.bmffHash.additionalExclusionsPresent`, as C2PA 2.4 §15.12.2
+  says and `c2patool` 0.29.1 does (SPEC-038 amendment 3). Most MP4, MOV,
+  AVIF and HEIC files that `c2pa-rs` signs had it. No verdict and no
+  failure code changes.
+
 ## 0.13.0 — 2026-12-08
 
 A minor, because the report's `format` has a new value, `tiff`, and the

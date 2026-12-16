@@ -410,7 +410,7 @@ against `c2patool` before it becomes a spec.
 | 417 | §14.10.4.2.4 and §14.11.3.2, action and ingredient references | done 2026-10-25 |
 | 418 | §13.4.2, TSA anchor dates: SPEC-079 amendment 4 | done 2026-10-25 |
 | 549 | every row against `c2pa` 0.92.0 / `c2patool` 0.29.0: only §13.2/§13.5 is applied upstream; the others keep waiting | done 2026-11-22 |
-| 564 | the `c2pa` 0.92.1–0.92.3 fixes read (no new `c2patool`): only `/free` and `/skip` as BMFF exclusions will differ, an informational code; SPEC-072 amendment when `c2patool` carries it | done 2026-11-29 |
+| 564 | the `c2pa` 0.92.1–0.92.3 fixes read (no new `c2patool`): only `/free` and `/skip` as BMFF exclusions will differ, an informational code; SPEC-072 amendment when `c2patool` carries it (done as SPEC-038 amendment 3, step 610) | done 2026-11-29 |
 | 565 | the `c2pa` 0.92.4 and 0.92.5 changes read (no new `c2patool`): none reaches a verdict here | done 2026-12-04 |
 | 566 | ML-DSA feasibility in PHP measured (no spec; waits for `c2patool`) | done 2026-12-04 |
 | 568 | SPEC-092 drafted: ML-DSA opt-in | done 2026-12-04 |

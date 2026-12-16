@@ -183,7 +183,7 @@ final readonly class BmffHashCheck
         // SPEC-038: informational, beside whatever the hash says, as c2patool 0.28.0 reports it
         $unsigned = array_filter($assertion['exclusions'], static fn (array $e): bool => in_array($e['xpath'] ?? null, self::UNSIGNED_METADATA, true) || (is_string($e['xpath'] ?? null) && preg_match(self::INDEXED_TRACK, $e['xpath']) === 1)) !== [];
         $notes = self::hasAdditionalExclusions($assertion['exclusions'])
-            ? [new ValidationStatus(StatusCode::AssertionBmffHashAdditionalExclusionsPresent, $url, 'extra BMFF hash exclusion(s) found: beyond the C2PA uuid box, ftyp and mfra'.($unsigned ? '; these boxes are not covered by the signature: what they hold (user data, metadata, a timed-metadata track, such as a location or a capture time) is not verified' : ''))]   // SPEC-072
+            ? [new ValidationStatus(StatusCode::AssertionBmffHashAdditionalExclusionsPresent, $url, 'extra BMFF hash exclusion(s) found: beyond the C2PA uuid box, ftyp, mfra, free and skip'.($unsigned ? '; these boxes are not covered by the signature: what they hold (user data, metadata, a timed-metadata track, such as a location or a capture time) is not verified' : ''))]   // SPEC-072
             : [];
         if ($assertion['merkle'] !== null && $assertion['hash'] === null) {
             return [...$notes, ...$this->checkMerkle($url, $stream, $included, $assertion)];
@@ -883,9 +883,9 @@ final readonly class BmffHashCheck
     }
 
     /**
-     * SPEC-038: whether an exclusion goes beyond the ones every writer needs — the C2PA `uuid` box
-     * (one data map, the C2PA UUID at offset 8), `ftyp` and `mfra` — as c2pa-rs's `verify_internal`
-     * decides it. `c2pa-rs`'s own writer adds `/free` and `/skip`, so nearly every file carries one.
+     * SPEC-038: whether an exclusion goes beyond the ones C2PA 2.4 §15.12.2 names — the C2PA `uuid`
+     * box (one data map, the C2PA UUID at offset 8), `ftyp` and `mfra` (§A.5.6), and the padding boxes
+     * `free` and `skip` (amendment 3), at the top level only — as c2pa-rs's `verify_internal` decides it.
      *
      * @param  list<array<string, mixed>>  $exclusions
      */
@@ -893,7 +893,7 @@ final readonly class BmffHashCheck
     {
         foreach ($exclusions as $exclusion) {
             $xpath = $exclusion['xpath'] ?? null;
-            if ($xpath === '/ftyp' || $xpath === '/mfra') {
+            if (in_array($xpath, ['/ftyp', '/mfra', '/free', '/skip'], true)) {
                 continue;
             }
             $data = $exclusion['data'] ?? null;

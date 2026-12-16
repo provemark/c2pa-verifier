@@ -197,7 +197,7 @@ accept; its predicate list does not depend on its cryptography being right.
 | `PRED-BMFF-001` | shall | BMFF exclusions field presence | **yes** — since 2026-09-24 (SPEC-038): an absent or empty `exclusions` list is `assertion.bmffHash.malformed`, before any hashing |
 | `PRED-BMFF-002` | shall | BMFF subset range ordering and non-negativity | **yes** — since 2026-09-24 (SPEC-038): unsorted or overlapping `subset` ranges are `assertion.bmffHash.malformed`, before any hashing |
 | `PRED-BMFF-003` | shall | BMFF Merkle tree validation | partial — the fragmented Merkle tree is validated in full (SPEC-028); `fixedBlockSize`/`variableBlockSizes` are not implemented |
-| `PRED-BMFF-004` | shall | BMFF additional exclusions informational | **yes** — since 2026-09-24 (SPEC-038): `assertion.bmffHash.additionalExclusionsPresent` is reported, informational, as `c2patool` 0.28.0 reports it |
+| `PRED-BMFF-004` | shall | BMFF additional exclusions informational | **yes** — since 2026-09-24 (SPEC-038): `assertion.bmffHash.additionalExclusionsPresent` is reported, informational; since step 610 not for `free` and `skip`, as §15.12.2 says and `c2patool` 0.29.1 does |
 
 ## ISOBMFF hash, advanced (4)
 

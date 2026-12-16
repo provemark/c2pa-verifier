@@ -168,8 +168,8 @@ compared with 0.29.0 on 2026-12-16 over all 962 media files under
 settings (step 609). No state moved and no failure code moved. Three
 things differ:
 - `assertion.bmffHash.additionalExclusionsPresent` is no longer reported
-  for an excluded `/free` or `/skip` (72 of 1,924 runs). This verifier
-  still reports it.
+  for an excluded `/free` or `/skip` (72 of 1,924 runs), as C2PA 2.4
+  §15.12.2 says. This verifier follows (SPEC-038 amendment 3, step 610).
 - `assertion.dataHash.match` is no longer reported beside
   `assertion.dataHash.mismatch` (18 runs). It never was here.
 - The error text for an incomplete JPEG manifest is clearer (8 runs).
@@ -193,7 +193,8 @@ Where the two versions differ, this verifier follows 0.28.0:
   (SPEC-036), where 0.27.22 says the deprecated
   `assertion.dataHash.redacted`;
 - it reports `assertion.bmffHash.additionalExclusionsPresent` (SPEC-038),
-  which 0.27.22 never emits;
+  which 0.27.22 never emits (since step 610 not for `/free` and `/skip`,
+  as 0.29.1);
 - it reports `assertion.notRedacted` beside the other two codes on a
   self-redacted actions assertion (SPEC-035), where 0.27.22 reports only
   those two.
