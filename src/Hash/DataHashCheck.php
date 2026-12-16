@@ -75,66 +75,95 @@ final readonly class DataHashCheck
         }
 
         // the label the box carries: c2pa.hash.data, or an instance of it (SPEC-012 amendment 9)
-        $label = $bindings[0]->description->label;
-        $url = sprintf('%s/c2pa.assertions/%s', $manifestUrl, $label);
+        return $this->judge($manifest, $bindings[0]->description->label, $stream, $store->ranges, $adjustForUpdate, $allowance, 0, null);
+    }
+
+    /**
+     * One part of the asset against its c2pa.hash.data.part, under every rule
+     * a whole file has (SPEC-094): offsets count from the part's first byte,
+     * and the part's end is the end.
+     *
+     * @param  resource  $stream  the whole asset, readable and seekable
+     * @param  list<array{start: int, length: int}>  $ranges  the pieces of the manifest store in this part, from the part's start
+     * @param  ExclusionAllowance  $allowance  its regions count from the asset's start, so only a part at byte 0 may be given one that allows any
+     * @param  int  $from  the part's first byte; the caller has checked that the part lies inside the asset
+     * @return list<ValidationStatus>
+     */
+    public function checkPart(Manifest $manifest, string $label, $stream, array $ranges, ExclusionAllowance $allowance, int $from, int $length): array
+    {
+        return $this->judge($manifest, $label, $stream, $ranges, false, $allowance, $from, $length);
+    }
+
+    /**
+     * The assertion's rules over the asset, or over a window of it.
+     *
+     * @param  resource  $stream
+     * @param  list<array{start: int, length: int}>  $ranges  the manifest store's pieces, from the window's start
+     * @param  int|null  $size  the window's length, null for the whole asset
+     * @return list<ValidationStatus>
+     */
+    private function judge(Manifest $manifest, string $label, $stream, array $ranges, bool $adjustForUpdate, ExclusionAllowance $allowance, int $from, ?int $size): array
+    {
+        $url = sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label);
+        $name = HardBindings::baseLabel($label);
         $data = ($manifest->assertions[$label] ?? null)?->data;
         if (! is_array($data) || array_is_list($data)) {
-            return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s is not a CBOR map', self::LABEL))];
+            return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s is not a CBOR map', $name))];
         }
 
         // ---- shape (§18.5), fail-closed ----
         if (array_key_exists('alg', $data) && ! is_string($data['alg'])) {
-            return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: alg is %s, not text', self::LABEL, get_debug_type($data['alg'])))];
+            return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: alg is %s, not text', $name, get_debug_type($data['alg'])))];
         }
         $exclusions = [];
         if (array_key_exists('exclusions', $data)) {
             if (! is_array($data['exclusions']) || ! array_is_list($data['exclusions'])) {
-                return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions is %s, not a list', self::LABEL, is_array($data['exclusions']) ? 'a map' : get_debug_type($data['exclusions'])))];
+                return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions is %s, not a list', $name, is_array($data['exclusions']) ? 'a map' : get_debug_type($data['exclusions'])))];
             }
             if (count($data['exclusions']) > $this->maxExclusions) {
-                return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: %d exclusions exceed the limit of %d', self::LABEL, count($data['exclusions']), $this->maxExclusions))];
+                return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: %d exclusions exceed the limit of %d', $name, count($data['exclusions']), $this->maxExclusions))];
             }
             foreach ($data['exclusions'] as $i => $range) {
                 if (! is_array($range) || array_is_list($range)) {
-                    return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d] is not a map', self::LABEL, $i))];
+                    return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d] is not a map', $name, $i))];
                 }
                 foreach (['start', 'length'] as $field) {
                     if (! array_key_exists($field, $range)) {
-                        return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d] has no %s', self::LABEL, $i, $field))];
+                        return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d] has no %s', $name, $i, $field))];
                     }
                 }
                 $start = $range['start'];
                 $length = $range['length'];
                 if (! is_int($start)) {
-                    return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d].start is %s, not an integer', self::LABEL, $i, is_string($start) ? 'text' : get_debug_type($start)))];
+                    return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d].start is %s, not an integer', $name, $i, is_string($start) ? 'text' : get_debug_type($start)))];
                 }
                 if (! is_int($length)) {
-                    return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d].length is %s, not an integer', self::LABEL, $i, is_string($length) ? 'text' : get_debug_type($length)))];
+                    return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d].length is %s, not an integer', $name, $i, is_string($length) ? 'text' : get_debug_type($length)))];
                 }
                 if ($start < 0 || $length < 0) {
-                    return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d] is [%d, %d] (start, length), negative', self::LABEL, $i, $start, $length))];
+                    return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: exclusions[%d] is [%d, %d] (start, length), negative', $name, $i, $start, $length))];
                 }
                 $exclusions[] = ['start' => $start, 'length' => $length];
             }
         }
         if (! array_key_exists('hash', $data)) {
-            return [new ValidationStatus(StatusCode::AssertionDataHashMismatch, $url, sprintf('%s carries no hash; nothing to compare the asset with (C2PA 2.4 §15.12.1)', self::LABEL))];
+            return [new ValidationStatus(StatusCode::AssertionDataHashMismatch, $url, sprintf('%s carries no hash; nothing to compare the asset with (C2PA 2.4 §15.12.1)', $name))];
         }
         if (! $data['hash'] instanceof CborBytes) {
-            return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: hash is %s, not a byte string', self::LABEL, is_string($data['hash']) ? 'text' : get_debug_type($data['hash'])))];
+            return [new ValidationStatus(StatusCode::AssertionDataHashMalformed, $url, sprintf('%s: hash is %s, not a byte string', $name, is_string($data['hash']) ? 'text' : get_debug_type($data['hash'])))];
         }
         $expected = $data['hash']->bytes;
 
         // ---- algorithm (§15.4.2, §13.1) ----
         $alg = $data['alg'] ?? $manifest->claim->alg;
         if ($alg === null) {
-            return [new ValidationStatus(StatusCode::AlgorithmUnsupported, $url, sprintf('no algorithm is specified for %s: neither the assertion nor the claim carries an alg (C2PA 2.4 §15.4.2)', self::LABEL))];
+            return [new ValidationStatus(StatusCode::AlgorithmUnsupported, $url, sprintf('no algorithm is specified for %s: neither the assertion nor the claim carries an alg (C2PA 2.4 §15.4.2)', $name))];
         }
         if (! array_key_exists($alg, self::ALGORITHMS)) {
             return [new ValidationStatus(StatusCode::AlgorithmUnsupported, $url, sprintf('the hash algorithm %s is not one of sha256, sha384, sha512 (C2PA 2.4 §13.1)', $alg))];
         }
         if (strlen($expected) !== self::ALGORITHMS[$alg]) {
-            return [new ValidationStatus(StatusCode::AssertionDataHashMismatch, $url, sprintf('%s carries a %d-byte hash, but %s produces %d bytes', self::LABEL, strlen($expected), $alg, self::ALGORITHMS[$alg]))];
+            return [new ValidationStatus(StatusCode::AssertionDataHashMismatch, $url, sprintf('%s carries a %d-byte hash, but %s produces %d bytes', $name, strlen($expected), $alg, self::ALGORITHMS[$alg]))];
         }
 
         // ---- the store grew under an update manifest (§15.12.1.1) ----
@@ -143,8 +172,8 @@ final readonly class DataHashCheck
         // as the store's *current* length and to move every later exclusion by the difference. The
         // adjustment is never trusted on its own: the cover rule below still has to hold afterwards, so
         // it can widen an exclusion to the store and never past it.
-        if ($adjustForUpdate && $store->ranges !== []) {
-            $first = $store->ranges[0];
+        if ($adjustForUpdate && $ranges !== []) {
+            $first = $ranges[0];
             $adjust = 0;
             foreach ($exclusions as $i => $range) {
                 if ($range['start'] === $first['start']) {
@@ -166,7 +195,7 @@ final readonly class DataHashCheck
             return [new ValidationStatus(StatusCode::AssertionDataHashMismatch, $url, 'the asset stream cannot be rewound; the data hash needs a seekable stream')];
         }
         $reader = new StreamReader($stream, 'asset');
-        $end = $reader->end();
+        $end = $size ?? $reader->end();
         usort($exclusions, static fn (array $a, array $b): int => $a['start'] <=> $b['start']);
         $previous = null;
         foreach ($exclusions as $range) {
@@ -181,7 +210,7 @@ final readonly class DataHashCheck
 
         // ---- every piece of the store must lie inside an exclusion (§15.12.1; SPEC-012 amendment 5: cover, not equal) ----
         $covering = [];
-        foreach ($store->ranges as $piece) {
+        foreach ($ranges as $piece) {
             $pieceEnd = $piece['start'] + $piece['length'];
             $covered = null;
             foreach ($exclusions as $i => $range) {
@@ -198,7 +227,7 @@ final readonly class DataHashCheck
                     }
                 }
 
-                return [new ValidationStatus(StatusCode::AssertionDataHashMismatch, $url, sprintf('no exclusion covers the manifest store%s at [%d, %d] of the file (start, length; ends at %d); %s', count($store->ranges) > 1 ? sprintf('\'s piece %s', implode(', ', array_map(static fn (array $r): string => sprintf('[%d, %d]', $r['start'], $r['length']), $store->ranges))) : '', $piece['start'], $piece['length'], $pieceEnd, $nearest === null ? 'the assertion has no exclusions' : sprintf('the nearest exclusion is [%d, %d], ending at %d', $nearest['start'], $nearest['length'], $nearest['start'] + $nearest['length'])))];
+                return [new ValidationStatus(StatusCode::AssertionDataHashMismatch, $url, sprintf('no exclusion covers the manifest store%s at [%d, %d] of the file (start, length; ends at %d); %s', count($ranges) > 1 ? sprintf('\'s piece %s', implode(', ', array_map(static fn (array $r): string => sprintf('[%d, %d]', $r['start'], $r['length']), $ranges))) : '', $piece['start'], $piece['length'], $pieceEnd, $nearest === null ? 'the assertion has no exclusions' : sprintf('the nearest exclusion is [%d, %d], ending at %d', $nearest['start'], $nearest['length'], $nearest['start'] + $nearest['length'])))];
             }
             $covering[$covered][] = $piece;
         }
@@ -266,7 +295,7 @@ final readonly class DataHashCheck
 
         // ---- the hash, streamed ----
         try {
-            $actual = $this->hashExcept($reader, $alg, $exclusions, $end);
+            $actual = $this->hashExcept($reader, $alg, $exclusions, $end, $from);
         } catch (ContainerException $e) {
             return [new ValidationStatus(StatusCode::AssertionDataHashMismatch, $url, sprintf('the asset could not be read: %s', $e->getMessage()))];
         }
@@ -283,12 +312,14 @@ final readonly class DataHashCheck
 
     /**
      * The hash of the file with the (sorted, non-overlapping, in-bounds)
-     * ranges skipped, read in chunks; never the whole file at once.
+     * ranges skipped, read in chunks; never the whole file at once. For a
+     * part, $from is where it starts and the ranges count from there.
      *
      * @param  list<array{start: int, length: int}>  $exclusions
      */
-    private function hashExcept(StreamReader $reader, string $alg, array $exclusions, int $end): string
+    private function hashExcept(StreamReader $reader, string $alg, array $exclusions, int $end, int $from): string
     {
+        $reader->seek($from);
         $context = hash_init($alg);
         $position = 0;
         foreach ([...$exclusions, ['start' => $end, 'length' => 0]] as $range) {

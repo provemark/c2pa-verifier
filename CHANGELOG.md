@@ -7,6 +7,24 @@ committed.
 
 ## Unreleased
 
+### Added
+
+- The multi-asset hash, `c2pa.hash.multi-asset` (SPEC-094, C2PA 2.4
+  §15.12.4). Some files are several files in a row, such as a Pixel photo
+  with its gain map. When the hard binding mismatches, the signer's list of
+  parts now decides. **A file from which only an optional part was removed
+  goes from `Invalid` to `Valid` or `Trusted`**, as in `c2patool` 0.29.1;
+  the explanation names the missing part. Four new `StatusCode` cases:
+  `assertion.multiAssetHash.match`, `.malformed`, `.missingPart`,
+  `.mismatch`. The `Verifier` constructor has a new last parameter.
+
+### Fixed
+
+- The hash of one part under a box or BMFF label (`c2pa.hash.boxes.part`)
+  was counted as a second hard binding, so that an untouched file was
+  `Invalid` (`assertion.multipleHardBindings`). No real file with one is
+  known.
+
 ### Changed
 
 - A BMFF hash that excludes only the required boxes and the padding boxes

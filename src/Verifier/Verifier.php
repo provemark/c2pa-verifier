@@ -30,6 +30,7 @@ use Provemark\C2paVerifier\Hash\ExclusionAllowance;
 use Provemark\C2paVerifier\Hash\HardBindings;
 use Provemark\C2paVerifier\Hash\HashedUriCheck;
 use Provemark\C2paVerifier\Hash\JpegExclusionAllowance;
+use Provemark\C2paVerifier\Hash\MultiAssetHashCheck;
 use Provemark\C2paVerifier\Hash\NoExclusionAllowance;
 use Provemark\C2paVerifier\Hash\TiffExclusionAllowance;
 use Provemark\C2paVerifier\Jumbf\JumbfException;
@@ -123,6 +124,8 @@ final readonly class Verifier
         private bool $mlDsa = false,
         // SPEC-093: last, for the same reason as SPEC-055's
         private TiffManifestStoreExtractor $tiff = new TiffManifestStoreExtractor,
+        // SPEC-094: last, for the same reason as SPEC-055's
+        private MultiAssetHashCheck $multiAssetHash = new MultiAssetHashCheck,
     ) {}
 
     /**
@@ -453,6 +456,7 @@ final readonly class Verifier
                 $declaredAndFailed = true;
             }
         }
+        $multiAsset = null;
         if (! $declaredAndFailed) {
             // the binding covers the asset's bytes, and it lives in the active manifest unless that is an
             // update manifest — then it is found up the parentOf chain (§15.12). The exclusion it carries
@@ -481,11 +485,20 @@ final readonly class Verifier
                 // the manifest actually carries, not the container it arrived in — except the
                 // box hash, verified for JPEG only (SPEC-090): in any other container it reaches
                 // DataHashCheck, which refuses it by name
-                $statuses = [...$statuses, ...match (true) {
+                $bound = match (true) {
                     BmffHashCheck::labelOf($binding) !== null => $this->bmffHash->check($binding, $stream),
                     $format === 'jpeg' && BoxHashCheck::labelOf($binding) !== null => $this->boxHash->check($binding, $stream, $store),
                     default => $this->dataHash->check($binding, $stream, $store, $manifest->isUpdateManifest, self::exclusionAllowance($format)),
-                }];
+                };
+                // SPEC-094: after a mismatch the signer's list of parts, if the claim makes one, decides in its place
+                // (C2PA 2.4 §15.12.4) — never for an init segment with fragments: the list is of one file's parts
+                if (! $this->bmffHash->hasFragments() && self::onlyMismatched($bound)) {
+                    $multiAsset = $this->multiAssetHash->check($binding, $stream, $store, self::exclusionAllowance($format));
+                    if ($multiAsset !== null) {
+                        $bound = [$multiAsset, ...array_filter($bound, static fn (ValidationStatus $s): bool => ! $s->code->isFailure())];
+                    }
+                }
+                $statuses = [...$statuses, ...$bound];
             }
             // SPEC-027 amendment 1: `checks_performed` says which hard binding ran, so
             // that a caller reading it cannot mistake a BMFF file for one whose data hash
@@ -496,6 +509,9 @@ final readonly class Verifier
                 $binding !== null && $format === 'jpeg' && BoxHashCheck::labelOf($binding) !== null => 'boxHash',
                 default => 'dataHash',
             };
+            if ($multiAsset !== null) {
+                $checks[] = 'multiAssetHash';
+            }
         }
 
         // the graph's statuses last: they are scoped to their ingredient assertions and render
@@ -514,6 +530,18 @@ final readonly class Verifier
         }
 
         return ValidationResult::fromStatuses($statuses, $checks);
+    }
+
+    /**
+     * Whether the hard binding failed on its hash and on nothing else (SPEC-094).
+     *
+     * @param  list<ValidationStatus>  $bound
+     */
+    private static function onlyMismatched(array $bound): bool
+    {
+        $failures = array_values(array_filter($bound, static fn (ValidationStatus $s): bool => $s->code->isFailure()));
+
+        return count($failures) === 1 && in_array($failures[0]->code, [StatusCode::AssertionDataHashMismatch, StatusCode::AssertionBmffHashMismatch, StatusCode::AssertionBoxesHashMismatch], true);
     }
 
     /**

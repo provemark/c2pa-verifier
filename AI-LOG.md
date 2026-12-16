@@ -13108,3 +13108,10 @@ README are where the disclosure lives.
 - Produced: `specs/SPEC-094-multi-asset-hash.md` (approved; amendment 1 proposed), `bin/make-multi-asset-variants.php`, `tests/Fixtures/multi-asset/` (51 probes, two settings files, README), `tests/Fixtures/c2patool/multi-asset/` (58 answers), `tests/Unit/Hash/MultiAssetHashTest.php`, `tests/Unit/Hash/BoxHashCheckTest.php` (its corpus guard names one probe), `notes/step-612-spec-094-red.md`, `NOTES.md`.
 - Measured: `c2patool` 0.29.1 on every probe and on seven variants of the Pixel 10 file; a fully excluded part changed after signing, still `Trusted` there; `vendor/bin/pest tests/Unit/Hash/MultiAssetHashTest.php`: 53 failed, 6 passed.
 - Decided by Maurice: approve SPEC-094, following `c2patool` except for the limit of 64 parts.
+
+## 2026-12-16 — Step 613: the multi-asset hash built (SPEC-094)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja" to amendment 1 of SPEC-094 and to building step 613.
+- Produced: `src/Hash/MultiAssetHashCheck.php`, `src/Hash/MultiAssetHashException.php`; changes in `src/Hash/DataHashCheck.php`, `BmffHashCheck.php`, `HardBindings.php`, `src/Report/StatusCode.php`, `src/Verifier/Verifier.php`; four probes more in `bin/make-multi-asset-variants.php` (all signed again) and their recorded answers; tests; SPEC-094 implemented, with amendment 2; `README.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/comparison.md`, `docs/conformance.md`, `docs/milestones.md`, both readings; `notes/step-613-multi-asset-hash.md`, `NOTES.md`.
+- Measured: `vendor/bin/pest` and `composer check`; `c2patool` 0.29.1 on the 55 probes, seven Pixel variants and one completed probe; 23 mutations, 22 caught; the corpus before and after (1,017 files, two settings): five probes from `Invalid` to `Valid`, nothing outside the probes. / Reasoned: that a match cannot hide a change, as the parts are contiguous and each is hashed under the rules of a whole file.
+- Decided by Maurice: amendment 1 approved. Amendment 2 still to be confirmed.

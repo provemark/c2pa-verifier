@@ -34,6 +34,10 @@ Report\StatusCode :: const AssertionHashedUriMismatch
 Report\StatusCode :: const AssertionIngredientMalformed
 Report\StatusCode :: const AssertionJsonInvalid
 Report\StatusCode :: const AssertionMissing
+Report\StatusCode :: const AssertionMultiAssetHashMalformed
+Report\StatusCode :: const AssertionMultiAssetHashMatch
+Report\StatusCode :: const AssertionMultiAssetHashMismatch
+Report\StatusCode :: const AssertionMultiAssetHashMissingPart
 Report\StatusCode :: const AssertionMultipleHardBindings
 Report\StatusCode :: const AssertionNotRedacted
 Report\StatusCode :: const AssertionOutsideManifest

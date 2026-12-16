@@ -115,6 +115,12 @@ final readonly class BmffHashCheck
         private int $maxRanges = self::DEFAULT_MAX_RANGES,
     ) {}
 
+    /** Whether the asset is more files than the one verified (SPEC-028): nothing over that one file alone answers for it. */
+    public function hasFragments(): bool
+    {
+        return ! (is_array($this->fragments) && $this->fragments === []);
+    }
+
     /**
      * @param  resource  $stream  the asset, readable and seekable
      * @return list<ValidationStatus>
@@ -239,7 +245,7 @@ final readonly class BmffHashCheck
         $mismatch = static fn (string $why): ValidationStatus => new ValidationStatus(StatusCode::AssertionBmffHashMismatch, $url, self::LABEL.': '.$why);
         $merkle = $assertion['merkle'];
 
-        if (! (is_array($this->fragments) && $this->fragments === []) || in_array('moof', array_column($topLevel, 'type'), true)) {
+        if ($this->hasFragments() || in_array('moof', array_column($topLevel, 'type'), true)) {
             return $mismatch('a hash beside a merkle list is the form of a non-fragmented file, and this one is fragmented');
         }
         if (is_array($merkle) && array_is_list($merkle) && count($merkle) > 1) {

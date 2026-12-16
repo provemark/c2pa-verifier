@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                          |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-16 (step 612; the open questions as answered there) |
 | Supersedes | —                                                 |
@@ -271,8 +271,8 @@ this text, the difference goes to the maintainer before any code is written.
 
 ## Amendments
 
-1. **2026-12-16, step 612, found by measuring the probes** *(proposed, not
-   approved)* — 51 probes and seven Pixel variants, judged by `c2patool`
+1. **2026-12-16, step 612, found by measuring the probes** *(approved by the
+   maintainer, 2026-12-16)* — 51 probes and seven Pixel variants, judged by `c2patool`
    0.29.1. On most it answers as this specification says. Where it does not:
 
    **Follow it: two changes.**
@@ -305,22 +305,44 @@ this text, the difference goes to the maintainer before any code is written.
    **Weight A**: the first change turns a file this text would have called
    `Trusted` into `Invalid`.
 
+2. **2026-12-16, step 613, found while building** *(proposed, to be
+   confirmed)* —
+   - **Never for a file with fragments.** `FragmentedVerifier` verifies an
+     init segment together with fragments in other files. The list is of the
+     parts of one file, so a match would excuse a fragment that was changed.
+     With fragments given, the hard binding's mismatch stands (seen red: the
+     first build said `match`). Joins AC8.
+   - **The hash of a part is no hard binding.** A `c2pa.hash.boxes.part` was
+     counted as one, so a file with it was `multipleHardBindings`, also
+     untouched. `c2patool` 0.29.1 calls the untouched file `Trusted`. AC9
+     needs this too.
+   - **Bytes after the last part are looked for last**, as `c2patool` does.
+     That gives `mismatch` under an update manifest (amendment 1).
+   - **A list whose own hashed URI fails is not read**: the hard binding's
+     mismatch stands beside `assertion.hashedURI.mismatch`.
+   - **An exclusion in a part that is there is named** in the explanation of
+     the match, with what is not covered.
+   - **Four more probes**, for rules the first 51 did not reach. The store
+     across two parts is `mismatch` here, by scope item 6, and `Trusted`
+     there: a third bound where this verifier is stricter. An unknown field
+     in `location` is `malformed` in both.
+
 ## Traceability
 
-Filled when status becomes `implemented`. Every acceptance criterion maps to at
+Every acceptance criterion maps to at
 least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1 | tests/Unit/Hash/MultiAssetHashTest.php :: AC1: the optional part removed; AC1: the same in a probe of three parts… / SPEC-094 | — |
-| AC2 | tests/Unit/Hash/MultiAssetHashTest.php :: AC2: the file as signed does not change / SPEC-094 | — |
-| AC3 | tests/Unit/Hash/MultiAssetHashTest.php :: AC3, AC4: what is there must be what was signed… / SPEC-094 | — |
-| AC4 | tests/Unit/Hash/MultiAssetHashTest.php :: AC3, AC4: what is there must be what was signed… / SPEC-094 | — |
-| AC5 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold / SPEC-094 | — |
-| AC6 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold / SPEC-094 | — |
-| AC7 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold / SPEC-094 | — |
-| AC8 | tests/Unit/Hash/MultiAssetHashTest.php :: AC8: only after a mismatch, and only a list the claim makes / SPEC-094 | — |
-| AC9 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold; AC9: a form that is not read says so / SPEC-094 | — |
-| AC10 | tests/Unit/Hash/MultiAssetHashTest.php :: AC10: the vocabulary grows by four codes, verbatim / SPEC-094 | — |
-| AC11 | the corpus before and after, and the drift alarms | — |
-| AC12 | amendment 1 moves it to AC7 | — |
+| AC1 | tests/Unit/Hash/MultiAssetHashTest.php :: AC1: the optional part removed; AC1: the same in a probe of three parts… / SPEC-094 | src/Hash/MultiAssetHashCheck.php :: check(), compare(); DataHashCheck::checkPart() |
+| AC2 | tests/Unit/Hash/MultiAssetHashTest.php :: AC2: the file as signed does not change / SPEC-094 | src/Verifier/Verifier.php :: onlyMismatched() |
+| AC3 | tests/Unit/Hash/MultiAssetHashTest.php :: AC3, AC4: what is there must be what was signed… / SPEC-094 | src/Hash/MultiAssetHashCheck.php :: compare() |
+| AC4 | tests/Unit/Hash/MultiAssetHashTest.php :: AC3, AC4: what is there must be what was signed… / SPEC-094 | src/Hash/MultiAssetHashCheck.php :: compare() |
+| AC5 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold / SPEC-094 | src/Hash/MultiAssetHashCheck.php :: compare() |
+| AC6 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold / SPEC-094 | src/Hash/MultiAssetHashCheck.php :: parts() |
+| AC7 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold / SPEC-094 | src/Hash/MultiAssetHashCheck.php :: compare(); DataHashCheck::judge() |
+| AC8 | tests/Unit/Hash/MultiAssetHashTest.php :: AC8: only after a mismatch, and only a list the claim makes; AC8: never for a stream of several files…; AC8: a list that is not the one the signer saw is not read / SPEC-094 | src/Verifier/Verifier.php :: check(), onlyMismatched(); src/Hash/MultiAssetHashCheck.php :: check(); BmffHashCheck::hasFragments() |
+| AC9 | tests/Unit/Hash/MultiAssetHashTest.php :: AC5, AC6, AC7, AC9: a list that does not hold; AC9: a form that is not read says so / SPEC-094 | src/Hash/MultiAssetHashCheck.php :: parts(); HardBindings::isHardBinding() |
+| AC10 | tests/Unit/Hash/MultiAssetHashTest.php :: AC10: the vocabulary grows by four codes, verbatim / SPEC-094 | src/Report/StatusCode.php |
+| AC11 | the corpus before and after, and the drift alarms | step 613: 1,017 files, two settings |
+| AC12 | amendment 1 moves it to AC7 | src/Hash/DataHashCheck.php :: judge() |

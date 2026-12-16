@@ -6,7 +6,8 @@ turned out to be a gap that step 90 had marked enforced, and closed the same
 day (step 109); four rows brought up to date with SPEC-035 amendment 5 and
 SPEC-046 to SPEC-049 on 2026-09-28 (step 176); eight rows brought up to date
 with SPEC-064, SPEC-065, SPEC-017 amendment 9 and the closing of issue #10 on
-2026-10-23 (step 382).* This table puts every predicate of
+2026-10-23 (step 382); `PRED-ASSE-021` and `PRED-ABMF-001` closed by
+SPEC-094 on 2026-12-16 (step 613).* This table puts every predicate of
 [`encypherai/c2pa-conformance-suite`](https://github.com/encypherai/c2pa-conformance-suite)
 that applies to the containers this verifier reads next to what this
 verifier actually does. The suite's catalogue formalises **237 normative
@@ -37,11 +38,11 @@ accept; its predicate list does not depend on its cryptography being right.
 
 | verdict | predicates |
 |---|---|
-| **yes** | 78 |
-| partial | 9 |
+| **yes** | 80 |
+| partial | 8 |
 | closed | 4 |
 | by design | 18 |
-| **gap** | 2 |
+| **gap** | 1 |
 | **total** | 111 |
 
 ## Cross-format (6)
@@ -161,7 +162,7 @@ accept; its predicate list does not depend on its cryptography being right.
 | `PRED-ASSE-018` | shall | Ingredient assertion activeManifest and digitalSourceType mutual exclusivity | **yes** — `IngredientAssertion` refuses `activeManifest` and `digitalSourceType` together — §18.16.12.3, a rule c2pa-rs does not have (docs/comparison.md) |
 | `PRED-ASSE-019` | shall | Exclusion range C2PA store content integrity | **yes** — the store exclusion must cover the store and only padding beyond it (SPEC-012 AC3, amendment 5) |
 | `PRED-ASSE-020` | shall | Hard binding assertion required for validation | **yes** — same as CROSS-002 |
-| `PRED-ASSE-021` | shall | Multi-asset hash fallback after standard hard binding failure | **gap** — no `c2pa.hash.multi-asset` fallback; a failed hard binding stays failed — stricter than the rule, not laxer Parked 2026-10-23 (step 387): the multi-asset hash covers assets the API is not given, no measured writer emits `c2pa.hash.multi-asset`, and `c2pa-rs` 0.91.1 does not read it, so there is neither a fixture nor an oracle (issue #7) |
+| `PRED-ASSE-021` | shall | Multi-asset hash fallback after standard hard binding failure | **yes** — since 2026-12-16 (SPEC-094, step 613): after a mismatch of the hard binding the list the claim makes decides, part by part. Parked on 2026-10-23 for want of a writer and an oracle; the Pixel 10 writes it and `c2patool` 0.29.1 reads it (issue #7) |
 | `PRED-ASSE-022` | shall | Content validation failure signalling | **yes** — every failure is reported and an ingredient never masks one in the active manifest (SPEC-021, CAI-12751) |
 | `PRED-ASSE-023` | shall | Inception action position validation | partial — `ActionsCheck` requires the first action to be `c2pa.created` or `c2pa.opened`, and since SPEC-033 refuses a second opening anywhere in the claim (a later `c2pa.created` included); it does not require `created_assertions`' first actions reference to resolve to `c2pa.actions.v2` |
 | `PRED-ASSE-024` | shall | reviewRatings absent when dataSource is human entry | by design — a rule on what a manifest may say (C2PA 2.4 §18.3.5), not on validation: chapter 15 does not name it and gives it no status code, and §18.3.1 says "A Manifest Consumer is not required to read any portion of assertion metadata". Its types do not match the CDDL (`humanEntry.credentialed` is not defined; `humanEntry.anonymous` and `.identified` are deprecated since 2.0). The programme checks it itself, in three asset rubrics, on the crJSON this verifier writes faithfully (SPEC-074, SPEC-075). `c2pa-rs` 0.91.1 does not enforce it (decided 2026-10-23, step 388; issue #1) |
@@ -203,7 +204,7 @@ accept; its predicate list does not depend on its cryptography being right.
 
 | predicate | sev | rule | this verifier |
 |---|---|---|---|
-| `PRED-ABMF-001` | shall | BMFF hash match and multi-asset fallback | partial — `assertion.bmffHash.match` / `.mismatch` are implemented; the multi-asset fallback is not (ASSE-021) |
+| `PRED-ABMF-001` | shall | BMFF hash match and multi-asset fallback | **yes** — `assertion.bmffHash.match` / `.mismatch`, and the multi-asset fallback since SPEC-094 (step 613); a part located by a `bmffBox` is `malformed`, as in `c2patool` |
 | `PRED-ABMF-002` | should | BMFF Merkle last block boundary clamping | by design — block-size clamping belongs to the `fixedBlockSize` trees this verifier does not implement |
 | `PRED-ABMF-003` | shall | Non-fragmented BMFF Merkle tree leaf hash validation | closed — a non-fragmented file carrying a `merkle` map finds no fragments and fails as `assertion.bmffHash.mismatch`; it is never accepted unchecked |
 | `PRED-ABMF-004` | shall | Fragmented BMFF Merkle tree validation | **yes** — `FragmentedVerifier` + `BmffHashCheck::checkMerkle()`: init hash, every leaf, the root, and the count (SPEC-028) |
@@ -217,7 +218,7 @@ accept; its predicate list does not depend on its cryptography being right.
 
 ## What the 23 gaps mean, sorted by what they could cost
 
-Twenty-three gaps were recorded. Sixteen have since been closed (section 0, section 1, `PRED-ASSE-027` by SPEC-032, `PRED-STRU-009` by SPEC-034, `PRED-BMFF-001`, `-002` and `-004` by SPEC-038, `PRED-TIME-002` and `-003` by SPEC-064, `PRED-ASSE-013`, `-014` and `-026` by SPEC-065), one narrowed to partial (`PRED-ASSE-025`), and one set aside by decision (`PRED-CRYP-019`, issue #10). `PRED-CRYP-006` (#9) closed on 2026-10-23 by SPEC-079, and `PRED-STRU-002` (#12) set aside the same day as changing nothing in a report. `PRED-ASSE-024` (#1) was set aside the same day as a rule on the manifest's content that the programme checks itself. Two remain, #7 and #8, both parked for want of a writer and an oracle.
+Twenty-three gaps were recorded. Sixteen have since been closed (section 0, section 1, `PRED-ASSE-027` by SPEC-032, `PRED-STRU-009` by SPEC-034, `PRED-BMFF-001`, `-002` and `-004` by SPEC-038, `PRED-TIME-002` and `-003` by SPEC-064, `PRED-ASSE-013`, `-014` and `-026` by SPEC-065), one narrowed to partial (`PRED-ASSE-025`), and one set aside by decision (`PRED-CRYP-019`, issue #10). `PRED-CRYP-006` (#9) closed on 2026-10-23 by SPEC-079, and `PRED-STRU-002` (#12) set aside the same day as changing nothing in a report. `PRED-ASSE-024` (#1) was set aside the same day as a rule on the manifest's content that the programme checks itself. `PRED-ASSE-021` (#7) closed on 2026-12-16 by SPEC-094. One remains, #8, parked for want of a writer and an oracle.
 
 A gap is only interesting through its consequence. The question this
 project asks of everything is the same one: **can it make this verifier say
@@ -304,8 +305,6 @@ bytes.
 These cost nothing in safety and are listed so that a divergence from
 c2patool is never a surprise.
 
-- `PRED-ASSE-021`, `PRED-ABMF-001` — no `c2pa.hash.multi-asset` fallback: a
-  failed hard binding stays failed, where the rule says to try another
 - `PRED-STRU-018`, `PRED-CRYP-016` — the check happens, the status code
   differs (`assertion.missing` for `hashedURI.missing` where a hashed
   URI resolves to nothing; an icon that is not a hashed URI has had

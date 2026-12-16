@@ -35,6 +35,9 @@ final class HardBindings
         if (in_array($base, self::EXACT, true)) {
             return true;
         }
+        if (str_ends_with($base, '.part')) {
+            return false;   // the hash of one part of the asset, which a multi-asset hash refers to (§18.9; SPEC-094)
+        }
         foreach (self::FAMILIES as $family) {
             if ($base === $family || str_starts_with($base, $family.'.')) {
                 return true;

@@ -58,7 +58,8 @@ M8, ISOBMFF — MP4, MOV, AVIF, HEIC and fragmented DASH streams — and, since
 SPEC-055 to SPEC-059, WAV, MP3, FLAC, AVI and GIF, and since SPEC-093 TIFF
 (classic and BigTIFF); then JUMBF
 and CBOR, claim v1 and v2, and verifies COSE signatures (ES256/384/512,
-PS256/384/512, Ed25519), the hashed URIs, the data hash, the BMFF hash
+PS256/384/512, Ed25519), the hashed URIs, the data hash (and after a mismatch the multi-asset
+hash, SPEC-094), the BMFF hash
 (`v2` and `v3`) and, in a JPEG, the box hash, the certificate profile and chain, and the timestamp —
 closing with `Trusted`, `Valid` or `Invalid`. It also follows a file's
 provenance backwards: the manifests an ingredient assertion names are

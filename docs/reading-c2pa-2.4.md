@@ -165,6 +165,10 @@ reads 334 covered and 50 partial.
 excluded) and A.3.6 (tag 52545 in the last IFD), now read covered; the
 other columns unchanged.
 
+**The multi-asset hash (step 613, SPEC-094).** Five rows, §15.12.1.1,
+§15.12.2, §15.12.4, §18.9 and A.2, now read covered; they were by design
+(three) and n/a (two).
+
 The counts read the verdict column; a row marked "covered for the leaf"
 counts as covered, and a candidate row can stand for a candidate that
 several rows share.
@@ -501,7 +505,7 @@ construct.
 | 17 | Threat modelling and harms assessment. | the C2PA's own process; no rule for a validator | n/a | — |
 | C.1 | A deprecated construct: generators shall not write it, validators are encouraged to accept it. | accepted: `sigTst`, claim v1, `c2pa.actions`, `c2pa.ingredient` v1/v2, `c2pa.hash.bmff.v2` (`BmffHashCheck::LABELS`). a data box as an icon, with its hash checked (SPEC-067). Refused: `c2pa.hash.bmff` without a version (`general.error`) | **partial** | read → P03-4 |
 | C.1 | A construct not defined in a version is ignored by validators. | read row by row in step 330: deprecated constructs accepted; undefined ones ignored or refused with the same verdict; the `urn:uuid` label accepted again (SPEC-007 amendment 8); undefined-for-version-1 constructs read, as in `c2pa-rs` | covered (the version 1 case by design) | read → P03-4 |
-| C.1 | A fully supported construct shall be accepted. | `c2pa.hash.boxes` outside JPEG, `c2pa.hash.collection.data` and `c2pa.hash.multi-asset` are refused (`general.error`): those formats are not supported (`docs/comparison.md`, `PRED-CONT-006`) | by design (formats not yet supported; fail closed) | read |
+| C.1 | A fully supported construct shall be accepted. | `c2pa.hash.boxes` outside JPEG and `c2pa.hash.collection.data` are refused (`general.error`): those formats are not supported (`docs/comparison.md`, `PRED-CONT-006`) | by design (formats not yet supported; fail closed) | read |
 
 ### Candidates
 
@@ -740,7 +744,8 @@ against the 113 codes of the 2.4 CDDL `$status-code` list with `comm`):
   `assertion.collectionHash.{match, mismatch, malformed,
   incorrectFileCount, invalidURI}`. (The five `assertion.boxesHash.*`
   codes left this list with SPEC-090, step 533.)
-- *Features not read or refused* (21): `assertion.multiAssetHash.*` (4),
+- *Features not read or refused* (17; the four `assertion.multiAssetHash.*`
+  left this list with SPEC-094, step 613):
   `assertion.cloud-data.labelMismatch` (nothing is fetched),
   `assertion.external-reference.{created, hashMismatch, labelMismatch}` (3;
   nothing is fetched, and `c2pa-rs` emits none of the three),
@@ -1105,7 +1110,7 @@ decision*, which follows `c2pa-rs` without `verify.strict_v1_validation`.
 | 15.12.1.1 | Other exclusions: `assertion.dataHash.additionalExclusionsPresent`. | `DataHashCheck::check()`: an exclusion beyond the store is allowed only where a measured writer puts one, the APP1 Exif and XMP payloads of a JPEG's primary image, wholly inside one payload, and is then reported as `additionalExclusionsPresent`; anywhere else, and in every other format, it is `assertion.dataHash.mismatch` (SPEC-069, step 352). Stricter than `c2pa-rs` | covered (stricter, SPEC-069) | measured: `DataHashCheckTest` "AC4", `ExclusionAllowanceTest` "keeps the Pixel 10 file as it was…", "reports a PNG exclusion over the image data as a mismatch…" |
 | 15.12.1.1 | Ignore `pad` and `pad2`. | never read | covered by construction | read |
 | 15.12.1.1 | No error: `assertion.dataHash.match`. | `DataHashCheck::check()` | covered | measured: `DataHashCheckTest` "AC1" |
-| 15.12.1.1 | On a mismatch, try a multi-asset hash; without one, `mismatch`. | the mismatch stands; no fallback | by design: stricter (`docs/conformance.md` §3, `PRED-ASSE-021`) | read |
+| 15.12.1.1 | On a mismatch, try a multi-asset hash; without one, `mismatch`. | `Hash\MultiAssetHashCheck` (SPEC-094, step 613) | covered (SPEC-094) | measured: `MultiAssetHashTest` AC1, AC8 |
 | 15.12.1.2 | JPEG: the exclusion's length equals all C2PA APP11 segments together. | `DataHashCheck::check()`: the range holds exactly its pieces | covered | measured: `DataHashCheckTest` "AC3" |
 | 15.12.1.3 | Text: find the wrapper matching the exclusions; none: `assertion.dataHash.malformed`. | `PlainTextManifestStoreExtractor`, then the cover rule: an uncovered wrapper is `mismatch` | covered (code differs) | measured: `PlainTextTest` "AC9", "AC14" → P06-10 |
 | 15.12.1.3 | Two matching wrappers: `manifest.text.multipleWrappers`. | the extractor refuses two wrappers with `manifest.text.multipleWrappers` (SPEC-060 amendment 3, step 329) | covered | measured: `PlainTextTest` "AC5: two wrappers are an error (stricter than the oracle, named)" |
@@ -1122,14 +1127,14 @@ decision*, which follows `c2pa-rs` without `verify.strict_v1_validation`.
 | 15.12.2 | Ignore `pad` and `pad2`. | never read | covered by construction | read |
 | 15.12.2 | The algorithm per §15.4. | `assertionOf()`: the assertion's `alg`, else the claim's (SPEC-027 amendment 8); with neither, `algorithm.unsupported` (amendment 9) | covered (SPEC-027 amendment 9) | measured: `BmffProbesTest` "AC9", `ClaimAlgTest` "AC10" |
 | 15.12.2 | Subsets out of order, overlapping or negative: malformed; other failures `mismatch`; else `match`. | `shapeFault()`, `check()` | covered | measured: `BmffShapeTest` "AC2"; `BmffHashCheckTest` "AC1", "AC2" |
-| 15.12.2 | On a mismatch, try a multi-asset hash; without one, `mismatch`. | no fallback | by design: stricter (`PRED-ABMF-001`) | read |
+| 15.12.2 | On a mismatch, try a multi-asset hash; without one, `mismatch`. | `Hash\MultiAssetHashCheck` (SPEC-094, step 613), after the BMFF hash too; no such file is known | covered (SPEC-094) | read |
 | 15.12.2.1 | Non-fragmented Merkle tree: leaves from `mdat` by fixed or variable block sizes; both present, or wrong sums: malformed. | `checkMdatMerkle()` (SPEC-080): `fixedBlockSize` splits the one `mdat` from offset 16 into leaves; both fields, neither, or `variableBlockSizes` alone are refused by name. Both present is `assertion.bmffHash.mismatch` where the letter says malformed, as `c2patool` 0.28.3 says (`fixed-and-variable`); a block size that is not an integer is malformed | covered for `fixedBlockSize`; `variableBlockSizes` by design (SPEC-080 AC8: `c2pa-rs` writes none by a setting) | measured: `MdatMerkleTest` AC1, AC6, AC8 (step 448) |
 | 15.12.2.1 | `count` against `hashes` and auxiliary boxes; fewer than the leaves: malformed; a leaf that differs: mismatch. | Fragmented: `checkMerkle()` needs an integer `count` of at least 1 (SPEC-028 amendment 2, step 317), complete over the fragments, each `location` inside it (amendment 1). Non-fragmented: `checkMdatMerkle()` needs `count` equal to the blocks of the `mdat`, `hashes` a row of the tree (the root or the leaves; a middle row refused, as `c2patool` refuses it), one proof box per block when the row is not the leaves, each `location` inside the count and none twice; a block that differs is a mismatch naming it. A wrong count is mismatch where the letter says malformed, as `c2patool` says (`count-five`) | covered | measured: `BmffProbesTest` AC9; `MdatMerkleTest` AC3, AC4, AC6 (step 448) |
 | 15.12.2.2 | Fragmented: no auxiliary box: malformed; a leaf that differs: mismatch. | `FragmentedVerifier`, `checkFragment()`: both are `mismatch` | covered (code differs) | measured: `FragmentedVerifierTest` "AC1"–"AC5"; no merkle box: "AC3: a fragment with no merkle box…" (`broken/seg_3-no-merkle.m4s`, step 432; `c2patool` 0.28.1 and 0.28.3 the same code) |
 | 15.12.3, 15.12.3.1 | General box hash, JPEG APP11 handling. | for JPEG, `BoxHashCheck` with `JpegBoxMap` (SPEC-090): `boxes`/`names`/`exclusions`/`boxIndex` structure → `malformed`; the `alg` chain → `algorithm.unsupported`; a box the list does not name, an unlisted APP11 and data after EOI → `unknownBox`; out of order, a differing hash, an exclusion past its box or outside an allowed payload → `mismatch`; `additionalExclusionsPresent` informational; other containers refused by name | covered for JPEG; the out-of-order code and a listed `c2pa.after` differ from `c2pa-rs` by design (`docs/comparison.md`) | measured: `BoxHashCheckTest` AC1–AC12 |
 | 15.12.3.2 | JPEG-XL box hash. | JPEG-XL is not read | n/a | read |
 | 15.12.3.3 | Font box hash. | fonts are not read | n/a | read |
-| 15.12.4 | Multi-asset hash: parts, locators, coverage, part hashes. | not implemented; a failed binding stays failed | by design: closed (`docs/conformance.md` §3) | read |
+| 15.12.4 | Multi-asset hash: parts, locators, coverage, part hashes. | `Hash\MultiAssetHashCheck` (SPEC-094, step 613): parts by `byteOffset` and `length`, bound by a `c2pa.hash.data.part`; a `bmffBox` locator and the box and BMFF part hashes are `malformed`, as in `c2patool` 0.29.1 | covered for the form that is written (SPEC-094) | measured: `MultiAssetHashTest` AC1–AC9 |
 | 15.12.5.1 | Collection data hash. | `c2pa.hash.collection.data` refused by name, `general.error` | by design: closed | read |
 | 15.12.5.2 | ZIP central directory hash. | ZIP is not read | n/a | read |
 
@@ -1320,7 +1325,7 @@ binding and is not read. `c2pa-rs` 0.91.1 was read beside it
 | 18.6.4 | The basic exclusion profile. | — | n/a (writer guidance) | — |
 | 18.7 | General box hash (`c2pa.hash.boxes`): order of boxes, `excluded`, `exclusions`, `alg` chain, the `C2PA` box, `c2pa.after`, and the JPEG, PNG, GIF, RIFF, font and Ogg rules. | JPEG: `BoxHashCheck` (SPEC-090) — the order, `excluded`, `exclusions` with `boxIndex`, the `alg` chain, the `C2PA` box never hashed, `pad`/`pad2` ignored, `c2pa.after` refused. Other containers: refused by name (`general.error`, `Invalid`) | **partial**: JPEG only; the PNG, GIF, RIFF, font and Ogg rules wait for a writer | measured: `BoxHashCheckTest` |
 | 18.8 | Collection data hash (`c2pa.hash.collection.data`): relative URIs without `.` or `..`, each member hashed whole. | refused by name the same way | n/a (refused by name) | read |
-| 18.9 | Multi-asset hash (`c2pa.hash.multi-asset`): not a hard binding; parts in file order, contiguous, covering every byte; part hashes labelled `.part`. | not read, not counted as a hard binding; `c2pa.hash.data.part` is not counted either, so the file's own data hash is verified. `c2patool` does the same | n/a | measured: `php bin/c2pa-verify` on `tests/Fixtures/writers/google-20250919-pixel10-npld-picnic-table.jpg` (`dataHash` performed; the only failures are `signingCredential.expired` and `.untrusted`, as in its `c2patool` report); `.part` of other bindings → P07-7 |
+| 18.9 | Multi-asset hash (`c2pa.hash.multi-asset`): not a hard binding; parts in file order, contiguous, covering every byte; part hashes labelled `.part`. | `Hash\MultiAssetHashCheck` (SPEC-094, step 613), read when the hard binding mismatches; neither it nor any `.part` is counted as a hard binding | covered (SPEC-094) | measured: `MultiAssetHashTest` |
 
 ### Candidates
 
@@ -1541,7 +1546,7 @@ claims*). `c2pa-rs` was read at 0.91.1 (`claim.rs`: `verify_actions`,
   not both parameters). `c2pa-rs` reads no alternative-content assertion
   and does not test the toggle. Risk: **stricter than c2patool if
   adopted**. For alternative content, **documentation only** while
-  `c2pa.hash.multi-asset` is not supported.
+  `c2pa.hash.multi-asset` is not supported (it is since SPEC-094).
 - **P08-9 — references in the documents.** SPEC-039 lists
   `assertion.cloud-data.*` as "refused by name", but no code in `src/`
   names `c2pa.cloud-data` except `ExternalReferenceCheck`'s forbidden list.
@@ -1699,7 +1704,7 @@ so it is not repeated per format below.
 |---|---|---|---|---|
 | A.1 | The store's location depends on the asset's format. | `FormatDetector::detect()` picks the extractor from the first bytes. `Verifier::verify()` sends each format to its own extractor | covered | measured: `IsobmffManifestStoreExtractorTest` AC3, `GifTest` AC11, `Mp3Test` AC13, `FlacTest` AC4, `PlainTextTest` AC13 |
 | A.1 | Native FLAC and Ogg Vorbis are only being considered. FLAC is listed under ID3. | FLAC is read through the ID3v2 tag in front of the stream, with `Id3ManifestStoreExtractor` unchanged (SPEC-057). `c2pa-rs` `flac_io` does the same | covered | measured: `FlacTest` AC1, AC5 |
-| A.2 | A multi-part asset keeps its store in the primary part. That active manifest carries a multi-asset hash for every part. | `c2pa.hash.multi-asset` is not read; the primary part's own hard binding decides. `c2patool` does not validate it either (`docs/comparison.md`) | n/a | read |
+| A.2 | A multi-part asset keeps its store in the primary part. That active manifest carries a multi-asset hash for every part. | the store is found in the primary part, and the parts are checked when the hard binding mismatches: `Hash\MultiAssetHashCheck` (SPEC-094, step 613) | covered (SPEC-094) | measured: `MultiAssetHashTest` AC1–AC4 |
 | A.3.1 | JPEG: the store is the data of APP11 marker segments (JPEG XT). | `JpegManifestStoreExtractor::extract()` collects APP11 segments that start with `JP` up to SOS. Other APP11 users are skipped | covered | measured: `JpegManifestStoreExtractorTest` AC1, AC8, AC13; another APP11 user long enough to pass for a piece header: `JpegManifestStoreExtractorTest` "AC8, AC11: a long APP11 segment without JP, a TBox that differs, a later Z of 0, a piece past LBox" (step 440) |
 | A.3.1 | A store that spans several segments follows ISO 19566-5 D.2: the same CI, En, LBox and TBox in every piece, and Z counting up. | `walk()` checks En, LBox and TBox against the first piece. Z must equal the piece number; a first Z of 0 is read (SPEC-041) | covered | measured: `JpegManifestStoreExtractorTest` AC3, AC7, AC11; `FirstPieceSequenceTest` AC1–AC5; a TBox that differs, a later Z of 0, a piece past LBox: `JpegManifestStoreExtractorTest` "AC8, AC11: a long APP11 segment without JP, a TBox that differs, a later Z of 0, a piece past LBox" (step 440) |
 | A.3.1 | Segments are written in sequential order. | Z out of order is a `ContainerException` | covered | measured: `JpegManifestStoreExtractorTest` AC3 |

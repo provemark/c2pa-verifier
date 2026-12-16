@@ -65,8 +65,10 @@ manifest no ingredient assertion reaches (ignored, as C2PA 2.4
 ingredient naming a manifest the store does not hold
 (`ingredient.unknownProvenance`), CAWG identity assertions (refused),
 `c2pa.hash.boxes` and `c2pa.hash.collection.data` (refused by name),
-`c2pa.hash.data.part` / `c2pa.hash.multi-asset` (a second asset's hashes —
-unread here as in `c2patool`), the content rules of assertions other than
+a part of a `c2pa.hash.multi-asset` located by a BMFF box or bound by a box
+or BMFF hash (refused; the parts it lists by offset are verified when the
+hard binding mismatches, and the report names each optional part that is
+gone), the content rules of assertions other than
 the actions opening rule, and **any revocation that needs the network** —
 an online OCSP query, an Authority Information Access fetch, a CRL. A
 stapled response that cannot be read, cannot be verified, or is about

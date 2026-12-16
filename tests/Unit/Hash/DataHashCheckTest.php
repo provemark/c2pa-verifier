@@ -457,7 +457,7 @@ it('AC10: the codes are verbatim, and informational is a third kind', function (
     ] as $value) {
         expect($values)->toContain($value);
     }
-    $successes = [StatusCode::ClaimSignatureValidated, StatusCode::AssertionHashedUriMatch, StatusCode::AssertionDataHashMatch, StatusCode::AssertionBmffHashMatch, StatusCode::ClaimSignatureInsideValidity, StatusCode::AssertionAlternativeContentRepresentationMatch, StatusCode::AssertionBoxesHashMatch];   // SPEC-065 added the sixth, SPEC-090 the last; the fourth added by SPEC-027, the fifth by SPEC-039
+    $successes = [StatusCode::ClaimSignatureValidated, StatusCode::AssertionHashedUriMatch, StatusCode::AssertionDataHashMatch, StatusCode::AssertionBmffHashMatch, StatusCode::ClaimSignatureInsideValidity, StatusCode::AssertionAlternativeContentRepresentationMatch, StatusCode::AssertionBoxesHashMatch, StatusCode::AssertionMultiAssetHashMatch];   // SPEC-065 added the sixth, SPEC-090 the seventh, SPEC-094 the last; the fourth added by SPEC-027, the fifth by SPEC-039
     foreach (StatusCode::cases() as $code) {
         if (in_array($code, [StatusCode::SigningCredentialTrusted, StatusCode::SigningCredentialUntrusted], true)
             || str_starts_with($code->value, 'timeStamp.') || str_starts_with($code->value, 'ingredient.')

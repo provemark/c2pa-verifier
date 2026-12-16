@@ -6,6 +6,7 @@ use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
+use Provemark\C2paVerifier\Verifier\FragmentedVerifier;
 use Provemark\C2paVerifier\Verifier\VerificationReport;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
@@ -140,7 +141,7 @@ it('AC1: the same in a probe of three parts, in a PNG, with a relative reference
         ->and($report->result->state->value)->toBe('Trusted')
         ->and(spec094Status($report, SPEC094_MATCH)->explanation)->toContain(sprintf('[%d, %d]', $size, SPEC094_LAST))
         ->and(spec094Oracle($name))->toBe(['state' => 'Trusted', 'codes' => [SPEC094_MATCH]]);
-})->with(['optional-missing', 'png-optional-missing', 'reference-relative', 'parts-64'])->group('SPEC-094');
+})->with(['optional-missing', 'png-optional-missing', 'reference-relative', 'parts-64', 'image-in-two'])->group('SPEC-094');
 
 it('AC2: the file as signed does not change', function (): void {
     foreach ([spec094Pixel(static fn (string $b): string => $b), spec094Probe('complete'), spec094Probe('png-complete'), spec094Probe('update-complete')] as $report) {
@@ -177,7 +178,7 @@ it('AC5, AC6, AC7, AC9: a list that does not hold', function (string $name, stri
     ['no-parts', SPEC094_MALFORMED], ['parts-empty', SPEC094_MALFORMED], ['parts-not-a-list', SPEC094_MALFORMED], ['parts-65', SPEC094_MALFORMED],
     ['part-not-a-map', SPEC094_MALFORMED], ['no-location', SPEC094_MALFORMED], ['no-hash-assertion', SPEC094_MALFORMED],
     ['no-offset', SPEC094_MALFORMED], ['no-length', SPEC094_MALFORMED], ['negative-offset', SPEC094_MALFORMED], ['negative-length', SPEC094_MALFORMED],
-    ['text-length', SPEC094_MALFORMED], ['sum-too-large', SPEC094_MALFORMED], ['optional-not-a-bool', SPEC094_MALFORMED],
+    ['text-length', SPEC094_MALFORMED], ['location-extra-field', SPEC094_MALFORMED], ['sum-too-large', SPEC094_MALFORMED], ['optional-not-a-bool', SPEC094_MALFORMED],
     ['first-not-at-zero', SPEC094_MALFORMED], ['gap', SPEC094_MALFORMED], ['overlap', SPEC094_MALFORMED], ['out-of-order', SPEC094_MALFORMED],
     ['unlisted-tail', SPEC094_MALFORMED], ['two-lists', SPEC094_MALFORMED],
     // the list is read whole before a byte of the file is hashed: the gap is found, not the wrong hash before it
@@ -188,6 +189,8 @@ it('AC5, AC6, AC7, AC9: a list that does not hold', function (string $name, stri
     ['reference-hash-wrong', SPEC094_MISMATCH], ['reference-hash-wrong-missing', SPEC094_MISMATCH], ['part-hash-wrong', SPEC094_MISMATCH],
     ['exclusion-wider-than-store', SPEC094_MISMATCH], ['exclusion-in-image', SPEC094_MISMATCH], ['exclusion-in-second-part', SPEC094_MISMATCH],
     ['exclusion-of-whole-part', SPEC094_MISMATCH], ['part-of-length-zero', SPEC094_MISMATCH],
+    // where the image's own part may leave bytes out, the second part may not; and the store lies whole in one part
+    ['exclusion-at-exif-place', SPEC094_MISMATCH], ['store-in-two-parts', SPEC094_MISMATCH],
     // AC8, amendment 1: under an update manifest the signed places no longer fit
     ['update', SPEC094_MISMATCH],
     // AC9
@@ -208,6 +211,58 @@ it('AC8: only after a mismatch, and only a list the claim makes', function (stri
     ['no-list-in-claim', ['assertion.dataHash.mismatch']],
 ])->group('SPEC-094');
 
+it('AC8: never for a stream of several files, whose fragments the list does not cover', function (): void {
+    $open = static function (string $bytes) {
+        $stream = fopen('php://temp', 'w+b');
+        assert($stream !== false);
+        fwrite($stream, $bytes);
+        rewind($stream);
+
+        return $stream;
+    };
+    $init = (string) file_get_contents(Corpus::fixtures().'/multi-asset/optional-missing.jpg');
+    $settings = TrustSettings::fromJson((string) file_get_contents(Corpus::fixtures().'/multi-asset/probe-root.settings.json'));
+    $report = (new FragmentedVerifier)->verify($open($init), ['one.m4s' => $open('not signed')], $settings);
+
+    expect(spec094Codes($report))->toBe(['assertion.dataHash.mismatch'])
+        ->and($report->result->state->value)->toBe('Invalid')
+        ->and(in_array('multiAssetHash', $report->result->checksPerformed, true))->toBeFalse();
+})->group('SPEC-094');
+
+it('AC8: a list that is not the one the signer saw is not read', function (): void {
+    $bytes = (string) file_get_contents(Corpus::fixtures().'/multi-asset/optional-missing.jpg');
+    $at = strpos($bytes, 'hoptional');   // the first part's field name, inside the list
+    assert($at !== false);
+    $report = spec094Report(spec094Flip($bytes, $at + 3), 'probe-root.settings.json');
+
+    expect(spec094Codes($report))->toBe(['assertion.dataHash.mismatch'])
+        ->and($report->result->state->value)->toBe('Invalid')
+        ->and(spec094Status($report, 'assertion.hashedURI.mismatch')->url)->toEndWith('/c2pa.hash.multi-asset');
+})->group('SPEC-094');
+
+it('the hash of a part is no hard binding: the complete file has one', function (): void {
+    // c2patool 0.29.1 (step 613): Trusted, assertion.dataHash.match; here it was multipleHardBindings
+    $last = 'SPEC-094: the last part, which may be left out. ';
+    expect(strlen($last))->toBe(SPEC094_LAST);
+    $report = spec094Report(file_get_contents(Corpus::fixtures().'/multi-asset/boxes-part.jpg').$last, 'probe-root.settings.json');
+
+    expect(spec094Codes($report))->toBe(['assertion.dataHash.match'])
+        ->and($report->result->state->value)->toBe('Trusted');
+})->group('SPEC-094');
+
+it('AC1: bytes left out of a part that is there are named', function (): void {
+    $report = spec094Pixel(static fn (string $b): string => substr($b, 0, SPEC094_PIXEL_FIRST));
+
+    expect(spec094Status($report, SPEC094_MATCH)->explanation)->toContain('part 0:')->toContain('not covered by the signature');
+})->group('SPEC-094');
+
+it('AC3, AC7: the explanation names the fault', function (): void {
+    $cut = spec094Pixel(static fn (string $b): string => substr($b, 0, SPEC094_PIXEL_FIRST + 15311));
+
+    expect(spec094Status($cut, SPEC094_MISMATCH)->explanation)->toContain('is cut')
+        ->and(spec094Status(spec094Probe('store-in-two-parts'), SPEC094_MISMATCH)->explanation)->toContain('no part holds the manifest store');
+})->group('SPEC-094');
+
 it('AC9: a form that is not read says so', function (string $name, string $form): void {
     expect(spec094Status(spec094Probe($name), SPEC094_MALFORMED)->explanation)->toContain('not supported by this verifier')->toContain($form);
 })->with([['bmff-box-locator', 'bmffBox'], ['boxes-part', 'c2pa.hash.boxes.part']])->group('SPEC-094');
@@ -225,11 +280,11 @@ it('AC10: the vocabulary grows by four codes, verbatim', function (): void {
 
 it('agrees with c2patool 0.29.1 on every probe, the named ones aside', function (): void {
     // stricter here, each for the reason SPEC-094 gives: bytes nobody signed (SPEC-068, SPEC-069), or a bound on the list
-    $stricter = ['exclusion-in-image', 'exclusion-in-second-part', 'exclusion-of-whole-part', 'parts-65', 'sum-too-large'];
+    $stricter = ['exclusion-in-image', 'exclusion-in-second-part', 'exclusion-of-whole-part', 'exclusion-at-exif-place', 'parts-65', 'sum-too-large', 'store-in-two-parts'];
     // the same verdict under another code: c2patool hashes beside a doubled binding, and stops at the first of two faults
     $otherCode = ['binding-doubled', 'wrong-hash-then-gap'];
     $files = glob(Corpus::fixtures().'/multi-asset/*.{jpg,png}', GLOB_BRACE);
-    expect($files)->toHaveCount(51);
+    expect($files)->toHaveCount(55);
     foreach ($files === false ? [] : $files as $file) {
         $name = pathinfo($file, PATHINFO_FILENAME);
         $report = spec094Probe($name);

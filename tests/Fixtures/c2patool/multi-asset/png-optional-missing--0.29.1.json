@@ -107,7 +107,7 @@
       "label": "urn:c2pa:488bf983-c973-465d-a0eb-1597392cc5d0",
       "signature_info": {
         "alg": "Es256",
-        "cert_serial_number": "338488",
+        "cert_serial_number": "536522",
         "common_name": "SPEC-094 probes",
         "issuer": "C2PA Verifier throw-away hierarchy"
       },

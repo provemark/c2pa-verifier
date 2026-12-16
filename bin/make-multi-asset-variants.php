@@ -457,6 +457,7 @@ $changes = [
     'no-hash-assertion' => new MaChange(drop: [1 => 'hashAssertion']),
     'no-offset' => new MaChange(place: [1 => static fn (int $o, int $l): array => ['length' => $l]]),
     'no-length' => new MaChange(place: [1 => static fn (int $o, int $l): array => ['byteOffset' => $o]]),
+    'location-extra-field' => new MaChange(place: [1 => static fn (int $o, int $l): array => ['byteOffset' => $o, 'length' => $l, 'spec094' => 1]]),
     'negative-offset' => new MaChange(place: [1 => static fn (int $o, int $l): array => ['byteOffset' => -1, 'length' => $l]]),
     'negative-length' => new MaChange(place: [1 => static fn (int $o, int $l): array => ['byteOffset' => $o, 'length' => -1]]),
     'text-length' => new MaChange(place: [1 => static fn (int $o, int $l): array => ['byteOffset' => $o, 'length' => (string) $l]]),
@@ -514,12 +515,44 @@ $changes = [
         reference: [1 => ['url' => 'self#jumbf=c2pa.assertions/c2pa.hash.boxes.part', 'hash' => $sha(substr(maAssertionBox('c2pa.hash.boxes.part', maCbor($boxesPart)), 8))]],
     ),
 ];
+// ---- the image itself in two parts: after its first two bytes, and in the middle of the store (step 613) ----
+$storeAt = maCarrier($jpeg)[1];
+$headed = static function (int $to, array $map, Closure $hash) use ($sha): MaChange {
+    /** @var array<string, mixed> $map */
+    $label = 'c2pa.hash.data.part__7';
+    $reference = ['url' => "self#jumbf=c2pa.assertions/{$label}", 'hash' => $sha(substr(maAssertionBox($label, maCbor($map)), 8))];
+
+    return new MaChange(
+        place: [0 => static fn (int $o, int $l): array => ['byteOffset' => $to, 'length' => $l - $to]],
+        whole: static fn (array $parts): array => ['parts' => [['location' => ['byteOffset' => 0, 'length' => $to], 'hashAssertion' => $reference, 'optional' => false], ...$parts]],
+        hash: [0 => $hash],
+        more: [$label => $map],
+    );
+};
+$image = maCarrier($jpeg)[0];
+$changes['image-in-two'] = $headed(2, ['alg' => 'sha256', 'hash' => $sha(substr($image, 0, 2)), 'pad' => new CborBytes('')], static fn (string $image, int $at, int $size): array => [
+    'exclusions' => [['start' => $at - 2, 'length' => $size]],
+    'hash' => $sha(substr($image, 2)),
+]);
+$changes['store-in-two-parts'] = $headed($storeAt + 100, ['exclusions' => [['start' => $storeAt, 'length' => 100]], 'alg' => 'sha256', 'hash' => $sha(substr($image, 0, $storeAt)), 'pad' => new CborBytes('')], static fn (string $image, int $at, int $size): array => [
+    'exclusions' => [['start' => 0, 'length' => $size - 100]],
+    'hash' => $sha(substr($image, $at)),
+]);
 foreach ($changes as $name => $change) {
     $bytes = maWrite($jpeg, [$middle, $last], $change, $keys, $chain);
     file_put_contents("{$out}/{$name}.jpg", substr($bytes, 0, -strlen($last)));
 }
 $complete = maWrite($jpeg, [$middle, $last], $same, $keys, $chain);
 file_put_contents("{$out}/complete.jpg", $complete);
+// an Exif segment in the image, where its own part may leave bytes out, and those same places left out of the second part
+$signed = (string) file_get_contents($jpeg);
+$exif = "Exif\0\0II*\0\x08\0\0\0".str_repeat("\0", 100);
+file_put_contents("{$keys}/exif.jpg", substr($signed, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($signed, 2));
+$borrowed = maWrite("{$keys}/exif.jpg", [$middle, $last], new MaChange(hash: [1 => static fn (string $image, int $at, int $size): array => [
+    'exclusions' => [['start' => 20, 'length' => 4]],
+    'hash' => $sha(substr($middle, 0, 20).substr($middle, 24)),
+]]), $keys, $chain);
+file_put_contents("{$out}/exclusion-at-exif-place.jpg", substr($borrowed, 0, -strlen($last)));
 $empty = maWrite($jpeg, ['', $middle, $last], $same, $keys, $chain);
 file_put_contents("{$out}/part-of-length-zero.jpg", substr($empty, 0, -strlen($last)));
 foreach ([64, 65] as $count) {   // the limit, and one more: the image, one-byte parts, the last part

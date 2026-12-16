@@ -111,6 +111,11 @@ enum StatusCode: string
     case AssertionBoxesHashMalformed = 'assertion.boxesHash.malformed';
     case AssertionBoxesHashUnknownBox = 'assertion.boxesHash.unknownBox';
     case AssertionBoxesHashAdditionalExclusionsPresent = 'assertion.boxesHash.additionalExclusionsPresent';
+    // SPEC-094: the multi-asset hash, read when the hard binding mismatches (C2PA 2.4 §15.12.4)
+    case AssertionMultiAssetHashMatch = 'assertion.multiAssetHash.match';
+    case AssertionMultiAssetHashMalformed = 'assertion.multiAssetHash.malformed';
+    case AssertionMultiAssetHashMissingPart = 'assertion.multiAssetHash.missingPart';
+    case AssertionMultiAssetHashMismatch = 'assertion.multiAssetHash.mismatch';
     case GeneralError = 'general.error';
 
     public function isSuccess(): bool
@@ -119,6 +124,7 @@ enum StatusCode: string
             || $this === self::TimeStampValidated || $this === self::TimeStampTrusted
             || $this === self::IngredientManifestValidated   // SPEC-021: the ingredient's manifest box hashed as recorded
             || $this === self::AssertionAlternativeContentRepresentationMatch   // SPEC-065
+            || $this === self::AssertionMultiAssetHashMatch   // SPEC-094
             || $this === self::SigningCredentialOcspNotRevoked;   // SPEC-030 — and its explanation says how little that proves
     }
 
