@@ -13094,3 +13094,10 @@ README are where the disclosure lives.
 - Produced: `specs/SPEC-038-bmff-hash-shape.md` (amendment 3), `src/Hash/BmffHashCheck.php`, `tests/Unit/Hash/BmffShapeTest.php`, `tests/Unit/Hash/BmffExclusionAllowListTest.php`, `tests/Fixtures/c2patool/bmff-shape/corpus-additional-exclusions--0.29.1.json`, `CHANGELOG.md`, four files under `docs/`, a fixture README, `notes/step-610-free-and-skip.md`, `NOTES.md`.
 - Measured: AC5 red, then green; `Verifier::verify()` over 962 media files with two settings, before (a worktree with a copied `vendor/`) and after: 70 of 1,924 runs differ, by this code only; three mutations, each failing; `composer check`; `vendor/bin/pest --parallel`.
 - Decided by Maurice: approve amendment 3.
+
+## 2026-12-16 — Step 611: SPEC-094 drafted
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja" to writing the specification of the multi-asset hash as a draft.
+- Produced: `specs/SPEC-094-multi-asset-hash.md` (draft), `notes/step-611-spec-094-draft.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1 on the corpus's Pixel 10 file and the sample of `c2pa-rs` issue 1890, as signed and with parts removed, cut, changed and appended; the same variants of the corpus file here. Read: C2PA 2.4 §18.9, §15.12.4, §A.2; `multi_asset_hash.rs` of `c2pa` 0.92.8.
+- Decided by Maurice: none yet; the draft has three blocking questions.
