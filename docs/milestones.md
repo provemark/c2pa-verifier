@@ -415,7 +415,7 @@ against `c2patool` before it becomes a spec.
 | 566 | ML-DSA feasibility in PHP measured (no spec; waits for `c2patool`) | done 2026-12-04 |
 | 568 | SPEC-092 drafted: ML-DSA opt-in | done 2026-12-04 |
 | 569 | SPEC-092 built: ML-DSA opt-in, off by default; default on waits for `c2patool` | done 2026-12-04 |
-| SPEC-094 | The multi-asset hash (issue #7): after a mismatch of the hard binding the signer's list of parts decides; a Pixel photo without its optional part is `Trusted`, as in `c2patool` 0.29.1. Four new contract symbols (222): for the next minor | done 2026-12-16 — steps 611–613, amendment 2 to be confirmed |
+| SPEC-094 | The multi-asset hash (issue #7): after a mismatch of the hard binding the signer's list of parts decides; a Pixel photo without its optional part is `Trusted`, as in `c2patool` 0.29.1. Four new contract symbols (222): for the next minor | done 2026-12-16 — steps 611–613, amendments 1 and 2 confirmed |
 | 579–585 | the whole of 2.5 read against the verifier (`docs/reading-c2pa-2.5.md`): no wrong `Valid` or `Trusted`; five rows added above; decisions S1–S4 open | done 2026-12-05 |
 
 ## C2PA 2.5: the four decisions of the reading

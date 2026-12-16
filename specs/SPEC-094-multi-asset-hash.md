@@ -305,8 +305,8 @@ this text, the difference goes to the maintainer before any code is written.
    **Weight A**: the first change turns a file this text would have called
    `Trusted` into `Invalid`.
 
-2. **2026-12-16, step 613, found while building** *(proposed, to be
-   confirmed)* —
+2. **2026-12-16, step 613, found while building** *(confirmed by the
+   maintainer, 2026-12-16)* —
    - **Never for a file with fragments.** `FragmentedVerifier` verifies an
      init segment together with fragments in other files. The list is of the
      parts of one file, so a match would excuse a fragment that was changed.
