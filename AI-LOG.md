@@ -13178,3 +13178,10 @@ README are where the disclosure lives.
 - Produced: `src/Manifest/Claim.php`, `tests/Unit/Manifest/ManifestStoreTest.php`, SPEC-007 amendment 13, rows in `docs/comparison.md`, `docs/reading-c2pa-2.4.md`, `docs/reading-c2pa-2.5.md`, `notes/step-622-empty-gathered-assertions.md`, `NOTES.md`.
 - Measured: VPRO's image with `c2patool` 0.29.1 and this verifier; the raw CBOR of both claims; the C2PA 2.5 text (§10.2.2, its CDDL, §13.3.4, §15); the test red then green; the corpus before and after (2,550 runs a side, none moved). / Reasoned: that an empty list cannot hide anything.
 - Decided by Maurice: read the empty list as c2pa-rs does; report the writer's side to c2pa-ts himself.
+
+## 2026-12-19 — Step 623: an empty gathered_assertions is refused again (SPEC-007 amendment 14)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "Deze verifier moet strict de spec volgen en alleen afwijken als dat beter is omdat c2patool of c2pa-rs een bewuste keuze maakt", then "ja, draai 622 terug".
+- Produced: `src/Manifest/Claim.php`, `tests/Unit/Manifest/ManifestStoreTest.php`, `docs/reading-c2pa-2.4.md` and `2.5.md` as at `e618adb2`; SPEC-007 amendment 13 marked withdrawn, amendment 14; `docs/comparison.md` row; `notes/step-623-strict-again.md`, `NOTES.md`.
+- Measured: c2pa-rs's claim decoder at `4851e617` (the CDDL quoted, the `1*` unchecked); the restored test red against 622's code and green after; VPRO's image refused at its claim again. / Reasoned: that an unchecked rule in c2pa-rs is not a deliberate choice.
+- Decided by Maurice: the strict-spec rule, and to withdraw step 622.

@@ -599,7 +599,7 @@ dependency, for AC6; `src/` stays free of it (ADR-0001).
    approved spec. Measured over the corpus in step 531: two files carry
    the form; neither changes its verdict.
 
-13. **2026-12-19, step 622, found by a real file** *(approved by Maurice van Loon, 2026-12-19)* —
+13. **2026-12-19, step 622, found by a real file** *(approved by Maurice van Loon, 2026-12-19; withdrawn by amendment 14 the same day)* —
    A v2 claim whose `gathered_assertions` is an empty list is read as one
    without the field; before, `Claim::fromMap()` refused it as
    `claim.malformed` ("gathered_assertions is not a non-empty list").
@@ -622,6 +622,26 @@ dependency, for AC6; `src/` stays free of it (ADR-0001).
    **Weight B.** A refusal is lifted. Measured over the corpus in step
    622: 2,550 runs a side, none moved (no fixture has an empty list).
 
+14. **2026-12-19, step 623, withdraws amendment 13** *(decided by Maurice van Loon, 2026-12-19)* —
+   An empty `gathered_assertions` is `claim.malformed` again, as it was
+   up to step 621. The rule this verifier keeps: follow the
+   specification strictly, and depart from it only where `c2patool` or
+   `c2pa-rs` made a deliberate choice that is better. Amendment 13 had no
+   such choice behind it: `c2pa-rs` quotes the CDDL in its own claim
+   decoder (`? "gathered_assertions": [1* $hashed-uri-map]`,
+   `sdk/src/claim/claim_core.rs` at `4851e617`) and then reads the field
+   without checking the `1*`; that is an absent check, not a decision.
+   And the argument that no §15 step names the empty list was a reading
+   of the gaps: the CDDL is normative, and `claim.malformed` is "the
+   data/fields of the referenced claim in the manifest are not correct".
+   The writer's side belongs with the writer (`c2pa-ts` writes the empty
+   list in `src/manifest/Claim.ts`). The AC9 test has its "gathered
+   empty" case back; amendment 13's test is removed.
+
+   **Weight B.** A refusal comes back. The corpus does not move (step
+   622 measured none either way); VPRO's published image is refused at
+   its claim again, where `c2patool` 0.29.1 reads it.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
@@ -637,7 +657,7 @@ least one test; every source file maps back to this spec.
 | AC6 | tests/Unit/Manifest/ManifestStoreTest.php :: AC6: the JSON view is accepted by the sister library and agrees with c2patool / SPEC-007 | src/Manifest/ManifestStore.php :: toJson(), toArray(), manifestArray(), plain() |
 | AC7 | tests/Unit/Manifest/ManifestStoreTest.php :: AC7: the JSON view has c2patool's shape / SPEC-007 | src/Manifest/ManifestStore.php :: manifestArray() |
 | AC8 | tests/Unit/Manifest/ManifestStoreTest.php :: AC8: a claim label that is neither v1 nor v2 is an error / SPEC-007 | src/Manifest/Manifest.php :: fromBox() (the version match) |
-| AC9 | tests/Unit/Manifest/ManifestStoreTest.php :: AC9: a claim missing a required field is an error naming the field and the version; AC9 (amendment 13): an empty gathered_assertions is read as an absent one / SPEC-007 | src/Manifest/Claim.php :: fromMap() |
+| AC9 | tests/Unit/Manifest/ManifestStoreTest.php :: AC9: a claim missing a required field is an error naming the field and the version / SPEC-007 | src/Manifest/Claim.php :: fromMap() |
 | AC10 | tests/Unit/Manifest/ManifestStoreTest.php :: AC10: a URI that resolves to nothing, to the wrong place, or to an unknown box is an error / SPEC-007 | src/Manifest/Manifest.php :: resolve(), checkReferences() |
 | AC11 | tests/Unit/Manifest/ManifestStoreTest.php :: AC11: a hashed URI without a byte-string hash is an error / SPEC-007 | src/Manifest/Claim.php :: hashedUris(); src/Manifest/HashedUri.php |
 | AC12 | tests/Unit/Manifest/ManifestStoreTest.php :: AC12: structural faults in the manifest are errors / SPEC-007 | src/Manifest/Manifest.php :: fromBox(), theOne(), singleCbor(); src/Manifest/ManifestStore.php :: fromTree() |
