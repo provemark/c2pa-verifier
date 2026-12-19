@@ -44,12 +44,15 @@ Report\StatusCode :: const AssertionOutsideManifest
 Report\StatusCode :: const AssertionSelfRedacted
 Report\StatusCode :: const AssertionTimestampMalformed
 Report\StatusCode :: const AssertionUndeclared
+Report\StatusCode :: const CawgIcaDidUnavailable
 Report\StatusCode :: const CawgIcaDidUnsupportedMethod
 Report\StatusCode :: const CawgIcaInvalidAlg
 Report\StatusCode :: const CawgIcaInvalidContentType
 Report\StatusCode :: const CawgIcaInvalidCoseSign1
+Report\StatusCode :: const CawgIcaInvalidDidDocument
 Report\StatusCode :: const CawgIcaInvalidIssuer
 Report\StatusCode :: const CawgIcaInvalidVerifiableCredential
+Report\StatusCode :: const CawgIcaSignatureMismatch
 Report\StatusCode :: const CawgIcaSignerPayloadMismatch
 Report\StatusCode :: const CawgIcaValidFromInvalid
 Report\StatusCode :: const CawgIcaValidFromMissing

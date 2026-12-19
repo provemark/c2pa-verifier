@@ -113,6 +113,8 @@ deptrac:
       - Hash           # HardBindings
       - Cbor
       - Report
+      - Cose           # SPEC-095 amendment 3: SignatureVerifier, PublicKey for the ICA credential's signature
+      - Trust          # SPEC-095 amendment 3: RsaExponent (SPEC-049) for a did:jwk RSA key
     # The command line sees the entry point, the settings and the state; nothing sees it.
     Cli:
       - Verifier

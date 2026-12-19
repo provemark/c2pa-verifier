@@ -8,6 +8,8 @@ use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Cbor\CborDecoder;
 use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Cbor\CborTag;
+use Provemark\C2paVerifier\Cose\CoseException;
+use Provemark\C2paVerifier\Cose\SignatureVerifier;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 
@@ -47,6 +49,8 @@ final class IcaCredentialCheck
     public const DID_METHODS = ['jwk', 'web'];
 
     /** §8.1.2.5: the field a verified identity of each type must carry. */
+    public function __construct(private readonly SignatureVerifier $signatures = new SignatureVerifier) {}
+
     private const REQUIRED_BY_TYPE = ['cawg.document_verification' => 'name', 'cawg.social_media' => 'username', 'cawg.crypto_wallet' => 'address', 'cawg.web_site' => 'uri'];
 
     /**
@@ -71,9 +75,10 @@ final class IcaCredentialCheck
 
             return array_values($codes);
         }
-        [$protected, $payload] = $sign1;
+        [$protected, $payload, $protectedBytes, $coseSignature] = $sign1;
         $alg = $protected[1] ?? null;
-        if (! is_int($alg) || ! in_array($alg, self::ALGORITHMS, true)) {
+        $algValid = is_int($alg) && in_array($alg, self::ALGORITHMS, true);
+        if (! $algValid) {
             $fail(StatusCode::CawgIcaInvalidAlg, sprintf('the protected alg is %s; CAWG 1.2 §8.1.5.2.1 allows -7, -35, -36, -37, -38, -39 and -8 (Ed25519)', $alg === null ? 'missing' : (is_int($alg) ? (string) $alg : 'not an integer')));
         }
         if (($protected[3] ?? null) !== self::CONTENT_TYPE) {
@@ -88,12 +93,32 @@ final class IcaCredentialCheck
             return array_values($codes);
         }
         [$model, $vc, $subject, $issuer] = $credential;
+        $payloadBytes = $payload instanceof CborBytes ? $payload->bytes : '';   // credential() took only a byte string
 
         // §8.1.5.2.3: the issuer is a DID of a method this verifier resolves
         if (preg_match('/\Adid:([a-z0-9]+):([A-Za-z0-9._%:-]*[A-Za-z0-9._%-])\z/', $issuer, $m) !== 1) {
             $fail(StatusCode::CawgIcaInvalidIssuer, 'the issuer is not a DID (CAWG 1.2 §8.1.5.2.3)');
         } elseif (! in_array($m[1], self::DID_METHODS, true)) {
             $fail(StatusCode::CawgIcaDidUnsupportedMethod, sprintf('the issuer uses did:%s; this verifier resolves did:jwk and did:web (CAWG 1.2 §8.1.5.2.3)', $m[1]));
+        } elseif ($m[1] === 'web') {
+            $fail(StatusCode::CawgIcaDidUnavailable, 'the issuer is a did:web, whose DID document was not given; this verifier never fetched it, and never fetches anything (CAWG 1.2 §8.1.5.2.3; SPEC-095)');
+        } else {
+            // §8.1.5.2.3 the key, §8.1.5.2.4 the signature; with no valid alg there is nothing to verify with
+            try {
+                $key = DidJwk::publicKey($m[2]);
+                if ($algValid) {
+                    $message = "\x84\x6aSignature1".self::bstr($protectedBytes).self::bstr('').self::bstr($payloadBytes);
+                    if (! $this->signatures->verifyWith($alg, $message, $coseSignature, $key)) {
+                        $fail(StatusCode::CawgIcaSignatureMismatch, 'the COSE signature does not verify with the issuer\'s key (CAWG 1.2 §8.1.5.2.4, RFC 9052 §4.4)');
+                    }
+                }
+            } catch (CawgException $e) {
+                $fail(StatusCode::CawgIcaInvalidDidDocument, 'the did:jwk carries no usable signing key (CAWG 1.2 §8.1.5.2.3): '.$e->getMessage());
+            } catch (CoseException $e) {
+                $e->status === StatusCode::SigningCredentialInvalid
+                    ? $fail(StatusCode::CawgIcaInvalidDidDocument, 'the did:jwk key does not fit the alg (CAWG 1.2 §8.1.4.1, C2PA §13.2): '.$e->getMessage())
+                    : $fail(StatusCode::CawgIcaSignatureMismatch, 'the COSE signature cannot be verified here, so it does not count as verified: '.$e->getMessage());
+            }
         }
 
         // §8.1.5.2.6: the validity range, against the validation time and the manifest's time-stamp
@@ -156,7 +181,20 @@ final class IcaCredentialCheck
         return [$data['signer_payload'] ?? null, $assertion->signature];
     }
 
-    /** @return array{0: array<int|string, mixed>, 1: mixed}|string the protected map and the payload, or why not */
+    /** A CBOR byte string (RFC 8949 §3.1, major type 2). */
+    private static function bstr(string $bytes): string
+    {
+        $n = strlen($bytes);
+
+        return match (true) {
+            $n < 24 => pack('C', 0x40 | $n),
+            $n < 0x100 => pack('CC', 0x58, $n),
+            $n < 0x10000 => pack('Cn', 0x59, $n),
+            default => pack('CN', 0x5A, $n),
+        }.$bytes;
+    }
+
+    /** @return array{0: array<int|string, mixed>, 1: mixed, 2: string, 3: string}|string the protected map and bytes, the payload and the signature, or why not */
     private static function coseSign1(string $bytes): array|string
     {
         try {
@@ -177,7 +215,7 @@ final class IcaCredentialCheck
                 return 'the protected header is not a map';
             }
 
-            return [$protected, $payload];
+            return [$protected, $payload, $protectedItem->bytes, $signature->bytes];
         } catch (CborException $e) {
             return $e->getMessage();
         }

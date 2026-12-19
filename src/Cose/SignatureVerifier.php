@@ -90,13 +90,28 @@ final readonly class SignatureVerifier
             throw new CoseException(sprintf('alg %d is not supported (C2PA 2.4 §13.2.1 allows ES256/384/512, PS256/384/512, EdDSA)', $alg), StatusCode::AlgorithmUnsupported);
         }
         $key = PublicKey::fromCertificateDer($cose->chain[0]->bytes);
+
+        return $this->verifyWith($alg, $cose->sigStructure($claimBytes), $cose->signature, $key);
+    }
+
+    /**
+     * One of the seven algorithms of C2PA §13.2 over a message, with a key that must fit it, as a claim
+     * signature's (SPEC-009); SPEC-095 amendment 3 uses it for an ICA credential's key from a did:jwk.
+     *
+     * @throws CoseException algorithm.unsupported for another alg or an EdDSA this PHP cannot verify;
+     *                       signingCredential.invalid for a key that does not fit
+     */
+    public function verifyWith(int $alg, string $message, string $signature, PublicKey $key): bool
+    {
+        if (! isset(self::NAMES[$alg])) {
+            throw new CoseException(sprintf('alg %d is not supported (C2PA 2.4 §13.2.1 allows ES256/384/512, PS256/384/512, EdDSA)', $alg), StatusCode::AlgorithmUnsupported);
+        }
         $this->requireFit($alg, $key);
-        $message = $cose->sigStructure($claimBytes);
 
         return match ($alg) {
-            self::ES256, self::ES384, self::ES512 => $this->ecdsa($message, $cose->signature, $key, self::HASHES[$alg]),
-            self::PS256, self::PS384, self::PS512 => $this->rsaPss($message, $cose->signature, $key, self::HASHES[$alg]),
-            default => $this->ed25519($message, $cose->signature, $key),
+            self::ES256, self::ES384, self::ES512 => $this->ecdsa($message, $signature, $key, self::HASHES[$alg]),
+            self::PS256, self::PS384, self::PS512 => $this->rsaPss($message, $signature, $key, self::HASHES[$alg]),
+            default => $this->ed25519($message, $signature, $key),
         };
     }
 

@@ -400,18 +400,68 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    Confirmed by Maurice van Loon, 2026-12-19, for every point ("ja, strikt
    op alle punten").
 
+3. **2026-12-19, step 626, the issuer's key and the COSE signature**
+   (CAWG 1.2 §8.1.5.2.3, §8.1.5.2.4, §8.1.4.1). Strict, as amendment 2.
+   - **`did:jwk`** (the did:jwk method specification, `quartzjer/did-jwk`
+     `spec.md` on `main`, read 2026-12-19; it carries no version): the
+     identifier is the base64url encoding (no padding) of a JWK (RFC 7517)
+     as a JSON object of at most 8,192 bytes. The DID document is the one
+     that method derives: one verification method of type `JsonWebKey2020`
+     (§8.1.4.3's recommended type) whose `publicKeyJwk` is that JWK, listed
+     under `assertionMethod` unless the JWK's `use` is `enc`. Hence
+     `cawg.ica.invalid_did_document` for: an identifier that is not
+     base64url, or does not decode to a JSON object; a JWK with private
+     members (`d`, `p`, `q`, `dp`, `dq`, `qi`, `oth`, `k`: the method says
+     a JWK for a private key "must be rejected by all implementations");
+     a `use` other than `sig` (with `enc` the document holds only
+     `keyAgreement`, so no assertion method; any other value the method
+     does not define); a key of another type; a key whose members are
+     missing, not base64url, or of the wrong length.
+   - **Keys** (RFC 7518 §6, RFC 8037 §2): `OKP` with `crv` `Ed25519` and a
+     32-byte `x`; `EC` with `crv` `P-256`, `P-384` or `P-521`, `x` and `y`
+     of 32, 48 or 66 bytes and a point on the curve; `RSA` with `n` and `e`,
+     `e` odd and at least 3 (SPEC-049). The key must fit the COSE `alg` by
+     the same rules as a claim signature's (C2PA §13.2 via §8.1.4.1;
+     SPEC-009 with its amendments: ES256/384/512 on their own curve, PS*
+     RSA of 2,048 to 16,384 bits, EdDSA Ed25519); a key that does not fit
+     is `invalid_did_document` (AC9).
+   - **`did:web`**: the document is given by the caller, never fetched
+     (above); until the way to give it exists (a later step), every
+     `did:web` is `cawg.ica.did_unavailable`, its explanation saying the
+     document was not given and is never fetched (AC5).
+   - **The signature** (§8.1.5.2.4, RFC 9052 §4.4): over
+     `["Signature1", protected, h'', payload]` with the protected header's
+     own bytes and the attached payload; ECDSA as `r || s` of the curve's
+     length (RFC 9053 §2.1); a signature that does not verify is
+     `cawg.ica.signature_mismatch`. An EdDSA signature this PHP cannot
+     verify (no sodium, no OpenSSL Ed25519) is `signature_mismatch` too,
+     with that reason: never a pass.
+   - **When there is nothing to verify with**, no key and no signature code
+     is given: an `alg` that is `invalid_alg`, an issuer that is
+     `invalid_issuer` or `did_unsupported_method`.
+   - **Order:** after the issuer (§8.1.5.2.3), before the validity range;
+     every code once; validation goes on after each (the spec's "MAY
+     continue").
+   - **No verdict moves:** the codes come beside `general.error`, as
+     amendments 1 and 2. `untrusted_issuer`, `credential_valid` and the
+     lifting of the refusal are the trust step's.
+   - The `c2pa-rs` test images are checked with the public key in their own
+     `did:jwk` (Maurice: "controleer ook de c2pa-rs testbestanden"); keys for
+     the other cases are made by the test and thrown away.
+   Confirmed by Maurice van Loon, 2026-12-19 ("ja, bouw 626").
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
 | AC1                  | —                           | —                    |
 | AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
+| AC3 (partly: the signature of all seven algorithms; amendment 3) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/IcaCredentialCheck.php` |
 | AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
+| AC5 (amendment 3: no way to give a document yet) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (partly: up to key and signature; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
 | AC7                  | —                           | —                    |
 | AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
+| AC9 (partly: a did:jwk key; amendment 3) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (partly: the credential's bounds; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11                 | —                           | —                    |

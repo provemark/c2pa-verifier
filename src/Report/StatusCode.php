@@ -129,6 +129,10 @@ enum StatusCode: string
     case CawgIcaInvalidVerifiableCredential = 'cawg.ica.invalid_verifiable_credential';
     case CawgIcaInvalidIssuer = 'cawg.ica.invalid_issuer';
     case CawgIcaDidUnsupportedMethod = 'cawg.ica.did_unsupported_method';
+    // SPEC-095 amendment 3: the issuer's key and the COSE signature (§8.1.5.2.3, §8.1.5.2.4)
+    case CawgIcaDidUnavailable = 'cawg.ica.did_unavailable';
+    case CawgIcaInvalidDidDocument = 'cawg.ica.invalid_did_document';
+    case CawgIcaSignatureMismatch = 'cawg.ica.signature_mismatch';
     case CawgIcaValidFromMissing = 'cawg.ica.valid_from.missing';
     case CawgIcaValidFromInvalid = 'cawg.ica.valid_from.invalid';
     case CawgIcaValidUntilInvalid = 'cawg.ica.valid_until.invalid';
