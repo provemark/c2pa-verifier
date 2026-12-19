@@ -278,7 +278,6 @@ it('AC9: an empty assertion list, a null claim_generator_info and a name that is
     expect(Claim::fromMap(2, $claim)->createdAssertions)->toHaveCount(1);
     foreach ([
         'created empty' => [[...$claim, 'created_assertions' => []], 'claim: created_assertions is not a non-empty list'],
-        'gathered empty' => [[...$claim, 'gathered_assertions' => []], 'claim: gathered_assertions is not a non-empty list'],
         'generator info null' => [[...$claim, 'claim_generator_info' => null], 'claim (version 2) is missing the required field claim_generator_info'],
         'generator name a number' => [[...$claim, 'claim_generator_info' => ['name' => 5]], 'claim_generator_info is missing the required field name'],
     ] as $name => [$map, $message]) {
@@ -293,6 +292,32 @@ it('AC9: an empty assertion list, a null claim_generator_info and a name that is
     expect($report->result->state->value)->toBe('Invalid')
         ->and($malformed)->toHaveCount(1)
         ->and($malformed[0]->explanation)->toContain('created_assertions is not a non-empty list');
+})->group('SPEC-007');
+
+it('AC9 (amendment 13): an empty gathered_assertions is read as an absent one, as c2pa-rs reads it (C2PA 2.5 §10.2.2 binds the generator; step 622)', function (): void {
+    $entry = ['url' => 'self#jumbf=c2pa.assertions/c2pa.hash.data', 'hash' => new CborBytes(str_repeat("\0", 32))];
+    $claim = ['instanceID' => 'xmp:iid:step-622', 'claim_generator_info' => ['name' => 'step 622'], 'signature' => 'self#jumbf=c2pa.signature', 'created_assertions' => [$entry]];
+
+    $empty = Claim::fromMap(2, [...$claim, 'gathered_assertions' => []]);
+    $absent = Claim::fromMap(2, $claim);
+    expect($empty->gatheredAssertions)->toBe([])
+        ->and($empty->createdAssertions)->toHaveCount(1)
+        ->and($empty)->toEqual($absent);
+
+    // only the empty list: anything else that is not a list of hashed URIs is still malformed
+    foreach ([
+        'gathered a map' => [[...$claim, 'gathered_assertions' => ['a' => $entry]], 'claim: gathered_assertions is not a non-empty list'],
+        'gathered null' => [[...$claim, 'gathered_assertions' => null], 'claim: gathered_assertions is not a non-empty list'],
+        'gathered text' => [[...$claim, 'gathered_assertions' => ''], 'claim: gathered_assertions is not a non-empty list'],
+        'gathered a bare entry' => [[...$claim, 'gathered_assertions' => [5]], 'claim: gathered_assertions[0] is not a hashed URI with a url'],
+        'created still not empty' => [[...$claim, 'created_assertions' => [], 'gathered_assertions' => [$entry]], 'claim: created_assertions is not a non-empty list'],
+    ] as $name => [$map, $message]) {
+        expect(fn () => Claim::fromMap(2, $map))->toThrow(ManifestException::class, $message, $name);
+    }
+
+    // a v1 claim's assertions list is untouched by it
+    $v1 = ['claim_generator' => 'step 622', 'signature' => 'self#jumbf=c2pa.signature', 'assertions' => [], 'dc:format' => 'image/png', 'instanceID' => 'xmp:iid:step-622'];
+    expect(fn () => Claim::fromMap(1, $v1))->toThrow(ManifestException::class, 'claim: assertions is not a non-empty list');
 })->group('SPEC-007');
 
 it('AC12: a manifest holds one assertion store and one claim signature, never two (C2PA 2.4 §11.1.4.2; step 437)', function (): void {

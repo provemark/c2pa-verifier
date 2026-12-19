@@ -13171,3 +13171,10 @@ README are where the disclosure lives.
 - Produced: SPEC-095 amendment 1; `src/Cawg/` (three classes), five `StatusCode` cases, the call in `Verifier`, the Deptrac layer; `tests/Unit/Cawg/IdentityEnvelopeTest.php`; the recorded API surface; a row in `docs/comparison.md`; `notes/step-621-cawg-identity-envelope.md`, `NOTES.md`.
 - Measured: the tests red then green; 13 mutations caught; the corpus before and after with one clock (no verdict moves). / Reasoned: c2pa-rs's envelope checks, read in its source.
 - Decided by Maurice: SPEC-095 amendment 1 and this step.
+
+## 2026-12-19 — Step 622: an empty gathered_assertions is read as none (SPEC-007 amendment 13)
+- Model: Claude Opus 5.5, Claude Code CLI; the VPRO article read by a Claude Code subagent
+- Asked: "zoek ook een afbeelding bij de vpro die een manifest heeft"; then, on the finding, "zit er geen fout in c2patool en c2pa-rs?" and "ja, beide" (lift the refusal, and draft an issue text for c2pa-ts that he posts himself).
+- Produced: `src/Manifest/Claim.php`, `tests/Unit/Manifest/ManifestStoreTest.php`, SPEC-007 amendment 13, rows in `docs/comparison.md`, `docs/reading-c2pa-2.4.md`, `docs/reading-c2pa-2.5.md`, `notes/step-622-empty-gathered-assertions.md`, `NOTES.md`.
+- Measured: VPRO's image with `c2patool` 0.29.1 and this verifier; the raw CBOR of both claims; the C2PA 2.5 text (§10.2.2, its CDDL, §13.3.4, §15); the test red then green; the corpus before and after (2,550 runs a side, none moved). / Reasoned: that an empty list cannot hide anything.
+- Decided by Maurice: read the empty list as c2pa-rs does; report the writer's side to c2pa-ts himself.

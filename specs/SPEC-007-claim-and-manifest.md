@@ -599,6 +599,29 @@ dependency, for AC6; `src/` stays free of it (ADR-0001).
    approved spec. Measured over the corpus in step 531: two files carry
    the form; neither changes its verdict.
 
+13. **2026-12-19, step 622, found by a real file** *(approved by Maurice van Loon, 2026-12-19)* —
+   A v2 claim whose `gathered_assertions` is an empty list is read as one
+   without the field; before, `Claim::fromMap()` refused it as
+   `claim.malformed` ("gathered_assertions is not a non-empty list").
+   C2PA 2.5 §10.2.2 and its CDDL (`? "gathered_assertions": [1*
+   $hashed-uri-map]`) ask the claim generator for one or more entries,
+   but no validation step in §15 refuses an empty list, and §13.3.4
+   counts only the requirements "validated via the validation process".
+   `c2pa-rs` reads the empty list as none. Found on VPRO's published
+   header image (`c2pa-ts` 0.18.0 writes `gathered_assertions: []`,
+   CBOR `0x80`), which `c2patool` 0.29.1 reads to the end and this
+   verifier refused at the claim. An empty list references nothing, so
+   nothing can hide in it; a hard binding must be in
+   `created_assertions` either way (SPEC-013 amendment 13). Only the
+   empty list changes: any other value that is not a list of hashed URIs
+   is still malformed, `created_assertions` must still hold one entry,
+   and a v1 claim's `assertions` likewise. Test: ManifestStoreTest
+   "AC9 (amendment 13)"; step 436's "gathered empty" case is removed
+   from the AC9 test.
+
+   **Weight B.** A refusal is lifted. Measured over the corpus in step
+   622: 2,550 runs a side, none moved (no fixture has an empty list).
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
@@ -614,7 +637,7 @@ least one test; every source file maps back to this spec.
 | AC6 | tests/Unit/Manifest/ManifestStoreTest.php :: AC6: the JSON view is accepted by the sister library and agrees with c2patool / SPEC-007 | src/Manifest/ManifestStore.php :: toJson(), toArray(), manifestArray(), plain() |
 | AC7 | tests/Unit/Manifest/ManifestStoreTest.php :: AC7: the JSON view has c2patool's shape / SPEC-007 | src/Manifest/ManifestStore.php :: manifestArray() |
 | AC8 | tests/Unit/Manifest/ManifestStoreTest.php :: AC8: a claim label that is neither v1 nor v2 is an error / SPEC-007 | src/Manifest/Manifest.php :: fromBox() (the version match) |
-| AC9 | tests/Unit/Manifest/ManifestStoreTest.php :: AC9: a claim missing a required field is an error naming the field and the version / SPEC-007 | src/Manifest/Claim.php :: fromMap() |
+| AC9 | tests/Unit/Manifest/ManifestStoreTest.php :: AC9: a claim missing a required field is an error naming the field and the version; AC9 (amendment 13): an empty gathered_assertions is read as an absent one / SPEC-007 | src/Manifest/Claim.php :: fromMap() |
 | AC10 | tests/Unit/Manifest/ManifestStoreTest.php :: AC10: a URI that resolves to nothing, to the wrong place, or to an unknown box is an error / SPEC-007 | src/Manifest/Manifest.php :: resolve(), checkReferences() |
 | AC11 | tests/Unit/Manifest/ManifestStoreTest.php :: AC11: a hashed URI without a byte-string hash is an error / SPEC-007 | src/Manifest/Claim.php :: hashedUris(); src/Manifest/HashedUri.php |
 | AC12 | tests/Unit/Manifest/ManifestStoreTest.php :: AC12: structural faults in the manifest are errors / SPEC-007 | src/Manifest/Manifest.php :: fromBox(), theOne(), singleCbor(); src/Manifest/ManifestStore.php :: fromTree() |

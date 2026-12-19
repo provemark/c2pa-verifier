@@ -88,7 +88,9 @@ final readonly class Claim
             $info,
             $text('signature', $map['signature']),
             self::hashedUris($version === 2 ? $map['created_assertions'] : $map['assertions'], $version === 2 ? 'created_assertions' : 'assertions'),
-            array_key_exists('gathered_assertions', $map) ? self::hashedUris($map['gathered_assertions'], 'gathered_assertions') : [],
+            // C2PA 2.5 §10.2.2 asks the generator for one or more entries, but no validation step refuses an
+            // empty list; c2pa-rs reads it as none, and so does this reader (SPEC-007 amendment 13)
+            array_key_exists('gathered_assertions', $map) && $map['gathered_assertions'] !== [] ? self::hashedUris($map['gathered_assertions'], 'gathered_assertions') : [],
             $optionalText('dc:title'),
             $version === 1 ? $text('dc:format', $map['dc:format']) : null,
             $optionalText('alg'),
