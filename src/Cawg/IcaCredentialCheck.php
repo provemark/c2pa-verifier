@@ -59,9 +59,11 @@ final class IcaCredentialCheck
      * @param  string  $signature  the envelope's `signature` bytes
      * @param  int  $at  the validation time (§8.1.5.2.6 "current date and time")
      * @param  int|null  $manifestTime  the C2PA manifest's trusted time-stamp, when there is one
+     * @param  list<string>  $trustedIssuers  the trusted aggregators' DIDs (§8.1.5.1), exact strings
+     * @param  bool  $envelopeFailed  whether the assertion's envelope (§7) raised a failure; then no success either
      * @return list<ValidationStatus>
      */
-    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null): array
+    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null, array $trustedIssuers = [], bool $envelopeFailed = false): array
     {
         $codes = [];
         $fail = static function (StatusCode $code, string $why) use (&$codes, $url, $label): void {
@@ -75,7 +77,7 @@ final class IcaCredentialCheck
 
             return array_values($codes);
         }
-        [$protected, $payload, $protectedBytes, $coseSignature] = $sign1;
+        [$protected, $payload, $protectedBytes, $coseSignature, $unprotected] = $sign1;
         $alg = $protected[1] ?? null;
         $algValid = is_int($alg) && in_array($alg, self::ALGORITHMS, true);
         if (! $algValid) {
@@ -102,10 +104,15 @@ final class IcaCredentialCheck
             $fail(StatusCode::CawgIcaDidUnsupportedMethod, sprintf('the issuer uses did:%s; this verifier resolves did:jwk and did:web (CAWG 1.2 §8.1.5.2.3)', $m[1]));
         } elseif ($m[1] === 'web') {
             $fail(StatusCode::CawgIcaDidUnavailable, 'the issuer is a did:web, whose DID document was not given; this verifier never fetched it, and never fetches anything (CAWG 1.2 §8.1.5.2.3; SPEC-095)');
+            $this->trust($issuer, $trustedIssuers, $fail);
         } else {
             // §8.1.5.2.3 the key, §8.1.5.2.4 the signature; with no valid alg there is nothing to verify with
             try {
-                $key = DidJwk::publicKey($m[2]);
+                try {
+                    $key = DidJwk::publicKey($m[2]);
+                } finally {
+                    $this->trust($issuer, $trustedIssuers, $fail);   // the last of §8.1.5.2.3, the key read or not
+                }
                 if ($algValid) {
                     $message = "\x84\x6aSignature1".self::bstr($protectedBytes).self::bstr('').self::bstr($payloadBytes);
                     if (! $this->signatures->verifyWith($alg, $message, $coseSignature, $key)) {
@@ -158,7 +165,28 @@ final class IcaCredentialCheck
             }
         }
 
+        // §8.1.5.5: the success, only for a process that completed without a failure; a sigTst2 (§8.1.5.2.5) or a
+        // credentialStatus (§8.1.5.2.7) is not validated here yet, so the process is not complete
+        $unvalidated = array_key_exists('sigTst2', $unprotected) || property_exists($vc, 'credentialStatus');
+        if ($codes === [] && ! $envelopeFailed && ! $unvalidated) {
+            $codes[StatusCode::CawgIcaCredentialValid->value] = new ValidationStatus(StatusCode::CawgIcaCredentialValid, $url, sprintf('%s: the identity claims aggregation credential of %s passed every check of CAWG 1.2 §8.1.5 this verifier makes, and its issuer is trusted', $label, $issuer));
+        }
+
         return array_values($codes);
+    }
+
+    /**
+     * §8.1.5.2.3's last check: the issuer's DID is one of the trusted aggregators', as the exact string.
+     *
+     * @param  list<string>  $trustedIssuers
+     * @param  \Closure(StatusCode, string): void  $fail
+     */
+    private function trust(string $issuer, array $trustedIssuers, \Closure $fail): void
+    {
+        if (! in_array($issuer, $trustedIssuers, true)) {
+            // the DID passed the syntax check before this, so it holds no control or other unsafe character
+            $fail(StatusCode::CawgIcaUntrustedIssuer, sprintf('the issuer %s is not among the trusted identity claims aggregators (the trusted_ica_issuers of a "cawg" trust entry; CAWG 1.2 §8.1.5.1, §8.1.5.2.3)', $issuer));
+        }
     }
 
     /**
@@ -194,7 +222,7 @@ final class IcaCredentialCheck
         }.$bytes;
     }
 
-    /** @return array{0: array<int|string, mixed>, 1: mixed, 2: string, 3: string}|string the protected map and bytes, the payload and the signature, or why not */
+    /** @return array{0: array<int|string, mixed>, 1: mixed, 2: string, 3: string, 4: array<int|string, mixed>}|string the protected map and bytes, the payload, the signature and the unprotected map, or why not */
     private static function coseSign1(string $bytes): array|string
     {
         try {
@@ -215,7 +243,7 @@ final class IcaCredentialCheck
                 return 'the protected header is not a map';
             }
 
-            return [$protected, $payload, $protectedItem->bytes, $signature->bytes];
+            return [$protected, $payload, $protectedItem->bytes, $signature->bytes, $unprotected];
         } catch (CborException $e) {
             return $e->getMessage();
         }

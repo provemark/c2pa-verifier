@@ -486,6 +486,16 @@ final readonly class TrustSettings
    Weight C: tests follow another spec's amendment; no rule of this spec
    changed.
 
+7. **2026-12-19, step 627, with SPEC-095 amendment 4.** `trusted_ica_issuers`
+   is used, no longer only read: a `"cawg"` entry's list is kept as
+   `TrustAnchorSet::$icaIssuers` (the contract gains that property) and
+   names the trusted identity claims aggregators. A non-empty list on a
+   `"manifest"` or `"tsa"` entry now refuses the settings, as an
+   `allowed_list` on a non-`manifest` entry does, rather than being read and
+   dropped. The out-of-scope line on CAWG above is superseded by SPEC-095.
+   Confirmed by Maurice van Loon, 2026-12-19 ("ja, volg je advies, bouw
+   627").
+
 ## Traceability
 
 Filled when status becomes `implemented`.

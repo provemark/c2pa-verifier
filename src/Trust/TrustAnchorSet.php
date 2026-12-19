@@ -34,6 +34,8 @@ final readonly class TrustAnchorSet
      *                                                                           means never
      * @param  array<string, string>  $reasons  SPEC-079: by SHA-256 (hex), why an anchor could not be placed on a timeline
      * @param  TrustListIdentity|null  $identity  SPEC-081: the list this set was read from; null for a set built otherwise
+     * @param  list<string>  $icaIssuers  SPEC-095 amendment 4: the DIDs of trusted identity claims aggregators (CAWG 1.2
+     *                                    §8.1.5.1), compared as exact strings; only ever non-empty for a "cawg" entry
      */
     public function __construct(
         public string $kind,
@@ -44,12 +46,16 @@ final readonly class TrustAnchorSet
         public array $windows = [],
         public array $reasons = [],
         public ?TrustListIdentity $identity = null,
+        public array $icaIssuers = [],
     ) {
         if (! in_array($kind, self::KINDS, true)) {
             throw new TrustException(sprintf('trust_kind %s is not one of %s', $kind, implode(', ', self::KINDS)));
         }
         if ($kind !== self::MANIFEST && $allowedList !== []) {
             throw new TrustException(sprintf('a "%s" entry cannot carry an allowed_list: the private credential store applies to signers only, never to time-stamps (C2PA 2.4 §14.4.3)', $kind));
+        }
+        if ($kind !== self::CAWG && $icaIssuers !== []) {
+            throw new TrustException(sprintf('a "%s" entry cannot carry trusted_ica_issuers: identity claims aggregators are trusted by a "cawg" entry only (CAWG 1.2 §8.1.5.1; SPEC-095 amendment 4), and would otherwise be ignored without a word', $kind));
         }
     }
 }

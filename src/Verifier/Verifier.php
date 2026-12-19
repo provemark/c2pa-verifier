@@ -241,6 +241,11 @@ final readonly class Verifier
         $evidence = [];
         $result = $this->check($manifestStore, $stream, $store, $settings, $timestamp, $graphStatuses, $graph, $format, $now, $clock, $evidence);
         $refusals = [];
+        // SPEC-095 amendment 4: the trusted identity claims aggregators, from the "cawg" entries; none without settings
+        $icaIssuers = [];
+        foreach ($settings === null ? [] : $settings->anchorSets as $set) {
+            array_push($icaIssuers, ...$set->icaIssuers);
+        }
         // a CAWG identity assertion carries a credential of its own that c2pa-rs validates; this verifier
         // does not yet, and will not call Trusted what it has not looked at (SPEC-013 amendment 7). Known by its
         // base label, an `__n` instance included (amendment 24), in the active manifest and in every manifest the
@@ -252,7 +257,8 @@ final readonly class Verifier
                 if ($base === 'cawg.identity' || str_starts_with($base, 'cawg.identity.')) {
                     // its envelope, whatever the sig_type, beside the refusal (SPEC-095 amendment 1)
                     $data = $manifest->assertions[$label]->data;
-                    array_push($refusals, ...(new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data));
+                    $envelope = (new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data);
+                    array_push($refusals, ...$envelope);
                     // an ICA credential, read up to its key and signature (SPEC-095 amendment 2), beside the refusal too
                     $ica = IcaCredentialCheck::credentialOf($data);
                     if ($ica !== null) {
@@ -263,6 +269,8 @@ final readonly class Verifier
                             $ica[1],
                             $now ?? time(),
                             $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
+                            $icaIssuers,
+                            array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                         ));
                     }
                     $refusals[] = new ValidationStatus(StatusCode::GeneralError, sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label), sprintf('the assertion %s carries an identity credential of its own that this verifier does not validate yet; refused rather than trusted unseen', $label));

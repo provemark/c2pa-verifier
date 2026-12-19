@@ -140,6 +140,7 @@ final readonly class TrustSettings
                     self::certificatesFromPem($text('allowed_list'), "{$at}.allowed_list", $maxCertificates),
                     self::ekusFromConfig($text('trust_config'), "{$at}.trust_config"),
                     $uri,
+                    icaIssuers: array_values(array_filter($issuers, is_string(...))),   // all strings, checked above
                 );
             } catch (TrustException $e) {
                 throw str_starts_with($e->getMessage(), $at) ? $e : new TrustException(sprintf('%s: %s', $at, $e->getMessage()), 0, $e);

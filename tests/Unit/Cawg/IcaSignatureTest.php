@@ -12,7 +12,10 @@ use Provemark\C2paVerifier\Verifier\Verifier;
 /*
  * SPEC-095 amendment 3 (step 626): the issuer's key from a did:jwk, and the COSE signature over the credential
  * (CAWG 1.2 §8.1.5.2.3, §8.1.5.2.4). Every key here is made by the test and thrown away; none is stored.
+ * The issuer's trust (amendment 4) is left out here and tested in IcaTrustTest.php.
  */
+
+const SPEC095_SIG_LATER = ['cawg.ica.untrusted_issuer', 'cawg.ica.credential_valid'];
 
 const SPEC095_SIG_URL = 'self#jumbf=/c2pa/urn:c2pa:step-626/c2pa.assertions/cawg.identity';
 const SPEC095_SIG_AT = 1_766_145_600;   // 2025-12-19T12:00:00Z
@@ -214,10 +217,10 @@ function spec095SigCose(array $credential, int $alg, Closure $sign, ?Closure $ta
 /** @return list<string> */
 function spec095SigCodes(string $cose): array
 {
-    return array_map(
+    return array_values(array_diff(array_map(
         static fn (ValidationStatus $s): string => $s->code->value,
         (new IcaCredentialCheck)->check(SPEC095_SIG_URL, 'cawg.identity', spec095SigPayload(), $cose, SPEC095_SIG_AT),
-    );
+    ), SPEC095_SIG_LATER));
 }
 
 /**
@@ -313,7 +316,7 @@ it('AC5 (amendment 3): a did:web is did_unavailable, its document never fetched'
     [, $sign] = spec095SigKey('Ed25519');
     $statuses = (new IcaCredentialCheck)->check(SPEC095_SIG_URL, 'cawg.identity', spec095SigPayload(), spec095SigCose(spec095SigCredential('did:web:example.org'), -8, $sign), SPEC095_SIG_AT);
 
-    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.did_unavailable'])
+    expect(array_values(array_diff(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses), SPEC095_SIG_LATER)))->toBe(['cawg.ica.did_unavailable'])
         ->and($statuses[0]->explanation)->toContain('never fetched');
 })->group('SPEC-095');
 

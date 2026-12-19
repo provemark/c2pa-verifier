@@ -347,7 +347,7 @@ it('AC10: every code is verbatim, and success and failure are told apart', funct
         if ((str_starts_with($code->value, 'assertion.') && ! in_array($code->value, ['assertion.json.invalid', 'assertion.missing'], true)) || in_array($code->value, ['signingCredential.trusted', 'signingCredential.untrusted'], true) || str_starts_with($code->value, 'timeStamp.') || str_starts_with($code->value, 'ingredient.') || str_starts_with($code->value, 'signingCredential.ocsp.')) {
             continue;   // SPEC-011's, SPEC-012's, SPEC-014's, SPEC-017's, SPEC-020's and SPEC-030's, with their own successes and the informational
         }
-        $success = in_array($code, [StatusCode::ClaimSignatureValidated, StatusCode::ClaimSignatureInsideValidity], true);   // the second SPEC-039's
+        $success = in_array($code, [StatusCode::ClaimSignatureValidated, StatusCode::ClaimSignatureInsideValidity, StatusCode::CawgIcaCredentialValid], true);   // the second SPEC-039's, the third SPEC-095 amendment 4's
         expect($code->isSuccess())->toBe($success, $code->value)
             ->and($code->isFailure())->toBe(! $success, $code->value);
     }

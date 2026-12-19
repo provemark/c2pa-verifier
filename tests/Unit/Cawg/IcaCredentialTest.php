@@ -13,11 +13,11 @@ use Provemark\C2paVerifier\Verifier\Verifier;
 /*
  * SPEC-095 amendment 2 (step 625): the ICA credential, read strictly as CAWG 1.2 §8.1.2 and §8.1.5 say,
  * up to the key and the signature (step 626). The credentials here are built by the test: a COSE_Sign1 with
- * an attached JSON payload and a signature of zero bytes. Step 626's codes (the key and the signature,
- * amendment 3) are left out here and tested in IcaSignatureTest.php.
+ * an attached JSON payload and a signature of zero bytes. The codes of later steps are left out here: the key
+ * and the signature (amendment 3, IcaSignatureTest.php) and the issuer's trust (amendment 4, IcaTrustTest.php).
  */
 
-const SPEC095_ICA_STEP_626 = ['cawg.ica.did_unavailable', 'cawg.ica.invalid_did_document', 'cawg.ica.signature_mismatch'];
+const SPEC095_ICA_STEP_626 = ['cawg.ica.did_unavailable', 'cawg.ica.invalid_did_document', 'cawg.ica.signature_mismatch', 'cawg.ica.untrusted_issuer', 'cawg.ica.credential_valid'];
 
 const SPEC095_ICA_URL = 'self#jumbf=/c2pa/urn:c2pa:step-625/c2pa.assertions/cawg.identity';
 const SPEC095_ICA_AT = 1_766_145_600;   // 2025-12-19T12:00:00Z

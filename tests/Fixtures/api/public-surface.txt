@@ -44,6 +44,7 @@ Report\StatusCode :: const AssertionOutsideManifest
 Report\StatusCode :: const AssertionSelfRedacted
 Report\StatusCode :: const AssertionTimestampMalformed
 Report\StatusCode :: const AssertionUndeclared
+Report\StatusCode :: const CawgIcaCredentialValid
 Report\StatusCode :: const CawgIcaDidUnavailable
 Report\StatusCode :: const CawgIcaDidUnsupportedMethod
 Report\StatusCode :: const CawgIcaInvalidAlg
@@ -54,6 +55,7 @@ Report\StatusCode :: const CawgIcaInvalidIssuer
 Report\StatusCode :: const CawgIcaInvalidVerifiableCredential
 Report\StatusCode :: const CawgIcaSignatureMismatch
 Report\StatusCode :: const CawgIcaSignerPayloadMismatch
+Report\StatusCode :: const CawgIcaUntrustedIssuer
 Report\StatusCode :: const CawgIcaValidFromInvalid
 Report\StatusCode :: const CawgIcaValidFromMissing
 Report\StatusCode :: const CawgIcaValidUntilInvalid
@@ -179,6 +181,7 @@ Trust\TrustAnchorSet :: const TSA
 Trust\TrustAnchorSet :: method __construct
 Trust\TrustAnchorSet :: property allowedList
 Trust\TrustAnchorSet :: property anchors
+Trust\TrustAnchorSet :: property icaIssuers
 Trust\TrustAnchorSet :: property identity
 Trust\TrustAnchorSet :: property kind
 Trust\TrustAnchorSet :: property reasons

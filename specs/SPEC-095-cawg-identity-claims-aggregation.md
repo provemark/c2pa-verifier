@@ -267,6 +267,9 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    C2PA signer is trusted, not the identity; the README says so. *Blocker.*
    *Status 2026-12-19:* as proposed, decided by Maurice, after comparing
    with verifieermij.nl, which shows an unlisted issuer as a warning too.
+   *Superseded 2026-12-19 by amendment 4* (a failure, the state at most
+   `Valid`), decided by Maurice after the rule to follow the specification
+   strictly.
 2. **`did:web` without a document: `Invalid`?** `c2patool` fetches it and can
    say `Trusted`; here the same file is `Invalid` until the caller gives the
    document. Proposal: yes, `did_unavailable`, fail closed, with the remedy in
@@ -450,12 +453,48 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
      the other cases are made by the test and thrown away.
    Confirmed by Maurice van Loon, 2026-12-19 ("ja, bouw 626").
 
+4. **2026-12-19, step 627, the issuer's trust** (CAWG 1.2 §8.1.5.1,
+   §8.1.5.2.3, §8.1.5.5). Replaces open question 1's decision, which was
+   taken before the rule to follow the specification strictly.
+   - **`cawg.ica.untrusted_issuer` is a failure**, as §8.1.5.6 says: it is
+     listed among the failures, and `cawg.ica.credential_valid` is not given.
+     What a failure means for the asset's state is C2PA's (2.5 §13.3), not
+     CAWG's, which defines none: as `signingCredential.untrusted`, an
+     untrusted issuer keeps the state at `Valid`, never `Trusted`, and does
+     not make it `Invalid` (an asset whose issuer is merely unknown is not
+     a broken or forged one). Stricter than `c2patool` 0.29.1, whose
+     informational `untrusted_issuer` lets a file be `Trusted` with no
+     issuer anyone listed. Decided by Maurice van Loon, 2026-12-19, on that
+     advice ("ja, volg je advies"). AC2 changes with it: `Valid`, not
+     `Trusted`.
+   - **The trusted issuers** are the `trusted_ica_issuers` of the
+     `trust.anchors` entries with `trust_kind` `"cawg"` (the first list of
+     §8.1.5.1), kept by `TrustAnchorSet::$icaIssuers` (the contract gains
+     one property; SPEC-025, SPEC-031). A non-empty list on an entry of
+     another kind refuses the settings, as an `allowed_list` on a
+     non-`manifest` entry does: it would otherwise be ignored without a
+     word. The issuer DID is compared as the exact string. This is not
+     trust by name: a `did:jwk` is its key, and a `did:web` key will come
+     only from a document the caller gives. Without settings no issuer is
+     trusted.
+   - **Order:** the trust check comes last in §8.1.5.2.3, after the key,
+     before the signature; it runs whenever the issuer is a DID of a
+     supported method.
+   - **`cawg.ica.credential_valid`** (§8.1.5.5, a success): given only when
+     the process completed without a failure code: no `cawg.ica.*` failure
+     and no `cawg.identity.*` failure on the same assertion, and nothing
+     present that this verifier does not validate yet (a `sigTst2` in the
+     COSE unprotected header, §8.1.5.2.5; a `credentialStatus`,
+     §8.1.5.2.7), because the process is then not complete.
+   - **The refusal stays in this step.** Lifting it, which is what moves
+     verdicts, is the next step, explained on its own.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
 | AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
+| AC2 (partly: the trust check and the state rule; amendment 4) | `tests/Unit/Cawg/IcaTrustTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Report/ValidationResult.php`, `src/Trust/TrustSettings.php` |
 | AC3 (partly: the signature of all seven algorithms; amendment 3) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/IcaCredentialCheck.php` |
 | AC4                  | —                           | —                    |
 | AC5 (amendment 3: no way to give a document yet) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |

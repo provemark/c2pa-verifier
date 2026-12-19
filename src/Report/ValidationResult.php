@@ -50,11 +50,13 @@ final readonly class ValidationResult
             }
             $succeeded = $succeeded || $status->code->isSuccess();
             $trusted = $trusted || ($status->code === StatusCode::SigningCredentialTrusted && $status->ingredientUri === null);
-            $failed = $failed || ($status->code->isFailure() && $status->code !== StatusCode::SigningCredentialUntrusted);
+            // SPEC-095 amendment 4: an untrusted identity issuer is a failure that, as an untrusted signer, keeps
+            // the state at Valid rather than making it Invalid (C2PA 2.5 §13.3)
+            $failed = $failed || ($status->code->isFailure() && $status->code !== StatusCode::SigningCredentialUntrusted && $status->code !== StatusCode::CawgIcaUntrustedIssuer);
         }
         $untrusted = false;
         foreach ($statuses as $status) {
-            $untrusted = $untrusted || ($status->code === StatusCode::SigningCredentialUntrusted && ! $status->acknowledged);
+            $untrusted = $untrusted || (in_array($status->code, [StatusCode::SigningCredentialUntrusted, StatusCode::CawgIcaUntrustedIssuer], true) && ! $status->acknowledged);
         }
 
         return new self($statuses, match (true) {

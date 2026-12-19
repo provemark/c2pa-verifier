@@ -133,6 +133,9 @@ enum StatusCode: string
     case CawgIcaDidUnavailable = 'cawg.ica.did_unavailable';
     case CawgIcaInvalidDidDocument = 'cawg.ica.invalid_did_document';
     case CawgIcaSignatureMismatch = 'cawg.ica.signature_mismatch';
+    // SPEC-095 amendment 4: the issuer's trust (§8.1.5.2.3) and the success of §8.1.5.5
+    case CawgIcaUntrustedIssuer = 'cawg.ica.untrusted_issuer';
+    case CawgIcaCredentialValid = 'cawg.ica.credential_valid';
     case CawgIcaValidFromMissing = 'cawg.ica.valid_from.missing';
     case CawgIcaValidFromInvalid = 'cawg.ica.valid_from.invalid';
     case CawgIcaValidUntilInvalid = 'cawg.ica.valid_until.invalid';
@@ -148,6 +151,7 @@ enum StatusCode: string
             || $this === self::IngredientManifestValidated   // SPEC-021: the ingredient's manifest box hashed as recorded
             || $this === self::AssertionAlternativeContentRepresentationMatch   // SPEC-065
             || $this === self::AssertionMultiAssetHashMatch   // SPEC-094
+            || $this === self::CawgIcaCredentialValid   // SPEC-095 amendment 4 (CAWG 1.2 §8.1.5.5)
             || $this === self::SigningCredentialOcspNotRevoked;   // SPEC-030 — and its explanation says how little that proves
     }
 
