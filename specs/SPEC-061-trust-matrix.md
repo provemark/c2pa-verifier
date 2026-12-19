@@ -279,6 +279,20 @@ const SPEC061_CODES_DIFFER = [/* probe => [0.28.1's codes, 0.27.22's, this verif
 
    Weight C: no code, no test, no verdict moves.
 
+10. **2026-12-19, step 624, with SPEC-015 amendment 13** *(approved by
+    Maurice van Loon, 2026-12-19)* — a 64th probe, `leaf-pathlen`: the
+    control chain with the leaf's basicConstraints `critical,CA:FALSE,pathlen:0`.
+    `c2patool` 0.27.22, 0.28.1 and 0.29.1 all answer `Valid` with
+    `signingCredential.untrusted` (their OpenSSL chain check, `X509_STRICT`);
+    OpenSSL `-x509_strict` refuses it. Before SPEC-015 amendment 13 this
+    verifier answered `Trusted`, and AC2 ("never above 0.28.1") failed on
+    the probe as soon as it existed. Now `Invalid` with
+    `signingCredential.invalid`: stricter by name (`SPEC061_STRICTER`).
+    0.29.1's answer is kept beside the two the matrix compares with, as
+    `leaf-pathlen--0.29.1.json`.
+
+    Weight A: one probe, stricter by name. Nothing else moves.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

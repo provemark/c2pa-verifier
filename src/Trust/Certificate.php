@@ -58,6 +58,9 @@ final readonly class Certificate
     /** basicConstraints pathLenConstraint: how many intermediate CAs may follow this one; null when absent (SPEC-014 amendment 4). */
     public ?int $pathLen;
 
+    /** basicConstraints pathLenConstraint as written, on any certificate; null when absent (SPEC-015 amendment 13). */
+    public ?int $declaredPathLen;
+
     /** X.509 version, 1-based (OpenSSL reports 0-based). */
     public int $version;
 
@@ -153,7 +156,8 @@ final readonly class Certificate
         $this->issuer = self::name($parsed['issuer']);
         $extensions = is_array($parsed['extensions'] ?? null) ? $parsed['extensions'] : [];
         $this->isCa = is_string($extensions['basicConstraints'] ?? null) && str_contains($extensions['basicConstraints'], 'CA:TRUE');
-        $this->pathLen = $this->isCa && is_string($extensions['basicConstraints'] ?? null) && preg_match('/pathlen:(\d+)/', $extensions['basicConstraints'], $m) === 1 ? (int) $m[1] : null;
+        $this->declaredPathLen = is_string($extensions['basicConstraints'] ?? null) && preg_match('/pathlen:(\d+)/', $extensions['basicConstraints'], $m) === 1 ? (int) $m[1] : null;
+        $this->pathLen = $this->isCa ? $this->declaredPathLen : null;
         $this->version = (is_int($parsed['version'] ?? null) ? $parsed['version'] : 0) + 1;
         [$this->validFrom, $this->validTo] = self::validity($der);
         $this->x509 = CertificateExtensions::fromDer($der);

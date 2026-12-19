@@ -578,6 +578,35 @@ enum StatusCode: string { /* … */ case SigningCredentialExpired = 'signingCred
     Weight C: criteria follow another spec's amendment; no rule of the
     profile changed.
 
+13. **2026-12-19, step 624, found on a real certificate** *(approved by
+    Maurice van Loon, 2026-12-19: "ja, laat hem die pas afkeuren")* — a
+    signing certificate that is not a CA and carries a `pathLenConstraint`
+    is `signingCredential.invalid`. C2PA 2.5 §13.5.1.1 has Basic
+    Constraints "follow RFC 5280, section 4.2.1.9", which allows the path
+    length only beside `cA` and `keyCertSign`, and §14 has a validator
+    reject a certificate that does not comply with the profile, with
+    `signingCredential.invalid`. Up to now the path length was read on a CA
+    only, so such a leaf was `Trusted` under an anchor.
+
+    Found on VPRO's published signing certificate (`CA:FALSE, pathlen:0`,
+    issued under "VPRO Root CA (Test)"); OpenSSL's `-x509_strict` refuses it
+    ("Path length invalid for non-CA cert"). `c2pa` refuses such a chain in
+    its OpenSSL chain check, which sets `X509_STRICT` on purpose
+    (`certificate_trust/openssl.rs`), and reports `signingCredential.untrusted`
+    with the state `Valid`; its native chain check and its profile check do
+    not look at it. This verifier follows the specification's code, as it
+    does for the other `X509_STRICT`-only refusals (SPEC-061 amendment 8):
+    stricter than `c2patool` in the state (`Invalid` here, `Valid` there).
+
+    `Certificate::$declaredPathLen` holds the path length as written, on any
+    certificate; `$pathLen` stays the CA's limit (null on a non-CA). The
+    check sits in `checkLeaf()`, so it holds for a time-stamp signer too.
+    Test: `LeafPathLenTest` (three tests); the trust matrix's new probe
+    `leaf-pathlen` (SPEC-061 amendment 10).
+
+    Weight A: one new probe moves from `Trusted` to `Invalid`. Nothing in
+    the corpus moves.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
@@ -597,6 +626,7 @@ least one test; every source file maps back to this spec.
 | AC11 (amendment 5) | tests/Unit/Trust/CertificateProfileCheckTest.php :: AC11: an Ed25519 signer is recognised on every PHP, from the SPKI algorithm OID / SPEC-015 | src/Trust/Certificate.php :: keyFacts() (the SPKI algorithm OID) |
 | AC10 | tests/Unit/Trust/CertificateProfileCheckTest.php :: AC10: the codes are verbatim, and the drift alarm grows / SPEC-015 | src/Report/StatusCode.php :: SigningCredentialExpired; tests/Pest.php :: SPEC013_CORPUS |
 | AC11 | tests/Unit/Asn1/IntegerBoundTest.php :: AC11 / SPEC-015 | src/Trust/Certificate.php (the serial bound); bin/make-integer-bound-variants.php; docs/comparison.md |
+| AC1 (amendment 13) | tests/Unit/Trust/LeafPathLenTest.php :: AC1 (amendment 13) (three tests) / SPEC-015; tests/Unit/Trust/TrustMatrixTest.php :: SPEC061_STRICTER / SPEC-061 | src/Trust/Certificate.php :: \$declaredPathLen, \$pathLen; src/Trust/CertificateProfileCheck.php :: checkLeaf() |
 | AC12 (amendment 7) | tests/Unit/Trust/SerialNumberTest.php :: AC12 (four tests) / SPEC-015; tests/Unit/Trust/TrustMatrixTest.php :: SPEC061_STRICTER / SPEC-061 | src/Support/Bytes.php :: hexToDecimal(), decimalOctets(); src/Trust/Certificate.php :: \$serialPositive; src/Trust/CertificateProfileCheck.php :: checkLeaf(); src/Trust/ChainCheck.php :: pathFault() |
 | AC13 (amendment 8) | tests/Unit/Trust/PssParametersTest.php :: AC13 (four tests) / SPEC-015; tests/Unit/Trust/TrustMatrixTest.php :: SPEC061_STRICTER / SPEC-061 | src/Trust/CertificateExtensions.php :: fromDer() (\$pssMgf1HashOid, \$algorithmMatchesTbs), algorithmFaults(); src/Trust/CertificateProfileCheck.php :: checkLeaf() |
 | AC14 (amendment 9) | tests/Unit/Trust/UniqueIdTest.php :: AC14 (two tests) / SPEC-015; tests/Unit/Trust/TrustMatrixTest.php / SPEC-061 | src/Trust/CertificateExtensions.php :: fromDer() (\$uniqueIds); src/Trust/CertificateProfileCheck.php :: checkLeaf() |

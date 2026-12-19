@@ -130,6 +130,10 @@ final readonly class CertificateProfileCheck
         // 1. an end-entity
         if ($leaf->isCa) {
             $faults[] = $invalid(sprintf('%s is a CA certificate (basicConstraints CA:TRUE); a C2PA signing certificate is an end-entity', $leaf->subjectCn()));
+        } elseif ($leaf->declaredPathLen !== null) {
+            // SPEC-015 amendment 13: C2PA 2.5 §13.5.1.1 has Basic Constraints follow RFC 5280 §4.2.1.9, which
+            // allows a path length only beside cA and keyCertSign; c2pa refuses it in its OpenSSL chain check only
+            $faults[] = $invalid(sprintf('basicConstraints carries pathLenConstraint %d on a certificate that is not a CA (RFC 5280 §4.2.1.9; C2PA 2.5 §13.5.1.1)', $leaf->declaredPathLen));
         }
         // 2. X.509 v3
         if ($leaf->version !== 3) {

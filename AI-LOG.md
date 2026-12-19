@@ -13185,3 +13185,10 @@ README are where the disclosure lives.
 - Produced: `src/Manifest/Claim.php`, `tests/Unit/Manifest/ManifestStoreTest.php`, `docs/reading-c2pa-2.4.md` and `2.5.md` as at `e618adb2`; SPEC-007 amendment 13 marked withdrawn, amendment 14; `docs/comparison.md` row; `notes/step-623-strict-again.md`, `NOTES.md`.
 - Measured: c2pa-rs's claim decoder at `4851e617` (the CDDL quoted, the `1*` unchecked); the restored test red against 622's code and green after; VPRO's image refused at its claim again. / Reasoned: that an unchecked rule in c2pa-rs is not a deliberate choice.
 - Decided by Maurice: the strict-spec rule, and to withdraw step 622.
+
+## 2026-12-19 — Step 624: a signing certificate with a path length is refused (SPEC-015 amendment 13)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "meet c2patool met de lijst van verifieermij.nl"; then "leg de certificaatcontrole-stap uit", "leg het eenvoudig uit" and "ja, laat hem die pas afkeuren".
+- Produced: `src/Trust/Certificate.php`, `src/Trust/CertificateProfileCheck.php`, `bin/make-trust-matrix.php` (probe `leaf-pathlen`), its fixture and three `c2patool` answers, `tests/Unit/Trust/LeafPathLenTest.php`, `tests/Unit/Trust/TrustMatrixTest.php`, SPEC-015 amendment 13, SPEC-061 amendment 10, the matrix README, `docs/comparison.md`, `notes/step-624-leaf-path-length.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1 on VPRO's image with four trust settings and a control; OpenSSL with and without `-x509_strict` on its chain; the probe with `c2patool` 0.27.22, 0.28.1 and 0.29.1 and this verifier (`Trusted` before); tests red then green; three mutations; the corpus before and after. / Reasoned: c2pa's choice of `X509_STRICT` from its source; that the C2PA text asks `signingCredential.invalid`.
+- Decided by Maurice: refuse such a certificate.

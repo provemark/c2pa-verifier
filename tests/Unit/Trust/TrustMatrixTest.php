@@ -28,6 +28,7 @@ const SPEC061_STRICTER = [
     'anchor-rsa1024' => 'SPEC-014 amendment 8: the profile holds for the anchor too: RSA of at least 2048 bits',
     'anchor-sha1-self-signed' => 'SPEC-014 amendment 8: the profile holds for the anchor too: its own signature algorithm from the list',
     'int-pss-mgf1-sha384' => 'SPEC-014 amendment 8: the profile holds for every certificate: the MGF1 hash equals the PSS hash (step 434)',
+    'leaf-pathlen' => 'SPEC-015 amendment 13: no pathLenConstraint on an end-entity (C2PA 2.5 §13.5.1.1, RFC 5280 §4.2.1.9); c2pa refuses it in its OpenSSL chain check only (step 624)',
 ];
 
 /**
@@ -105,7 +106,7 @@ it('AC6: every probe the generator defines has a fixture and both answers, and n
     $defined = spec061GeneratorProbes();
     sort($defined);
 
-    expect($defined)->toHaveCount(63)
+    expect($defined)->toHaveCount(64)
         ->and(spec061FixtureProbes())->toBe($defined);
     foreach ($defined as $probe) {
         foreach (['0.27.22', '0.28.1'] as $version) {

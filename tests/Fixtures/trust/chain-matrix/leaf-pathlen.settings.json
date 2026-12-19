@@ -1,0 +1,9 @@
+{
+    "verify": {
+        "verify_trust": true
+    },
+    "trust": {
+        "trust_anchors": "-----BEGIN CERTIFICATE-----\nMIIB9TCCAZygAwIBAgIUK5BEiQ8uyadiPUF+cxh5q+rvQdMwCgYIKoZIzj0EAwIw\nWTElMCMGA1UEAwwcTWF0cml4IEFuY2hvciAobGVhZi1wYXRobGVuKTEjMCEGA1UE\nCgwaYzJwYS12ZXJpZmllciB0cnVzdCBtYXRyaXgxCzAJBgNVBAYTAk5MMB4XDTI2\nMTIxOTE0MzY1MloXDTM2MTIxNjE0MzY1MlowWTElMCMGA1UEAwwcTWF0cml4IEFu\nY2hvciAobGVhZi1wYXRobGVuKTEjMCEGA1UECgwaYzJwYS12ZXJpZmllciB0cnVz\ndCBtYXRyaXgxCzAJBgNVBAYTAk5MMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE\nXSZhI688K+jv+OvrEU5eTevkR6EU5VlTpSJw7gGX6PrmNNnRg4YNM0QZBo01Gk6f\nEunjHMmEGT0gY6gwgGIXfKNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8E\nBAMCAQYwHQYDVR0OBBYEFKIeLteY//OvsQAOQa5Y7p1rx6QPMAoGCCqGSM49BAMC\nA0cAMEQCIEJ7RiZ7PeI49cajpO0L0eRzkKLDdaOgHdA7MmC8vC09AiB9dk1IsFOD\njfTB6tqws0x414FBF7q4WbaE7NfCuYRHYw==\n-----END CERTIFICATE-----\n",
+        "trust_config": "\n//id-kp-emailProtection \n1.3.6.1.5.5.7.3.4\n//id-kp-documentSigning \n1.3.6.1.5.5.7.3.36\n//id-kp-timeStamping \n1.3.6.1.5.5.7.3.8\n//id-kp-OCSPSigning \n1.3.6.1.5.5.7.3.9"
+    }
+}

@@ -312,6 +312,7 @@ $variants = [
     'leaf-not-yet-valid' => ['leaf', 'validity', $FUTURE],
     'leaf-ca-true' => ['leaf', 'ext', matrixReplace($LEAF, 'basicConstraints', 'critical,CA:TRUE')],
     'leaf-no-basic-constraints' => ['leaf', 'ext', matrixReplace($LEAF, 'basicConstraints', null)],
+    'leaf-pathlen' => ['leaf', 'ext', matrixReplace($LEAF, 'basicConstraints', 'critical,CA:FALSE,pathlen:0')],   // step 624: RFC 5280 §4.2.1.9 forbids it, C2PA 2.5 §13.5.1.1
     'leaf-no-key-usage' => ['leaf', 'ext', matrixReplace($LEAF, 'keyUsage', null)],
     'leaf-ku-key-encipherment' => ['leaf', 'ext', matrixReplace($LEAF, 'keyUsage', 'critical,keyEncipherment')],
     'leaf-ku-cert-sign' => ['leaf', 'ext', matrixReplace($LEAF, 'keyUsage', 'critical,digitalSignature,keyCertSign')],
