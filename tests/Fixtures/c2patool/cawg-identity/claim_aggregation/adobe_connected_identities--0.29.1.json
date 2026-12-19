@@ -1,0 +1,269 @@
+{
+  "active_manifest": "urn:uuid:19e83793-4427-4161-b682-a53b975a6f72",
+  "manifests": {
+    "urn:uuid:19e83793-4427-4161-b682-a53b975a6f72": {
+      "assertions": [
+        {
+          "data": {
+            "entries": {
+              "cawg.ai_generative_training": {
+                "use": "allowed"
+              },
+              "cawg.ai_inference": {
+                "use": "allowed"
+              }
+            }
+          },
+          "label": "cawg.training-mining"
+        },
+        {
+          "data": {
+            "entries": {
+              "c2pa.ai_generative_training": {
+                "use": "allowed"
+              },
+              "c2pa.ai_inference": {
+                "use": "allowed"
+              }
+            }
+          },
+          "label": "c2pa.training-mining"
+        },
+        {
+          "data": {
+            "alg": "com.adobe.trustmark.P",
+            "blocks": [
+              {
+                "scope": {},
+                "value": "2*00110101011100100010001111111111010010101001111110100000000011001111"
+              }
+            ]
+          },
+          "label": "c2pa.soft-binding"
+        },
+        {
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.watermarked"
+              }
+            ]
+          },
+          "label": "c2pa.actions.v2"
+        },
+        {
+          "data": {
+            "alg": "com.adobe.icn.dense",
+            "blocks": [
+              {
+                "scope": {},
+                "value": "0003260641ccf37541f3d2bb7f1ea504db207ecb242469c6b5568afb7f214b22538c"
+              }
+            ]
+          },
+          "instance": 1,
+          "label": "c2pa.soft-binding"
+        },
+        {
+          "data": {
+            "@context": [
+              "https://www.w3.org/ns/credentials/v2",
+              "https://cawg.io/identity/1.1/ica/context/"
+            ],
+            "c2paAsset": {
+              "referenced_assertions": [
+                {
+                  "alg": "sha256",
+                  "hash": [
+                    222,
+                    12,
+                    254,
+                    33,
+                    138,
+                    24,
+                    216,
+                    89,
+                    74,
+                    194,
+                    44,
+                    202,
+                    254,
+                    234,
+                    79,
+                    175,
+                    58,
+                    31,
+                    243,
+                    141,
+                    143,
+                    60,
+                    113,
+                    134,
+                    81,
+                    85,
+                    8,
+                    248,
+                    86,
+                    167,
+                    211,
+                    178
+                  ],
+                  "url": "self#jumbf=c2pa.assertions/c2pa.hash.data"
+                }
+              ],
+              "sig_type": "cawg.identity_claims_aggregation"
+            },
+            "credentialSchema": [
+              {
+                "id": "https://cawg.io/identity/1.1/ica/schema/",
+                "type": "JSONSchema"
+              }
+            ],
+            "issuer": "did:web:connected-identities.identity-stage.adobe.com",
+            "type": [
+              "VerifiableCredential",
+              "IdentityClaimsAggregationCredential"
+            ],
+            "validFrom": "2025-04-09T22:46:13Z",
+            "verifiedIdentities": [
+              {
+                "provider": {
+                  "id": "https://behance.net",
+                  "name": "behance"
+                },
+                "type": "cawg.social_media",
+                "uri": "https://net.s2stagehance.com/testuser23",
+                "username": "testuser23",
+                "verifiedAt": "2025-04-09T22:45:26Z"
+              }
+            ]
+          },
+          "label": "cawg.identity"
+        }
+      ],
+      "claim_generator": "Adobe_Content_Authenticity",
+      "claim_generator_info": [
+        {
+          "com.adobe.aca-version": "d66248b",
+          "name": "Adobe Content Authenticity",
+          "org.cai.c2pa_rs": "0.48.1"
+        }
+      ],
+      "claim_version": 1,
+      "format": "image/jpeg",
+      "instance_id": "xmp:iid:f418e158-f1c2-4988-bee4-39926a56a237",
+      "label": "urn:uuid:19e83793-4427-4161-b682-a53b975a6f72",
+      "signature_info": {
+        "alg": "Ps256",
+        "cert_serial_number": "111652369111966787515375205154870752869",
+        "common_name": "Adobe C2PA Stage",
+        "issuer": "Adobe Inc.",
+        "time": "2025-04-09T22:46:13+00:00"
+      },
+      "thumbnail": {
+        "format": "image/jpeg",
+        "identifier": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/c2pa.thumbnail.claim.jpeg"
+      },
+      "title": "earth_apollo17.jpg"
+    }
+  },
+  "validation_results": {
+    "activeManifest": {
+      "failure": [
+        {
+          "code": "signingCredential.untrusted",
+          "explanation": "signing certificate untrusted",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.signature"
+        }
+      ],
+      "informational": [
+        {
+          "code": "signingCredential.ocsp.skipped",
+          "explanation": "OCSP fetching skipped",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.signature"
+        },
+        {
+          "code": "cawg.ica.untrusted_issuer",
+          "explanation": "ICA issuer is not a trusted issuer",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/cawg.identity"
+        }
+      ],
+      "success": [
+        {
+          "code": "timeStamp.validated",
+          "explanation": "timestamp message digest matched: ECC256_SHA256_Timestamp_Responder_Adobe_NOV_2024",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.signature"
+        },
+        {
+          "code": "timeStamp.trusted",
+          "explanation": "legacy timestamp cert trusted: ECC256_SHA256_Timestamp_Responder_Adobe_NOV_2024",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.insideValidity",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.validated",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.signature"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.thumbnail.claim.jpeg",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/c2pa.thumbnail.claim.jpeg"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/cawg.training-mining",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/cawg.training-mining"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.training-mining",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/c2pa.training-mining"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.soft-binding",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/c2pa.soft-binding"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.actions",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/c2pa.actions"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.soft-binding__1",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/c2pa.soft-binding__1"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/cawg.identity",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/cawg.identity"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.hash.data",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/c2pa.hash.data"
+        },
+        {
+          "code": "assertion.dataHash.match",
+          "explanation": "data hash valid",
+          "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.assertions/c2pa.hash.data"
+        }
+      ]
+    },
+    "specVersion": "2.4.0"
+  },
+  "validation_state": "Valid",
+  "validation_status": [
+    {
+      "code": "signingCredential.untrusted",
+      "explanation": "signing certificate untrusted",
+      "url": "self#jumbf=/c2pa/urn:uuid:19e83793-4427-4161-b682-a53b975a6f72/c2pa.signature"
+    }
+  ]
+}

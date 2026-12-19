@@ -183,6 +183,8 @@ it('AC7: nothing else in the corpus moves', function (): void {
         'box-hash/bing-pixel-changed.jpg',
         'box-hash/bing-unlisted-com.jpg',
         'c2pa-rs/prerelease.jpg',
+        // amendment 2: a c2pa-rs CAWG image writes the form in its identity assertion, not in a claim
+        'cawg-identity/validation_method/extra_assertion_claim_v1.jpg',
         'slashless/all-slashless.png',
         'slashless/outside-manifest.png',
         'slashless/signature-other-manifest.png',

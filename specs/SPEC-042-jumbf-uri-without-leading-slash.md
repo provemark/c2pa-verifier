@@ -247,6 +247,19 @@ Error messages keep quoting the URI as written.
 
    Confirmed by Maurice van Loon, 2026-11-13 (step 533).
 
+2. **2026-12-19, step 620, measured.** AC7's guard lists the corpus files
+   that write the slash-less form. The `c2pa-rs` CAWG image
+   `cawg-identity/validation_method/extra_assertion_claim_v1.jpg` writes it
+   once, in the `referenced_assertions` of its identity assertion
+   (`self#jumbf=c2pa/urn:uuid:F9168C5E-…/c2pa.assertions/testing.bogus.assertion`),
+   not in a claim. It joins the list. Its verdict does not move: the
+   manifest is refused for its `cawg.identity` assertion (SPEC-013 AC12),
+   before and after.
+
+   Weight C: the corpus grew, no behaviour of this spec changed.
+
+   Confirmed by Maurice van Loon, 2026-12-19 (step 620).
+
 ## Traceability
 
 Filled 2026-11-12 (step 531).

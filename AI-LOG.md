@@ -13157,3 +13157,10 @@ README are where the disclosure lives.
 - Produced: SPEC-095 status and open questions, `notes/step-619-spec-095-approved.md`, `NOTES.md`.
 - Measured: nothing new. / Reasoned: Dawn Technology's verifier, from their public code.
 - Decided by Maurice: SPEC-095 approved, its four open questions as proposed.
+
+## 2026-12-19 — Step 620: the CAWG identity test images
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: permission to download the 33 identity images from `c2pa-rs` ("ja"), then to commit them with their source and `c2patool`'s answers ("ja").
+- Produced: `tests/Fixtures/cawg-identity/` (33 images, README), `tests/Fixtures/c2patool/cawg-identity/` (33 answers), `notes/step-620-cawg-identity-fixtures.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1 and this verifier on the 33 images without settings (the table in the note). / Reasoned: nothing new.
+- Decided by Maurice: the download, this step, and SPEC-042 amendment 2 (confirmed).
