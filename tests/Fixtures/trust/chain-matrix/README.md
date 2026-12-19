@@ -134,3 +134,15 @@ and `signingCredential.untrusted`, no `signingCredential.trusted`) as
 `<probe>--0.29.0.json`. Since then this verifier withholds `trusted` beside
 a profile fault as well, and since step 558 (SPEC-014 amendment 12) reports
 `untrusted` on an expired leaf, as 0.28.1 and 0.29.0 do.
+
+One probe was added on 2026-12-19 (step 624, SPEC-061 amendment 10), after
+VPRO's published signing certificate was found to carry it. `c2patool`
+0.29.1's answer is kept as `leaf-pathlen--0.29.1.json`; it says the same as
+the other two.
+
+| probe | c2patool 0.27.22 | c2patool 0.28.1 | OpenSSL | this verifier |
+|---|---|---|---|---|
+| `leaf-pathlen` | Valid, signingCredential.untrusted | Valid, signingCredential.untrusted | refused: Path length invalid for non-CA cert (and: Path length given without key usage keyCertSign) | Invalid, signingCredential.invalid (SPEC-015 amendment 13; `Trusted` before) |
+
+The leaf's basicConstraints are `critical,CA:FALSE,pathlen:0`, which RFC 5280
+§4.2.1.9 does not allow.

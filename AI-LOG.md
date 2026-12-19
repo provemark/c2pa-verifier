@@ -13143,3 +13143,10 @@ README are where the disclosure lives.
 - Produced: `src/Hash/AlternativeContentCheck.php`, `src/Hash/BmffHashCheck.php`, `src/Verifier/Verifier.php`, `src/Verifier/FragmentedVerifier.php`, their tests, two more probes, SPEC-038 amendment 4, SPEC-065 amendment 1, SPEC-094 amendment 5, `docs/comparison.md`, `CHANGELOG.md`, `SECURITY.md`, `README.md`, `docs/milestones.md`, `notes/step-617-review-texts.md`, `NOTES.md`.
 - Measured: two probes with `c2patool` 0.29.1; tests red, then green; 14 mutations; 8,710 runs a side against `v0.13.0`; `composer check` and `pest --parallel`. / Reasoned: that no real file has both a box hash and a list of parts; none is known.
 - Decided by Maurice: none in this step. The stream without fragments was not among the points he approved; it was added because the review suspected it, and it refuses more, not less. Afterwards he confirmed it, and the count in `SECURITY.md` (thirty-five), and gave his word for the push, the tag and the release.
+
+## 2026-12-19 — Step 624: a signing certificate with a path length is refused (SPEC-015 amendment 13)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "meet c2patool met de lijst van verifieermij.nl"; then "leg de certificaatcontrole-stap uit", "leg het eenvoudig uit" and "ja, laat hem die pas afkeuren".
+- Produced: `src/Trust/Certificate.php`, `src/Trust/CertificateProfileCheck.php`, `bin/make-trust-matrix.php` (probe `leaf-pathlen`), its fixture and three `c2patool` answers, `tests/Unit/Trust/LeafPathLenTest.php`, `tests/Unit/Trust/TrustMatrixTest.php`, SPEC-015 amendment 13, SPEC-061 amendment 10, the matrix README, `docs/comparison.md`, `notes/step-624-leaf-path-length.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1 on VPRO's image with four trust settings and a control; OpenSSL with and without `-x509_strict` on its chain; the probe with `c2patool` 0.27.22, 0.28.1 and 0.29.1 and this verifier (`Trusted` before); tests red then green; three mutations; the corpus before and after. / Reasoned: c2pa's choice of `X509_STRICT` from its source; that the C2PA text asks `signingCredential.invalid`.
+- Decided by Maurice: refuse such a certificate.
