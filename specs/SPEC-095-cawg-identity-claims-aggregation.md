@@ -285,6 +285,47 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    *Status 2026-12-19:* approved with the spec; the release itself only on
    Maurice's word.
 
+## Amendments
+
+1. **2026-12-19, step 621, measured.** The envelope (AC7), before the
+   credential.
+   - **Every identity assertion's envelope is checked, whatever its
+     `sig_type`.** Its `cawg.identity.*` codes come beside today's
+     `general.error`, which stays until the credential is validated, so no
+     verdict moves in this step. `c2patool` 0.29.1 reports these codes for
+     `cawg.x509.cose` assertions too.
+   - **AC7's files, for now, are five `c2pa-rs` images**
+     (`validation_method/`: `no_hard_binding`, `duplicate_assertion_reference`,
+     `extra_assertion_claim_v1`, `pad1_invalid`, `pad2_invalid`) and
+     `malformed_cbor` for (e), with `extra_field` and `success` as controls.
+     They carry `cawg.x509.cose` credentials. The run-time ICA files AC7
+     names are added once AC3's builder exists.
+   - **As `c2pa-rs` does it** (`signer_payload.rs` at `4851e617`): a
+     reference is found in the claim's `created_assertions` and
+     `gathered_assertions` by its absolute URI, and only its `hash` is
+     compared, not its `alg`; a reference absent from the claim or with
+     another hash is `cawg.identity.assertion.mismatch`; the hard binding is
+     present when one reference names a hard-binding label (the list
+     `HardBindings` keeps), not only "the one SPEC-013 chose", and "no other
+     hard binding" is not built; a duplicate is the same absolute URI twice.
+     Every failure found is reported, each code once per assertion; `c2pa-rs`
+     stops at its first.
+   - **(e) "not the CBOR map of §5.2"** is a map without `signer_payload`
+     (with a `referenced_assertions` list of hashed URIs and a text
+     `sig_type`), a byte-string `signature` and `pad1`, or with a `pad2` or
+     `role` of another type. Other keys are ignored (§7.1).
+     `c2patool` 0.29.1 refuses `malformed_cbor` as a whole manifest
+     (`assertion.required.missing`); here it is
+     `cawg.identity.cbor.invalid`. Both are `Invalid`.
+   - **Open, measured once AC3's builder exists:** `c2patool` 0.29.1 keeps a
+     file `Valid` with an envelope failure listed (all five images above).
+     Whether it does so for an ICA credential, and whether this verifier
+     follows, is decided then; this spec says `Invalid`.
+   - The Deptrac layer `Cawg` may also use `Manifest` and `Hash`
+     (`HardBindings`).
+
+   Confirmed by Maurice van Loon, 2026-12-19 (step 621).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

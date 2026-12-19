@@ -13164,3 +13164,10 @@ README are where the disclosure lives.
 - Produced: `tests/Fixtures/cawg-identity/` (33 images, README), `tests/Fixtures/c2patool/cawg-identity/` (33 answers), `notes/step-620-cawg-identity-fixtures.md`, `NOTES.md`.
 - Measured: `c2patool` 0.29.1 and this verifier on the 33 images without settings (the table in the note). / Reasoned: nothing new.
 - Decided by Maurice: the download, this step, and SPEC-042 amendment 2 (confirmed).
+
+## 2026-12-19 — Step 621: the envelope of a CAWG identity assertion
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "leg stap 621 uit", then "ja" to the step with its amendment.
+- Produced: SPEC-095 amendment 1; `src/Cawg/` (three classes), five `StatusCode` cases, the call in `Verifier`, the Deptrac layer; `tests/Unit/Cawg/IdentityEnvelopeTest.php`; the recorded API surface; a row in `docs/comparison.md`; `notes/step-621-cawg-identity-envelope.md`, `NOTES.md`.
+- Measured: the tests red then green; 13 mutations caught; the corpus before and after with one clock (no verdict moves). / Reasoned: c2pa-rs's envelope checks, read in its source.
+- Decided by Maurice: SPEC-095 amendment 1 and this step.

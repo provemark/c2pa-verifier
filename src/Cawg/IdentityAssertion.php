@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Provemark\C2paVerifier\Cawg;
+
+use Provemark\C2paVerifier\Cbor\CborBytes;
+use Provemark\C2paVerifier\Manifest\HashedUri;
+
+/**
+ * A CAWG identity assertion as CAWG Identity Assertion 1.2 §5.2 writes it
+ * (SPEC-095, amendment 1): a map with `signer_payload`, `signature`, `pad1`
+ * and an optional `pad2`. The signer payload holds `referenced_assertions`
+ * (hashed URIs), `sig_type` and an optional `role`. Every other key is
+ * ignored (§7.1); every other shape is refused. What the credential in
+ * `signature` says is not read here.
+ *
+ * @internal SPEC-025: not part of the public API. It may change, move or be
+ * removed in any release; the contract is the classes named in the README.
+ */
+final readonly class IdentityAssertion
+{
+    /**
+     * @param  list<HashedUri>  $referencedAssertions
+     * @param  list<string>  $roles
+     */
+    private function __construct(
+        public array $referencedAssertions,
+        public string $sigType,
+        public array $roles,
+        public string $signature,
+        public string $pad1,
+        public ?string $pad2,
+    ) {}
+
+    /** @throws CawgException when $data is not the map of §5.2 */
+    public static function fromData(mixed $data): self
+    {
+        $map = self::map($data, 'the identity assertion');
+        $payload = self::map($map['signer_payload'] ?? null, 'signer_payload');
+
+        $references = $payload['referenced_assertions'] ?? null;
+        if (! is_array($references) || ! array_is_list($references)) {
+            throw new CawgException('signer_payload.referenced_assertions is not a list');
+        }
+        $uris = [];
+        foreach ($references as $i => $entry) {
+            $uris[] = self::hashedUri($entry, $i);
+        }
+
+        $sigType = $payload['sig_type'] ?? null;
+        if (! is_string($sigType)) {
+            throw new CawgException('signer_payload.sig_type is not text');
+        }
+
+        $roles = $payload['role'] ?? [];
+        if (! is_array($roles) || ! array_is_list($roles)) {
+            throw new CawgException('signer_payload.role is not a list');
+        }
+        foreach ($roles as $role) {
+            if (! is_string($role)) {
+                throw new CawgException('signer_payload.role holds something that is not text');
+            }
+        }
+
+        $pad2 = $map['pad2'] ?? null;
+
+        return new self(
+            $uris,
+            $sigType,
+            $roles,
+            self::bytes($map['signature'] ?? null, 'signature'),
+            self::bytes($map['pad1'] ?? null, 'pad1'),
+            $pad2 === null ? null : self::bytes($pad2, 'pad2'),
+        );
+    }
+
+    /** Whether `pad1` and `pad2` hold zero bytes only (§6.2). */
+    public function padIsZero(): bool
+    {
+        return trim($this->pad1, "\0") === '' && trim($this->pad2 ?? '', "\0") === '';
+    }
+
+    /** @return array<int|string, mixed> */
+    private static function map(mixed $value, string $what): array
+    {
+        // a list has no text keys, so it fails at the first field asked for
+        if (! is_array($value)) {
+            throw new CawgException(sprintf('%s is not a map', $what));
+        }
+
+        return $value;
+    }
+
+    private static function bytes(mixed $value, string $field): string
+    {
+        if (! $value instanceof CborBytes) {
+            throw new CawgException(sprintf('%s is not a byte string', $field));
+        }
+
+        return $value->bytes;
+    }
+
+    private static function hashedUri(mixed $entry, int $i): HashedUri
+    {
+        if (! is_array($entry) || ! is_string($entry['url'] ?? null)) {
+            throw new CawgException(sprintf('signer_payload.referenced_assertions[%d] is not a hashed URI with a url', $i));
+        }
+        $hash = $entry['hash'] ?? null;
+        if (! $hash instanceof CborBytes) {
+            throw new CawgException(sprintf('signer_payload.referenced_assertions[%d]: hash is not a byte string', $i));
+        }
+        $alg = $entry['alg'] ?? null;
+        if ($alg !== null && ! is_string($alg)) {
+            throw new CawgException(sprintf('signer_payload.referenced_assertions[%d]: alg is not text', $i));
+        }
+
+        return new HashedUri($entry['url'], $hash, $alg);
+    }
+}

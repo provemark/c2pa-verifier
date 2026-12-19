@@ -42,6 +42,10 @@ deptrac:
       collectors:
         - type: directory
           value: src/Timestamp/.*
+    - name: Cawg           # SPEC-095: CAWG identity assertions
+      collectors:
+        - type: directory
+          value: src/Cawg/.*
     - name: Report         # the verdict: validation state and status codes
       collectors:
         - type: directory
@@ -103,6 +107,12 @@ deptrac:
       - Manifest       # SPEC-017: the active manifest's signature bytes
       - Report
       - Support
+    # SPEC-095 (amendment 1): the identity assertion's envelope reads the claim and the list of hard bindings
+    Cawg:
+      - Manifest
+      - Hash           # HardBindings
+      - Cbor
+      - Report
     # The command line sees the entry point, the settings and the state; nothing sees it.
     Cli:
       - Verifier
@@ -121,4 +131,5 @@ deptrac:
       - Asn1
       - Timestamp
       - Report
+      - Cawg           # SPEC-095: the identity assertion's envelope
       - Support        # SPEC-013: Bytes::hex() for the unknown-format message (the leaf every layer may use)

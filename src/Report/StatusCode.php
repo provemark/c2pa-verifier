@@ -116,6 +116,12 @@ enum StatusCode: string
     case AssertionMultiAssetHashMalformed = 'assertion.multiAssetHash.malformed';
     case AssertionMultiAssetHashMissingPart = 'assertion.multiAssetHash.missingPart';
     case AssertionMultiAssetHashMismatch = 'assertion.multiAssetHash.mismatch';
+    // SPEC-095 amendment 1: the envelope of a CAWG identity assertion (CAWG Identity Assertion 1.2 §7.2)
+    case CawgIdentityCborInvalid = 'cawg.identity.cbor.invalid';
+    case CawgIdentityPadInvalid = 'cawg.identity.pad.invalid';
+    case CawgIdentityAssertionMismatch = 'cawg.identity.assertion.mismatch';
+    case CawgIdentityAssertionDuplicate = 'cawg.identity.assertion.duplicate';
+    case CawgIdentityHardBindingMissing = 'cawg.identity.hard_binding_missing';
     case GeneralError = 'general.error';
 
     public function isSuccess(): bool

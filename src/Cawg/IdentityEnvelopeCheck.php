@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Provemark\C2paVerifier\Cawg;
+
+use Provemark\C2paVerifier\Hash\HardBindings;
+use Provemark\C2paVerifier\Manifest\HashedUri;
+use Provemark\C2paVerifier\Manifest\Manifest;
+use Provemark\C2paVerifier\Report\StatusCode;
+use Provemark\C2paVerifier\Report\ValidationStatus;
+
+/**
+ * The envelope of a CAWG identity assertion (SPEC-095 AC7, amendment 1;
+ * CAWG Identity Assertion 1.2 §5.1.1, §5.2, §6.2, §7.1), whatever its
+ * `sig_type`: the shape, the padding, and that the assertions it signs are
+ * this claim's, once each, a hard binding among them. As c2pa-rs's
+ * `check_against_manifest`: a reference is found by its absolute URI among
+ * the claim's created and gathered assertions and only its hash compared.
+ * Unlike c2pa-rs every failure is reported, each code once.
+ *
+ * @internal SPEC-025: not part of the public API. It may change, move or be
+ * removed in any release; the contract is the classes named in the README.
+ */
+final class IdentityEnvelopeCheck
+{
+    /** @return list<ValidationStatus> */
+    public function check(Manifest $manifest, string $label, mixed $data): array
+    {
+        $url = sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label);
+        try {
+            $assertion = IdentityAssertion::fromData($data);
+        } catch (CawgException $e) {
+            return [new ValidationStatus(StatusCode::CawgIdentityCborInvalid, $url, sprintf('%s is not the identity assertion of CAWG 1.2 §5.2: %s', $label, $e->getMessage()))];
+        }
+
+        $statuses = [];
+        if (! $assertion->padIsZero()) {
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityPadInvalid, $url, sprintf('%s: pad1 or pad2 holds a byte that is not zero (CAWG 1.2 §6.2)', $label));
+        }
+
+        $claimed = [];
+        foreach ([...$manifest->claim->createdAssertions, ...$manifest->claim->gatheredAssertions] as $uri) {
+            $claimed[$manifest->absoluteUri($uri->url)] ??= $uri;
+        }
+        $mismatches = [];
+        $seen = [];
+        $duplicates = [];
+        $binding = false;
+        foreach ($assertion->referencedAssertions as $reference) {
+            $absolute = $manifest->absoluteUri($reference->url);
+            $inClaim = $claimed[$absolute] ?? null;
+            if ($inClaim === null) {
+                $mismatches[] = sprintf('%s is not in the claim', $reference->url);
+            } elseif (! hash_equals($inClaim->hash->bytes, $reference->hash->bytes)) {
+                $mismatches[] = sprintf('%s has another hash than the claim\'s', $reference->url);
+            }
+            if (isset($seen[$absolute])) {
+                $duplicates[] = $reference->url;
+            }
+            $seen[$absolute] = true;
+            $binding = $binding || HardBindings::isHardBinding(self::lastSegment($reference));
+        }
+
+        if ($mismatches !== []) {
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityAssertionMismatch, $url, sprintf('%s references an assertion this claim does not hold as written: %s (CAWG 1.2 §5.1.1)', $label, implode('; ', $mismatches)));
+        }
+        if ($duplicates !== []) {
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityAssertionDuplicate, $url, sprintf('%s references an assertion more than once: %s (CAWG 1.2 §7.1)', $label, implode(', ', $duplicates)));
+        }
+        if (! $binding) {
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityHardBindingMissing, $url, sprintf('%s references no hard binding, so it is not bound to the content (CAWG 1.2 §5.1.1)', $label));
+        }
+
+        return $statuses;
+    }
+
+    private static function lastSegment(HashedUri $reference): string
+    {
+        $slash = strrpos($reference->url, '/');
+
+        return $slash === false ? '' : substr($reference->url, $slash + 1);
+    }
+}

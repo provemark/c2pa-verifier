@@ -44,6 +44,11 @@ Report\StatusCode :: const AssertionOutsideManifest
 Report\StatusCode :: const AssertionSelfRedacted
 Report\StatusCode :: const AssertionTimestampMalformed
 Report\StatusCode :: const AssertionUndeclared
+Report\StatusCode :: const CawgIdentityAssertionDuplicate
+Report\StatusCode :: const CawgIdentityAssertionMismatch
+Report\StatusCode :: const CawgIdentityCborInvalid
+Report\StatusCode :: const CawgIdentityHardBindingMissing
+Report\StatusCode :: const CawgIdentityPadInvalid
 Report\StatusCode :: const ClaimCborInvalid
 Report\StatusCode :: const ClaimHardBindingsMissing
 Report\StatusCode :: const ClaimMalformed
