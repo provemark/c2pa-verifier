@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-19 (step 619; the open questions as proposed) |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -265,19 +265,25 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    CAWG 1.2 §8.1.5.6?** Proposal: as `c2patool`, by this project's rule
    that the verdict means what `c2patool`'s means. Then `Trusted` says the
    C2PA signer is trusted, not the identity; the README says so. *Blocker.*
+   *Status 2026-12-19:* as proposed, decided by Maurice, after comparing
+   with verifieermij.nl, which shows an unlisted issuer as a warning too.
 2. **`did:web` without a document: `Invalid`?** `c2patool` fetches it and can
    say `Trusted`; here the same file is `Invalid` until the caller gives the
    document. Proposal: yes, `did_unavailable`, fail closed, with the remedy in
    the explanation. *Blocker.*
+   *Status 2026-12-19:* as proposed, decided by Maurice.
 3. **The fixtures.** Proposal: copy the 32 images from `c2pa-rs`
    (MIT/Apache-2.0, as step 39 did) with `c2patool`'s JSON, under
    `tests/Fixtures/cawg-identity/`, and a README with their origin. The
    `did:web` ones are measured here without network, so their expected
    answer here is `did_unavailable` unless a test gives a document.
    *Not a blocker.*
+   *Status 2026-12-19:* approved with the spec.
 4. **Release.** Proposal: a minor version (0.14.0), because the verdict
    changes for every file with an ICA assertion and the contract grows.
    *Not a blocker.*
+   *Status 2026-12-19:* approved with the spec; the release itself only on
+   Maurice's word.
 
 ## Traceability
 

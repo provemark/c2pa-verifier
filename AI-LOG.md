@@ -13150,3 +13150,10 @@ README are where the disclosure lives.
 - Produced: `specs/SPEC-095-cawg-identity-claims-aggregation.md` (draft), `notes/step-618-spec-095-draft.md`, `NOTES.md`.
 - Measured: `c2patool` 0.29.1 on the 32 CAWG identity images, with and without the issuer in `trusted_ica_issuers`. / Reasoned: what Media Campus writes, from their public code.
 - Decided by Maurice: that this verifier work comes first (the signer's ADR-0007); nothing on the spec yet.
+
+## 2026-12-19 — Step 619: SPEC-095 approved
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "wat doet de verifier van DAWN?", then "ja, keur goed".
+- Produced: SPEC-095 status and open questions, `notes/step-619-spec-095-approved.md`, `NOTES.md`.
+- Measured: nothing new. / Reasoned: Dawn Technology's verifier, from their public code.
+- Decided by Maurice: SPEC-095 approved, its four open questions as proposed.
