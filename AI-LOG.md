@@ -13143,3 +13143,10 @@ README are where the disclosure lives.
 - Produced: `src/Hash/AlternativeContentCheck.php`, `src/Hash/BmffHashCheck.php`, `src/Verifier/Verifier.php`, `src/Verifier/FragmentedVerifier.php`, their tests, two more probes, SPEC-038 amendment 4, SPEC-065 amendment 1, SPEC-094 amendment 5, `docs/comparison.md`, `CHANGELOG.md`, `SECURITY.md`, `README.md`, `docs/milestones.md`, `notes/step-617-review-texts.md`, `NOTES.md`.
 - Measured: two probes with `c2patool` 0.29.1; tests red, then green; 14 mutations; 8,710 runs a side against `v0.13.0`; `composer check` and `pest --parallel`. / Reasoned: that no real file has both a box hash and a list of parts; none is known.
 - Decided by Maurice: none in this step. The stream without fragments was not among the points he approved; it was added because the review suspected it, and it refuses more, not less. Afterwards he confirmed it, and the count in `SECURITY.md` (thirty-five), and gave his word for the push, the tag and the release.
+
+## 2026-12-19 — Step 618: SPEC-095 drafted (CAWG identity claims aggregation)
+- Model: Claude Opus 5.5, Claude Code CLI; CAWG spec read in part by a separate Claude Code subagent, the validation sections re-read directly
+- Asked: "begin in de verifier met de spec" — a spec for validating the CAWG identity assertion that Media Campus Nederland uses.
+- Produced: `specs/SPEC-095-cawg-identity-claims-aggregation.md` (draft), `notes/step-618-spec-095-draft.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1 on the 32 CAWG identity images, with and without the issuer in `trusted_ica_issuers`. / Reasoned: what Media Campus writes, from their public code.
+- Decided by Maurice: that this verifier work comes first (the signer's ADR-0007); nothing on the spec yet.

@@ -1,0 +1,296 @@
+# SPEC-095: The identity of the publisher — a CAWG identity assertion with an identity claims aggregation credential
+
+| Field      | Value                                             |
+|------------|---------------------------------------------------|
+| Status     | draft                                             |
+| Author     | Maurice van Loon                                  |
+| Approved   | —                                                 |
+| Supersedes | —                                                 |
+
+> Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
+> `implemented` (Traceability filled). No implementation code while `draft`.
+> Only the Traceability section of an `approved` spec may change without a new
+> approval; everything else needs a proposed amendment.
+
+## Problem
+
+Since SPEC-013 amendment 7 (AC12, and AC20 for instance labels) every manifest
+with a `cawg.identity` assertion is refused here with `general.error`: the
+identity credential inside was not validated, and was "refused rather than
+trusted unseen". Step 127 measured that this costs agreement with `c2patool`
+on every file that carries one.
+
+That was acceptable while no real writer made such files. It is no longer:
+
+- Media Campus Nederland and VPRO publish images with a `cawg.identity`
+  assertion of the kind *identity claims aggregation* (ICA), and
+  verifieermij.nl shows the identity (their code, read 2026-12-19:
+  Dawn-Technology/c2pa-mcnl and c2pa-ts at `850497b`).
+- The sister project `provemark/c2pa-signer` will write the same kind
+  (its ADR-0007). It reads back each file it signs with this verifier, so
+  it would refuse its own output.
+
+The Creator Assertions Working Group (CAWG) Identity Assertion 1.2 (DIF
+ratified, 15 December 2025) defines the assertion (§5, §7) and the ICA
+credential (§8.1): a W3C verifiable credential, issued by an *identity claims
+aggregator* named by a DID, secured by a COSE_Sign1 and bound to the asset
+through `signer_payload`.
+
+Without this spec a correct identity cannot be told apart from a forged one
+here, so every such file stays `Invalid`. With it done wrong, a forged
+identity is reported as checked — the wrong `Valid` this project exists to
+prevent.
+
+## Scope
+
+**In scope**
+
+- **The identity assertion** (CAWG 1.2 §5.2, §7.1) under the label
+  `cawg.identity` and its instance labels (`cawg.identity__1`, …), in the
+  active manifest and in every manifest the graph reaches, as today's refusal
+  is scoped (SPEC-013 AC12, AC20):
+  - the CBOR map with `signer_payload`, `signature`, `pad1` and optional
+    `pad2`; anything else in the map is ignored (§7.1);
+  - `signer_payload` with `referenced_assertions` (one or more hashed URIs),
+    `sig_type` and optional `role` (§5.1, §5.1.2);
+  - each referenced assertion is in the same claim, with the same `url`,
+    `alg` and `hash` (§5.1.1, §7.1); none twice; the hard binding that
+    SPEC-013 chose for the manifest among them, and no other hard binding;
+  - `pad1` and `pad2` only zero bytes (§6.2, §7.1).
+- **The ICA credential** when `sig_type` is
+  `cawg.identity_claims_aggregation` (§8.1.5.2), in the order the spec
+  gives:
+  1. the `signature` is a tagged COSE_Sign1 (§8.1.4, RFC 9052 §4.2);
+  2. its protected `alg` is one of -7, -35, -36, -37, -38, -39 or -8
+     (Ed25519 only), as this verifier already verifies them (§8.1.5.2.1);
+  3. its protected content type is exactly `application/vc`;
+  4. its payload is a JSON verifiable credential in the data model 1.1 or 2.0
+     (§8.1.5.2.2): `@context`, `type`, `issuer`, `credentialSubject`;
+  5. `issuer` (or `issuer.id`) is a DID (§8.1.5.2.3);
+  6. the issuer's key comes from its DID document, never from the network
+     (see *DIDs* below);
+  7. the COSE signature verifies with that key over the credential
+     (§8.1.5.2.4);
+  8. `validFrom` (2.0) or `issuanceDate` (1.1) is present and not later than
+     the validation time or the C2PA manifest's time-stamp; `validUntil` or
+     `expirationDate`, when present, not earlier than either (§8.1.5.2.6);
+  9. `credentialSubject.c2paAsset` equals `signer_payload` transformed from
+     CBOR to JSON as §8.1.2.6 says (byte strings as base64) (§8.1.5.3);
+  10. `credentialSubject.verifiedIdentities` is a non-empty array whose entries
+      meet §8.1.2.5 (`type`, `provider` with `name`, `verifiedAt`)
+      (§8.1.5.4);
+  11. the issuer's DID is in the trusted list (see *Trust* below).
+- **DIDs.** Two methods:
+  - `did:jwk`: the key is the DID itself (a base64url JWK). Nothing to fetch.
+  - `did:web`: the DID document is **given** to the verifier by the caller
+    (API and CLI, see *API sketch*), never fetched. Its `assertionMethod` must
+    name a verification method of type `JsonWebKey2020` or `JsonWebKey` with
+    a `publicKeyJwk` (§8.1.4.3).
+  - Keys: `OKP`/`Ed25519`, `EC` on P-256, P-384, P-521, and `RSA`, matching
+    the COSE `alg`.
+- **Trust.** The trusted issuers are the `trusted_ica_issuers` of the
+  `trust.anchors` entries with `trust_kind: "cawg"`, the format SPEC-031
+  already reads and `c2patool` uses (measured below). This is not trust by
+  name: a `did:jwk` carries its key, and for a `did:web` the key comes from a
+  document the caller supplied.
+- **The status codes** of CAWG 1.2 §7.2 and §8.1.5.6, with the `url` of the
+  identity assertion, and **the verdict as `c2patool` 0.29.1 gives it**
+  (measured below):
+  - every `cawg.identity.*` and `cawg.ica.*` failure is a failure, and the
+    file is `Invalid`;
+  - `cawg.ica.untrusted_issuer` is **informational**; it does not change
+    `Valid` or `Trusted` (CAWG 1.2 calls it a failure; see open question 1);
+  - `cawg.ica.credential_valid` is a success when the credential passed and
+    its issuer is trusted.
+- **Bounds:** the credential's JSON (size, depth, number of identities) and a
+  given DID document (size), each with an AC for going over.
+- **Amendments this spec forces:**
+  - SPEC-013 AC12 and AC20: the refusal stays for every `cawg.identity`
+    assertion that this spec does not validate (see *Out of scope*), and is
+    lifted for the ones it does.
+  - SPEC-031: `trusted_ica_issuers` is used, no longer only read.
+  - SPEC-025: the contract gains the way to give DID documents.
+
+**Out of scope** (each needs its own spec before it may be built; until then
+an assertion that uses it keeps today's refusal, `general.error`)
+
+- `sig_type` `cawg.x509.cose` (§8.2) and any other `sig_type`.
+- A time-stamp inside the credential's COSE_Sign1 (`sigTst2`, §8.1.5.2.5).
+- Revocation (`credentialStatus`, §8.1.5.2.7). It needs the network.
+- The three `expected_*` fields (§6.1, §7.1.1–§7.1.3).
+- References to assertions in ingredient manifests, and identity assertions
+  that reference other identity assertions (§5.1.1).
+- A trusted *issuer of aggregators* (the second list in §8.1.5.1).
+- Checking the credential against its JSON schema (§8.1.5.2.8, RECOMMENDED).
+- Any DID method other than `did:jwk` and `did:web`, and fetching anything.
+- Putting the identity in the report beyond the status codes and their
+  explanation (§8.1.5 SHOULD). A later spec, so the contract is changed once.
+
+## Behavior
+
+The fixtures are the 32 identity images of the CAWG test set that `c2pa-rs`
+ships and `c2pa-ts` copies (one is already `writers/c2pa-rs-cawg_ica.jpg`),
+plus files made by a test at run time with a key it makes and throws away.
+No key is ever stored.
+
+- **AC1 — a valid credential from a trusted issuer**
+  - Given `success.jpg` (`did:jwk`) and settings whose `"cawg"` entry lists
+    its issuer in `trusted_ica_issuers`, with the C2PA chain trusted
+  - When it is verified
+  - Then the state is `Trusted`, with `cawg.ica.credential_valid` on
+    `self#jumbf=…/c2pa.assertions/cawg.identity`, and no `general.error`
+
+- **AC2 — the same credential, issuer not listed**
+  - Given `success.jpg` without the issuer listed
+  - When it is verified
+  - Then the state is still `Trusted`, with `cawg.ica.untrusted_issuer`
+    informational and no `cawg.ica.credential_valid`
+
+- **AC3 — a file made at run time, `did:jwk`, Ed25519 and ES256**
+  - Given a PNG and a JPEG signed at run time with an identity assertion
+    built as Media Campus builds it (only the hard binding referenced, no
+    `alg` in the hashed URI, `pad1` sized after signing)
+  - When it is verified with the issuer listed
+  - Then `cawg.ica.credential_valid`, as `c2patool` 0.29.1 gives
+
+- **AC4 — `did:web` with its document given**
+  - Given a run-time file whose issuer is a `did:web`, and its DID document
+    given to the verifier
+  - When it is verified with the issuer listed
+  - Then `cawg.ica.credential_valid`
+
+- **AC5 — `did:web` without its document** *(error path)*
+  - Given the same file and no document
+  - When it is verified
+  - Then the state is `Invalid` with `cawg.ica.did_unavailable`, and the
+    explanation says the document was not given and is never fetched
+
+- **AC6 — each ICA failure, as `c2patool` 0.29.1 names it** *(error path)*
+  - Given each fixture below
+  - When it is verified with the issuer listed
+  - Then the state is `Invalid` with exactly the `cawg.ica.*` code given:
+    `invalid_cose_sign1` (`invalid_cose_sign1`), `invalid_alg`
+    (`invalid_cose_sign_alg`, `missing_cose_sign_alg`),
+    `invalid_content_type` (`invalid_content_type`,
+    `invalid_content_type_assigned`, `missing_content_type`),
+    `invalid_verifiable_credential` (`invalid_vc`, `missing_vc`),
+    `invalid_issuer` (`invalid_issuer_did`, `unsupported_did_method`),
+    `signature_mismatch`, `signer_payload.mismatch`, `valid_from.missing`,
+    `valid_from.invalid` (`valid_from_in_future`), `valid_until.invalid`
+    (`valid_until_in_past`); and `valid_until_in_future` is AC1's result
+
+- **AC7 — the envelope** *(error path)*
+  - Given a run-time file whose identity assertion (a) leaves out the hard
+    binding, (b) references an assertion twice, (c) references one that is
+    not in the claim, (d) has a non-zero byte in `pad1`, (e) is not the CBOR
+    map of §5.2
+  - When it is verified
+  - Then `Invalid` with `cawg.identity.hard_binding_missing`,
+    `.assertion.duplicate`, `.assertion.mismatch`, `.pad.invalid`,
+    `.cbor.invalid`
+
+- **AC8 — what stays refused** *(error path)*
+  - Given a `cawg.x509.cose` assertion (`C_with_CAWG_data.jpg`), an unknown
+    `sig_type` (`invalid_sig_type`), and ICA credentials with `sigTst2`
+    (`valid_time_stamp`, `invalid_time_stamp`, `valid_from_after_time_stamp`),
+    with `credentialStatus`, or with an `expected_*` field
+  - When it is verified
+  - Then `Invalid` with today's `general.error` and an explanation naming
+    what is not validated here
+
+- **AC9 — a DID document that does not do** *(error path)*
+  - Given a `did:web` document with no `assertionMethod`, one whose method
+    has another type, one whose key does not match the `alg`, one whose `id`
+    is another DID, or one that is not JSON
+  - When it is verified
+  - Then `Invalid` with `cawg.ica.invalid_did_document`, and settings with a
+    document over the bound are refused before verification
+
+- **AC10 — bounds** *(error path)*
+  - Given a credential over the size, depth or identity-count bound
+  - When it is verified
+  - Then `Invalid` with `cawg.ica.invalid_verifiable_credential`, without
+    parsing past the bound
+
+- **AC11 — a broken C2PA manifest is not interpreted** (§7.1, §9.4.6)
+  - Given a file with a valid ICA whose data hash no longer matches
+  - When it is verified
+  - Then the C2PA failure is reported and no `cawg.ica.credential_valid`
+
+## References
+
+- Specification: CAWG Identity Assertion 1.2 (DIF ratified 2025-12-15)
+  §5.1, §5.1.1, §5.2, §6.2, §7.1, §7.2, §8.1.2.5, §8.1.2.6, §8.1.4,
+  §8.1.4.1–§8.1.4.3, §8.1.5.1–§8.1.5.6, §9.4.6; C2PA 2.4 §15.12 (which hard
+  binding), §8.3.1 (hashed URIs); RFC 9052 §4.2, §4.4; W3C Verifiable
+  Credentials Data Model 1.1 and 2.0 §6; did:jwk; did:web; DID Core §5.3.2.
+- Oracle: `c2patool` 0.29.1, with settings in the SPEC-031 format.
+- **Measured (2026-12-19)**, `c2patool` 0.29.1 on the 32 images, with
+  `full-plus-digicert-g4` plus a `"cawg"` entry listing the `did:jwk` issuer:
+  - `success`, `valid_until_in_future`: `Trusted`, `credential_valid`;
+    without the entry: `Trusted`, `untrusted_issuer` (informational).
+  - every ICA failure in AC6: `Invalid`, its one code.
+  - the `cawg.x509.cose` images (`pad1_invalid`, `no_hard_binding`,
+    `duplicate_assertion_reference`, `extra_assertion_claim_v1`) and
+    `invalid_sig_type`: `Valid`, their `cawg.identity.*` failure listed but
+    the state not lowered. Out of scope here; they stay refused.
+  - `did:web` images: `c2patool` fetched the documents from the network
+    (`invalid_did_document`, `did_unavailable` and `untrusted_issuer`
+    answers that need them). This verifier will not.
+  - In 0.28.0 a CAWG failure never changed the state (step 127); in 0.29.1
+    an ICA failure does.
+- Reasoned: that Media Campus's files take this path (their code, not a file
+  of theirs: none was measured); that leaving `alg` out of a hashed URI in
+  `signer_payload` matches, because §8.1.5.3 compares like with like.
+
+## API sketch
+
+```php
+// Provemark\C2paVerifier\Trust\TrustSettings — contract (SPEC-025)
+public function withDidDocuments(array $documents): self; // list<string> of DID document JSON, keyed by their own `id`
+// CLI: --did-document FILE (repeatable)
+
+// internal, final readonly
+Provemark\C2paVerifier\Cawg\IdentityAssertion   // the §5.2 map, bounded
+Provemark\C2paVerifier\Cawg\IcaCredential        // the VC, parsed, bounded
+Provemark\C2paVerifier\Cawg\Did                  // did:jwk, did:web (given), → PublicKey
+Provemark\C2paVerifier\Cawg\IdentityCheck        // → list<ValidationStatus>
+```
+
+A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
+
+## Open questions
+
+1. **`untrusted_issuer`: informational, as `c2patool` 0.29.1, or a failure, as
+   CAWG 1.2 §8.1.5.6?** Proposal: as `c2patool`, by this project's rule
+   that the verdict means what `c2patool`'s means. Then `Trusted` says the
+   C2PA signer is trusted, not the identity; the README says so. *Blocker.*
+2. **`did:web` without a document: `Invalid`?** `c2patool` fetches it and can
+   say `Trusted`; here the same file is `Invalid` until the caller gives the
+   document. Proposal: yes, `did_unavailable`, fail closed, with the remedy in
+   the explanation. *Blocker.*
+3. **The fixtures.** Proposal: copy the 32 images from `c2pa-rs`
+   (MIT/Apache-2.0, as step 39 did) with `c2patool`'s JSON, under
+   `tests/Fixtures/cawg-identity/`, and a README with their origin. The
+   `did:web` ones are measured here without network, so their expected
+   answer here is `did_unavailable` unless a test gives a document.
+   *Not a blocker.*
+4. **Release.** Proposal: a minor version (0.14.0), because the verdict
+   changes for every file with an ICA assertion and the contract grows.
+   *Not a blocker.*
+
+## Traceability
+
+| Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
+|----------------------|-----------------------------|----------------------|
+| AC1                  | —                           | —                    |
+| AC2                  | —                           | —                    |
+| AC3                  | —                           | —                    |
+| AC4                  | —                           | —                    |
+| AC5                  | —                           | —                    |
+| AC6                  | —                           | —                    |
+| AC7                  | —                           | —                    |
+| AC8                  | —                           | —                    |
+| AC9                  | —                           | —                    |
+| AC10                 | —                           | —                    |
+| AC11                 | —                           | —                    |
