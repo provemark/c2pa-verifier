@@ -326,6 +326,80 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 
    Confirmed by Maurice van Loon, 2026-12-19 (step 621).
 
+2. **2026-12-19, step 625, the credential read strictly.** Decided by
+   Maurice van Loon after his rule for this verifier (follow the
+   specification strictly; depart only where `c2patool` or `c2pa-rs` made a
+   deliberate choice that is better): "strikt". The CAWG 1.2 text
+   (cawg.io/identity/1.2/, fetched 2026-12-19, SHA-256 `66ba3e13…`) decides
+   each point below, not `c2pa-rs`, whose departures here are absent checks,
+   not choices (`ica_signature_verifier.rs`, `w3c_vc/credential.rs` at
+   `4851e617`).
+   - **The codes are §8.1.5.6's.** Where `c2patool` 0.29.1 names another,
+     this spec follows the text: an unsupported DID method is
+     `cawg.ica.did_unsupported_method` (`c2patool`: `invalid_issuer`); the
+     identities are `cawg.ica.verified_identities.missing` and
+     `.invalid` (§8.1.5.4; `c2pa-rs` folds them into
+     `invalid_verifiable_credential`). AC6's list changes with it.
+   - **The hash in `c2paAsset` is a base64 string** (§8.1.2.6: "MUST be
+     converted to the corresponding base 64 encoding", not URL-safe, no line
+     feeds). `signer_payload` is transformed from CBOR to JSON as written —
+     maps to objects, arrays to arrays, text to strings, byte strings to
+     base64, integers and booleans as they are, anything else not
+     transformable — and compared with `c2paAsset` as JSON values, keys in
+     any order, nothing filled in. `c2pa-rs` writes the hash as an array of
+     the base64 text's byte values and reads both; that array is
+     `cawg.ica.signer_payload.mismatch` here. Measured: every `c2pa-rs`
+     identity image and VPRO's published file use the array, so none of them
+     passes this step. Recorded in `docs/comparison.md`.
+   - **Both data models**, 1.1 and 2.0 (§8.1.2, §8.1.5.2.2): the first
+     `@context` entry names the model (`https://www.w3.org/2018/credentials/v1`
+     or `https://www.w3.org/ns/credentials/v2`); `@context` also holds
+     `https://cawg.io/identity/1.1/ica/context/` (§8.1.2.1); `type` holds
+     `VerifiableCredential` and `IdentityClaimsAggregationCredential`
+     (§8.1.2.2); `credentialSubject` is an object or a non-empty array of
+     objects, the first read; `issuer` a string or an object with an `id`
+     string. Anything else is `cawg.ica.invalid_verifiable_credential`, and
+     validation stops (§8.1.5.2.2). `c2pa-rs` reads 2.0 only and checks none
+     of the values.
+   - **All seven algorithms** of §8.1.5.2.1 (-7, -35, -36, -37, -38, -39,
+     -8 as Ed25519); `c2pa-rs` accepts EdDSA only ("TEMPORARY"). The keys and
+     the signature are step 626; this step checks the label.
+   - **The identities** (§8.1.5.4, §8.1.2.5): a missing, non-array or empty
+     `verifiedIdentities` is `.missing`; an entry that breaks any condition
+     of §8.1.2.5 is `.invalid` (one code per assertion): an object; `type` a
+     non-empty string; `name`, `username`, `address`, `method` non-empty
+     strings when present; `uri` and `provider.id` URIs (a scheme and a
+     colon) when present; `verifiedAt` an RFC 3339 date-time; `provider` an
+     object with a non-empty string `name`; `cawg.document_verification` with
+     a `name`, `cawg.social_media` with a `username`, `cawg.crypto_wallet`
+     with an `address`, `cawg.web_site` with a `uri`. Measured: `c2pa-rs`'s
+     `success.jpg` has a `cawg.crypto_wallet` without `address`.
+   - **The dates** (§8.1.5.2.6): `validFrom` (2.0) or `issuanceDate` (1.1)
+     missing is `valid_from.missing`; a date that is not RFC 3339 is
+     `.invalid`; later than the validation time (this verifier's, now by
+     default) or the active manifest's trusted time-stamp is
+     `valid_from.invalid`; `validUntil` or `expirationDate` earlier than
+     either is `valid_until.invalid`.
+   - **The issuer** (§8.1.5.2.3): `issuer` or `issuer.id` that is not a DID
+     (`did:` + method + `:` + identifier) is `invalid_issuer`; a method other
+     than `jwk` and `web` is `did_unsupported_method`. Resolving the key is
+     step 626.
+   - **Bounds** (AC10): the credential's JSON at most 65,536 bytes, depth at
+     most 32, at most 64 identities; over any is
+     `invalid_verifiable_credential` before the rest is read.
+   - **Order and reporting:** §8.1.5.2's order; a COSE_Sign1 that does not
+     parse and a credential that does not parse stop validation (the spec's
+     "MUST stop"); every other failure is reported and validation goes on,
+     each code once per assertion. The payload must be attached (a byte
+     string); a detached one is `invalid_verifiable_credential`.
+   - **No verdict moves in this step:** the codes come beside today's
+     `general.error`, as amendment 1's did. `untrusted_issuer` (open
+     question 1, decided before the rule) is not touched here; it comes
+     back with the trust step.
+
+   Confirmed by Maurice van Loon, 2026-12-19, for every point ("ja, strikt
+   op alle punten").
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -335,9 +409,9 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC3                  | —                           | —                    |
 | AC4                  | —                           | —                    |
 | AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
+| AC6 (partly: up to key and signature; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
 | AC7                  | —                           | —                    |
 | AC8                  | —                           | —                    |
 | AC9                  | —                           | —                    |
-| AC10                 | —                           | —                    |
+| AC10 (partly: the credential's bounds; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11                 | —                           | —                    |

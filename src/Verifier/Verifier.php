@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Provemark\C2paVerifier\Verifier;
 
+use Provemark\C2paVerifier\Cawg\IcaCredentialCheck;
 use Provemark\C2paVerifier\Cawg\IdentityEnvelopeCheck;
 use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Container\AviManifestStoreExtractor;
@@ -250,7 +251,20 @@ final readonly class Verifier
                 $base = (string) preg_replace('/__\d+\z/', '', (string) $label);
                 if ($base === 'cawg.identity' || str_starts_with($base, 'cawg.identity.')) {
                     // its envelope, whatever the sig_type, beside the refusal (SPEC-095 amendment 1)
-                    array_push($refusals, ...(new IdentityEnvelopeCheck)->check($manifest, (string) $label, $manifest->assertions[$label]->data));
+                    $data = $manifest->assertions[$label]->data;
+                    array_push($refusals, ...(new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data));
+                    // an ICA credential, read up to its key and signature (SPEC-095 amendment 2), beside the refusal too
+                    $ica = IcaCredentialCheck::credentialOf($data);
+                    if ($ica !== null) {
+                        array_push($refusals, ...(new IcaCredentialCheck)->check(
+                            sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label),
+                            (string) $label,
+                            $ica[0],
+                            $ica[1],
+                            $now ?? time(),
+                            $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
+                        ));
+                    }
                     $refusals[] = new ValidationStatus(StatusCode::GeneralError, sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label), sprintf('the assertion %s carries an identity credential of its own that this verifier does not validate yet; refused rather than trusted unseen', $label));
                 }
             }

@@ -13192,3 +13192,10 @@ README are where the disclosure lives.
 - Produced: `src/Trust/Certificate.php`, `src/Trust/CertificateProfileCheck.php`, `bin/make-trust-matrix.php` (probe `leaf-pathlen`), its fixture and three `c2patool` answers, `tests/Unit/Trust/LeafPathLenTest.php`, `tests/Unit/Trust/TrustMatrixTest.php`, SPEC-015 amendment 13, SPEC-061 amendment 10, the matrix README, `docs/comparison.md`, `notes/step-624-leaf-path-length.md`, `NOTES.md`.
 - Measured: `c2patool` 0.29.1 on VPRO's image with four trust settings and a control; OpenSSL with and without `-x509_strict` on its chain; the probe with `c2patool` 0.27.22, 0.28.1 and 0.29.1 and this verifier (`Trusted` before); tests red then green; three mutations; the corpus before and after. / Reasoned: c2pa's choice of `X509_STRICT` from its source; that the C2PA text asks `signingCredential.invalid`.
 - Decided by Maurice: refuse such a certificate.
+
+## 2026-12-19 — Step 625: the ICA credential, read strictly (SPEC-095 amendment 2)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "begin met stap 625"; on the hash form in `c2paAsset`, "strikt, en meld het nog niet maar onthoud het".
+- Produced: `src/Cawg/IcaCredentialCheck.php`, twelve `cawg.ica.*` codes in `src/Report/StatusCode.php`, the call in `src/Verifier/Verifier.php`, `tests/Unit/Cawg/IcaCredentialTest.php`, the public surface list and two code counts, the writers-corpus rule in `tests/Unit/Verifier/VerifierTest.php` (an ICA code only beside `general.error`), SPEC-095 amendment 2 and traceability, `docs/comparison.md`, `notes/step-625-ica-credential.md`, `NOTES.md`.
+- Measured: CAWG 1.2 §8.1.2 and §8.1.5 beside `c2pa-rs` at `4851e617`; the tests red against an empty check (11 failed) and green after; twelve mutations, one survived and got a test; the 33 identity images against `c2patool` 0.29.1's codes; the corpus before and after (2,552 runs a side, no state moved, 25 files gained codes). / Reasoned: that `c2pa-rs`'s departures here are absent checks, not choices.
+- Decided by Maurice: strict on every point ("ja, strikt op alle punten").

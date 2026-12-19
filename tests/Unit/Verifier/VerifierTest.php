@@ -555,7 +555,9 @@ it('AC13: the writers corpus is a fourth drift alarm — c2patool\'s state unles
         }
         foreach (spec013Failures($report) as $code) {
             if (! in_array($code, $theirs, true)) {
-                expect(in_array($code, ['general.error', 'signingCredential.expired'], true))->toBeTrue("{$name}: {$code} is a failure here and not at c2patool");
+                // SPEC-095 amendment 2: an ICA credential's codes come beside the general.error refusal
+                $ica = str_starts_with($code, 'cawg.ica.') && in_array('general.error', spec013Failures($report), true);
+                expect($ica || in_array($code, ['general.error', 'signingCredential.expired'], true))->toBeTrue("{$name}: {$code} is a failure here and not at c2patool");
             }
         }
     }

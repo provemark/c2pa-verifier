@@ -1,0 +1,363 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Provemark\C2paVerifier\Cawg;
+
+use Provemark\C2paVerifier\Cbor\CborBytes;
+use Provemark\C2paVerifier\Cbor\CborDecoder;
+use Provemark\C2paVerifier\Cbor\CborException;
+use Provemark\C2paVerifier\Cbor\CborTag;
+use Provemark\C2paVerifier\Report\StatusCode;
+use Provemark\C2paVerifier\Report\ValidationStatus;
+
+/**
+ * The identity claims aggregation credential of a CAWG identity assertion, read strictly as CAWG Identity
+ * Assertion 1.2 says (SPEC-095 amendment 2): §8.1.5.2.1 the COSE_Sign1, its alg and content type;
+ * §8.1.5.2.2 the verifiable credential in data model 1.1 or 2.0 with §8.1.2.1–§8.1.2.3; §8.1.5.2.3 the
+ * issuer's DID; §8.1.5.2.6 the validity range; §8.1.5.3 the binding (§8.1.2.6: byte strings as base64
+ * text); §8.1.5.4 the verified identities (§8.1.2.5). The issuer's key and the COSE signature are step
+ * 626's. A COSE_Sign1 or credential that does not parse stops; every other failure is reported, each code
+ * once, in the order of §8.1.5.
+ *
+ * @internal SPEC-025: not part of the public API. It may change, move or be removed in any release; the
+ * contract is the classes named in the README.
+ */
+final class IcaCredentialCheck
+{
+    public const MAX_CREDENTIAL_BYTES = 65_536;
+
+    public const MAX_DEPTH = 32;
+
+    public const MAX_IDENTITIES = 64;
+
+    /** §8.1.5.2.1: -7, -35, -36 ECDSA; -37, -38, -39 RSASSA-PSS; -8 EdDSA (Ed25519 only). */
+    public const ALGORITHMS = [-7, -35, -36, -37, -38, -39, -8];
+
+    public const CONTENT_TYPE = 'application/vc';
+
+    /** The first @context entry names the data model (§8.1.2.1). */
+    public const MODELS = ['https://www.w3.org/2018/credentials/v1' => '1.1', 'https://www.w3.org/ns/credentials/v2' => '2.0'];
+
+    public const ICA_CONTEXT = 'https://cawg.io/identity/1.1/ica/context/';
+
+    public const TYPES = ['VerifiableCredential', 'IdentityClaimsAggregationCredential'];
+
+    /** DID methods this verifier resolves (SPEC-095: did:jwk itself, did:web from a given document). */
+    public const DID_METHODS = ['jwk', 'web'];
+
+    /** §8.1.2.5: the field a verified identity of each type must carry. */
+    private const REQUIRED_BY_TYPE = ['cawg.document_verification' => 'name', 'cawg.social_media' => 'username', 'cawg.crypto_wallet' => 'address', 'cawg.web_site' => 'uri'];
+
+    /**
+     * @param  string  $url  the identity assertion's absolute JUMBF URI
+     * @param  mixed  $signerPayload  `signer_payload` as the envelope holds it, decoded
+     * @param  string  $signature  the envelope's `signature` bytes
+     * @param  int  $at  the validation time (§8.1.5.2.6 "current date and time")
+     * @param  int|null  $manifestTime  the C2PA manifest's trusted time-stamp, when there is one
+     * @return list<ValidationStatus>
+     */
+    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null): array
+    {
+        $codes = [];
+        $fail = static function (StatusCode $code, string $why) use (&$codes, $url, $label): void {
+            $codes[$code->value] ??= new ValidationStatus($code, $url, sprintf('%s: %s', $label, $why));
+        };
+
+        // §8.1.5.2.1: parse the COSE_Sign1; on failure stop
+        $sign1 = self::coseSign1($signature);
+        if (is_string($sign1)) {
+            $fail(StatusCode::CawgIcaInvalidCoseSign1, 'the signature is not a COSE_Sign1 (CAWG 1.2 §8.1.5.2.1, RFC 9052 §4.2): '.$sign1);
+
+            return array_values($codes);
+        }
+        [$protected, $payload] = $sign1;
+        $alg = $protected[1] ?? null;
+        if (! is_int($alg) || ! in_array($alg, self::ALGORITHMS, true)) {
+            $fail(StatusCode::CawgIcaInvalidAlg, sprintf('the protected alg is %s; CAWG 1.2 §8.1.5.2.1 allows -7, -35, -36, -37, -38, -39 and -8 (Ed25519)', $alg === null ? 'missing' : (is_int($alg) ? (string) $alg : 'not an integer')));
+        }
+        if (($protected[3] ?? null) !== self::CONTENT_TYPE) {
+            $fail(StatusCode::CawgIcaInvalidContentType, 'the protected content type is not exactly application/vc (CAWG 1.2 §8.1.5.2.1)');
+        }
+
+        // §8.1.5.2.2: the credential, bounded; on failure stop
+        $credential = self::credential($payload);
+        if (is_string($credential)) {
+            $fail(StatusCode::CawgIcaInvalidVerifiableCredential, 'the payload is not an identity claims aggregation credential of data model 1.1 or 2.0 (CAWG 1.2 §8.1.5.2.2, §8.1.2): '.$credential);
+
+            return array_values($codes);
+        }
+        [$model, $vc, $subject, $issuer] = $credential;
+
+        // §8.1.5.2.3: the issuer is a DID of a method this verifier resolves
+        if (preg_match('/\Adid:([a-z0-9]+):([A-Za-z0-9._%:-]*[A-Za-z0-9._%-])\z/', $issuer, $m) !== 1) {
+            $fail(StatusCode::CawgIcaInvalidIssuer, 'the issuer is not a DID (CAWG 1.2 §8.1.5.2.3)');
+        } elseif (! in_array($m[1], self::DID_METHODS, true)) {
+            $fail(StatusCode::CawgIcaDidUnsupportedMethod, sprintf('the issuer uses did:%s; this verifier resolves did:jwk and did:web (CAWG 1.2 §8.1.5.2.3)', $m[1]));
+        }
+
+        // §8.1.5.2.6: the validity range, against the validation time and the manifest's time-stamp
+        $times = $manifestTime === null ? [$at] : [$at, $manifestTime];
+        [$fromName, $untilName] = $model === '1.1' ? ['issuanceDate', 'expirationDate'] : ['validFrom', 'validUntil'];
+        if (! property_exists($vc, $fromName)) {
+            $fail(StatusCode::CawgIcaValidFromMissing, sprintf('the credential has no %s (CAWG 1.2 §8.1.2.4, §8.1.5.2.6)', $fromName));
+        } else {
+            $from = self::dateTime($vc->{$fromName});
+            if ($from === null || $from > min($times)) {
+                $fail(StatusCode::CawgIcaValidFromInvalid, sprintf('%s is %s (CAWG 1.2 §8.1.5.2.6)', $fromName, $from === null ? 'not an RFC 3339 date-time' : 'later than the validation time or the manifest\'s time-stamp'));
+            }
+        }
+        if (property_exists($vc, $untilName)) {
+            $until = self::dateTime($vc->{$untilName});
+            if ($until === null || $until < max($times)) {
+                $fail(StatusCode::CawgIcaValidUntilInvalid, sprintf('%s is %s (CAWG 1.2 §8.1.5.2.6)', $untilName, $until === null ? 'not an RFC 3339 date-time' : 'earlier than the validation time or the manifest\'s time-stamp'));
+            }
+        }
+
+        // §8.1.5.3: c2paAsset is signer_payload with byte strings as base64 text (§8.1.2.6), nothing else
+        $expected = self::json($signerPayload);
+        if ($expected === null || ! property_exists($subject, 'c2paAsset') || ! self::same($expected, $subject->c2paAsset)) {
+            $fail(StatusCode::CawgIcaSignerPayloadMismatch, 'credentialSubject.c2paAsset is not signer_payload with its byte strings as base64 text (CAWG 1.2 §8.1.2.6, §8.1.5.3)');
+        }
+
+        // §8.1.5.4: the verified identities, each by §8.1.2.5
+        $identities = property_exists($subject, 'verifiedIdentities') ? $subject->verifiedIdentities : null;
+        if (! is_array($identities) || $identities === []) {
+            $fail(StatusCode::CawgIcaVerifiedIdentitiesMissing, 'credentialSubject.verifiedIdentities is missing, not an array, or empty (CAWG 1.2 §8.1.5.4)');
+        } else {
+            foreach ($identities as $i => $identity) {
+                $fault = self::identityFault($identity);
+                if ($fault !== null) {
+                    $fail(StatusCode::CawgIcaVerifiedIdentitiesInvalid, sprintf('verifiedIdentities[%d] %s (CAWG 1.2 §8.1.2.5, §8.1.5.4)', $i, $fault));
+                }
+            }
+        }
+
+        return array_values($codes);
+    }
+
+    /**
+     * The signer_payload and signature of an identity assertion whose envelope parses and whose sig_type is
+     * `cawg.identity_claims_aggregation` (§8.1.5); null for any other.
+     *
+     * @return array{0: mixed, 1: string}|null
+     */
+    public static function credentialOf(mixed $data): ?array
+    {
+        try {
+            $assertion = IdentityAssertion::fromData($data);
+        } catch (CawgException) {
+            return null;
+        }
+        if ($assertion->sigType !== 'cawg.identity_claims_aggregation' || ! is_array($data)) {
+            return null;
+        }
+
+        return [$data['signer_payload'] ?? null, $assertion->signature];
+    }
+
+    /** @return array{0: array<int|string, mixed>, 1: mixed}|string the protected map and the payload, or why not */
+    private static function coseSign1(string $bytes): array|string
+    {
+        try {
+            $decoded = (new CborDecoder)->decode($bytes);
+            if (! $decoded instanceof CborTag || $decoded->number !== 18) {
+                return 'not tagged 18 (COSE_Sign1_Tagged)';
+            }
+            $items = $decoded->value;
+            if (! is_array($items) || ! array_is_list($items) || count($items) !== 4) {
+                return 'not an array of four items';
+            }
+            [$protectedItem, $unprotected, $payload, $signature] = $items;
+            if (! $protectedItem instanceof CborBytes || ! $signature instanceof CborBytes || ! is_array($unprotected) || ($unprotected !== [] && array_is_list($unprotected))) {
+                return 'its protected header, unprotected header or signature is of another type';
+            }
+            $protected = $protectedItem->bytes === '' ? [] : (new CborDecoder)->decode($protectedItem->bytes);
+            if (! is_array($protected) || ($protected !== [] && array_is_list($protected))) {
+                return 'the protected header is not a map';
+            }
+
+            return [$protected, $payload];
+        } catch (CborException $e) {
+            return $e->getMessage();
+        }
+    }
+
+    /** @return array{0: string, 1: \stdClass, 2: \stdClass, 3: string}|string the model, the credential, its subject and its issuer, or why not */
+    private static function credential(mixed $payload): array|string
+    {
+        if (! $payload instanceof CborBytes) {
+            return 'the payload is not attached as a byte string';
+        }
+        if (strlen($payload->bytes) > self::MAX_CREDENTIAL_BYTES) {
+            return sprintf('%d bytes exceed the limit of %d', strlen($payload->bytes), self::MAX_CREDENTIAL_BYTES);
+        }
+        try {
+            $vc = json_decode($payload->bytes, false, self::MAX_DEPTH, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            return 'not JSON within a depth of '.self::MAX_DEPTH.': '.$e->getMessage();
+        }
+        if (! $vc instanceof \stdClass) {
+            return 'not a JSON object';
+        }
+        $contexts = property_exists($vc, '@context') ? $vc->{'@context'} : null;
+        if (! is_array($contexts) || $contexts === [] || ! is_string($contexts[0]) || ! isset(self::MODELS[$contexts[0]])) {
+            return '@context does not begin with the context of data model 1.1 or 2.0';
+        }
+        if (! in_array(self::ICA_CONTEXT, $contexts, true)) {
+            return '@context does not hold '.self::ICA_CONTEXT.' (§8.1.2.1)';
+        }
+        $types = property_exists($vc, 'type') ? $vc->type : null;
+        if (! is_array($types) || count(array_filter(self::TYPES, static fn (string $type): bool => in_array($type, $types, true))) !== count(self::TYPES)) {
+            return 'type does not hold VerifiableCredential and IdentityClaimsAggregationCredential (§8.1.2.2)';
+        }
+        $issuer = property_exists($vc, 'issuer') ? $vc->issuer : null;
+        if ($issuer instanceof \stdClass && property_exists($issuer, 'id')) {
+            $issuer = $issuer->id;
+        }
+        if (! is_string($issuer)) {
+            return 'issuer is neither a string nor an object with an id string (§8.1.2.3)';
+        }
+        $subject = property_exists($vc, 'credentialSubject') ? $vc->credentialSubject : null;
+        if (is_array($subject)) {
+            $subject = $subject[0] ?? null;
+        }
+        if (! $subject instanceof \stdClass) {
+            return 'credentialSubject is neither an object nor a non-empty array of objects';
+        }
+        $identities = property_exists($subject, 'verifiedIdentities') ? $subject->verifiedIdentities : null;
+        if (is_array($identities) && count($identities) > self::MAX_IDENTITIES) {
+            return sprintf('%d verified identities exceed the limit of %d', count($identities), self::MAX_IDENTITIES);
+        }
+
+        return [self::MODELS[$contexts[0]], $vc, $subject, $issuer];
+    }
+
+    /** RFC 3339 date-time (with a time and an offset), as a Unix time; null when it is not one. */
+    private static function dateTime(mixed $value): ?int
+    {
+        if (! is_string($value) || preg_match('/\A(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d+)?([Zz]|[+-]\d{2}:\d{2})\z/', $value, $m) !== 1) {
+            return null;
+        }
+        if (! checkdate((int) $m[2], (int) $m[3], (int) $m[1]) || (int) $m[4] > 23 || (int) $m[5] > 59 || (int) $m[6] > 60) {
+            return null;
+        }
+        $time = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s P', sprintf('%s-%s-%s %s:%s:%02d %s', $m[1], $m[2], $m[3], $m[4], $m[5], min(59, (int) $m[6]), strtoupper($m[8]) === 'Z' ? '+00:00' : $m[8]));
+
+        return $time === false ? null : $time->getTimestamp();
+    }
+
+    /** CBOR to JSON as §8.1.2.6 says: byte strings as base64 text; null when a value has no JSON form. */
+    private static function json(mixed $value): mixed
+    {
+        if ($value instanceof CborBytes) {
+            return base64_encode($value->bytes);
+        }
+        if (is_string($value) || is_int($value) || is_bool($value)) {
+            return $value;
+        }
+        if (! is_array($value)) {
+            return null;
+        }
+        $out = [];
+        foreach ($value as $key => $item) {
+            $json = self::json($item);
+            if ($json === null) {
+                return null;
+            }
+            $out[$key] = $json;
+        }
+        if (array_is_list($value) && $value !== []) {
+            return $out;
+        }
+        foreach (array_keys($out) as $key) {
+            if (! is_string($key)) {
+                return null;
+            }
+        }
+
+        return (object) $out;
+    }
+
+    /** Two JSON values equal: objects by their keys in any order, arrays in order, scalars by type and value. */
+    private static function same(mixed $a, mixed $b): bool
+    {
+        if ($a instanceof \stdClass || $b instanceof \stdClass) {
+            if (! $a instanceof \stdClass || ! $b instanceof \stdClass) {
+                return false;
+            }
+            $left = get_object_vars($a);
+            $right = get_object_vars($b);
+            if (count($left) !== count($right)) {
+                return false;
+            }
+            foreach ($left as $key => $value) {
+                if (! array_key_exists($key, $right) || ! self::same($value, $right[$key])) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        if (is_array($a) || is_array($b)) {
+            if (! is_array($a) || ! is_array($b) || count($a) !== count($b)) {
+                return false;
+            }
+            foreach (array_values($a) as $i => $value) {
+                if (! self::same($value, array_values($b)[$i])) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return $a === $b;
+    }
+
+    /** The first condition of §8.1.2.5 an entry breaks, or null. */
+    private static function identityFault(mixed $identity): ?string
+    {
+        if (! $identity instanceof \stdClass) {
+            return 'is not an object';
+        }
+        $fields = get_object_vars($identity);
+        if (! isset($fields['type']) || ! is_string($fields['type']) || $fields['type'] === '') {
+            return 'has no non-empty type';
+        }
+        foreach (['name', 'username', 'address', 'method'] as $field) {
+            if (array_key_exists($field, $fields) && (! is_string($fields[$field]) || $fields[$field] === '')) {
+                return sprintf('has a %s that is not a non-empty string', $field);
+            }
+        }
+        if (array_key_exists('uri', $fields) && ! self::isUri($fields['uri'])) {
+            return 'has a uri that is not a URI';
+        }
+        $required = self::REQUIRED_BY_TYPE[$fields['type']] ?? null;
+        if ($required !== null && ! array_key_exists($required, $fields)) {
+            return sprintf('is of type %s without a %s', $fields['type'], $required);
+        }
+        if (! array_key_exists('verifiedAt', $fields) || self::dateTime($fields['verifiedAt']) === null) {
+            return 'has no verifiedAt that is an RFC 3339 date-time';
+        }
+        $provider = $fields['provider'] ?? null;
+        if (! $provider instanceof \stdClass) {
+            return 'has no provider object';
+        }
+        $details = get_object_vars($provider);
+        if (! isset($details['name']) || ! is_string($details['name']) || $details['name'] === '') {
+            return 'has a provider without a name';
+        }
+        if (array_key_exists('id', $details) && ! self::isUri($details['id'])) {
+            return 'has a provider id that is not a URI';
+        }
+
+        return null;
+    }
+
+    /** A URI by RFC 3986 §3: a scheme, a colon, and no whitespace. */
+    private static function isUri(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/\A[A-Za-z][A-Za-z0-9+.-]*:\S+\z/', $value) === 1;
+    }
+}

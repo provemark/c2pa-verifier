@@ -122,6 +122,19 @@ enum StatusCode: string
     case CawgIdentityAssertionMismatch = 'cawg.identity.assertion.mismatch';
     case CawgIdentityAssertionDuplicate = 'cawg.identity.assertion.duplicate';
     case CawgIdentityHardBindingMissing = 'cawg.identity.hard_binding_missing';
+    // SPEC-095 amendment 2: the ICA credential (CAWG Identity Assertion 1.2 §8.1.5.6)
+    case CawgIcaInvalidCoseSign1 = 'cawg.ica.invalid_cose_sign1';
+    case CawgIcaInvalidAlg = 'cawg.ica.invalid_alg';
+    case CawgIcaInvalidContentType = 'cawg.ica.invalid_content_type';
+    case CawgIcaInvalidVerifiableCredential = 'cawg.ica.invalid_verifiable_credential';
+    case CawgIcaInvalidIssuer = 'cawg.ica.invalid_issuer';
+    case CawgIcaDidUnsupportedMethod = 'cawg.ica.did_unsupported_method';
+    case CawgIcaValidFromMissing = 'cawg.ica.valid_from.missing';
+    case CawgIcaValidFromInvalid = 'cawg.ica.valid_from.invalid';
+    case CawgIcaValidUntilInvalid = 'cawg.ica.valid_until.invalid';
+    case CawgIcaSignerPayloadMismatch = 'cawg.ica.signer_payload.mismatch';
+    case CawgIcaVerifiedIdentitiesMissing = 'cawg.ica.verified_identities.missing';
+    case CawgIcaVerifiedIdentitiesInvalid = 'cawg.ica.verified_identities.invalid';
     case GeneralError = 'general.error';
 
     public function isSuccess(): bool
