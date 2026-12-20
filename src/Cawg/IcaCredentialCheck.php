@@ -9,6 +9,7 @@ use Provemark\C2paVerifier\Cbor\CborDecoder;
 use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Cbor\CborTag;
 use Provemark\C2paVerifier\Cose\CoseException;
+use Provemark\C2paVerifier\Cose\PublicKey;
 use Provemark\C2paVerifier\Cose\SignatureVerifier;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
@@ -62,9 +63,10 @@ final class IcaCredentialCheck
      * @param  list<string>  $trustedIssuers  the trusted aggregators' DIDs (§8.1.5.1), exact strings
      * @param  bool  $envelopeFailed  whether the assertion's envelope (§7) raised a failure; then no success either
      * @param  bool  $manifestFailed  whether the C2PA validation failed; then the credential is not interpreted as valid (§9.4.6)
+     * @param  array<string, string>  $didDocuments  DID documents the caller gave, keyed by DID (SPEC-095 amendment 7)
      * @return list<ValidationStatus>
      */
-    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null, array $trustedIssuers = [], bool $envelopeFailed = false, bool $manifestFailed = false): array
+    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null, array $trustedIssuers = [], bool $envelopeFailed = false, bool $manifestFailed = false, array $didDocuments = []): array
     {
         $codes = [];
         $fail = static function (StatusCode $code, string $why) use (&$codes, $url, $label): void {
@@ -103,29 +105,27 @@ final class IcaCredentialCheck
             $fail(StatusCode::CawgIcaInvalidIssuer, 'the issuer is not a DID (CAWG 1.2 §8.1.5.2.3)');
         } elseif (! in_array($m[1], self::DID_METHODS, true)) {
             $fail(StatusCode::CawgIcaDidUnsupportedMethod, sprintf('the issuer uses did:%s; this verifier resolves did:jwk and did:web (CAWG 1.2 §8.1.5.2.3)', $m[1]));
-        } elseif ($m[1] === 'web') {
+        } elseif ($m[1] === 'web' && ! isset($didDocuments[$issuer])) {
             $fail(StatusCode::CawgIcaDidUnavailable, 'the issuer is a did:web, whose DID document was not given; this verifier never fetched it, and never fetches anything (CAWG 1.2 §8.1.5.2.3; SPEC-095)');
             $this->trust($issuer, $trustedIssuers, $fail);
         } else {
-            // §8.1.5.2.3 the key, §8.1.5.2.4 the signature; with no valid alg there is nothing to verify with
+            // §8.1.5.2.3 the key (did:jwk) or keys (a given did:web document), §8.1.5.2.4 the signature; with no
+            // valid alg there is nothing to verify with
+            $jwk = $m[1] === 'jwk';
             try {
                 try {
-                    $key = DidJwk::publicKey($m[2]);
+                    $keys = $jwk ? [DidJwk::publicKey($m[2])] : DidWebDocument::assertionKeys($issuer, $didDocuments[$issuer]);
                 } finally {
                     $this->trust($issuer, $trustedIssuers, $fail);   // the last of §8.1.5.2.3, the key read or not
                 }
                 if ($algValid) {
                     $message = "\x84\x6aSignature1".self::bstr($protectedBytes).self::bstr('').self::bstr($payloadBytes);
-                    if (! $this->signatures->verifyWith($alg, $message, $coseSignature, $key)) {
-                        $fail(StatusCode::CawgIcaSignatureMismatch, 'the COSE signature does not verify with the issuer\'s key (CAWG 1.2 §8.1.5.2.4, RFC 9052 §4.4)');
-                    }
+                    $this->verify($alg, $message, $coseSignature, $keys, $jwk ? 'the did:jwk key does not fit' : 'no key in the did:web document fits', $fail);
                 }
             } catch (CawgException $e) {
-                $fail(StatusCode::CawgIcaInvalidDidDocument, 'the did:jwk carries no usable signing key (CAWG 1.2 §8.1.5.2.3): '.$e->getMessage());
-            } catch (CoseException $e) {
-                $e->status === StatusCode::SigningCredentialInvalid
-                    ? $fail(StatusCode::CawgIcaInvalidDidDocument, 'the did:jwk key does not fit the alg (CAWG 1.2 §8.1.4.1, C2PA §13.2): '.$e->getMessage())
-                    : $fail(StatusCode::CawgIcaSignatureMismatch, 'the COSE signature cannot be verified here, so it does not count as verified: '.$e->getMessage());
+                $fail(StatusCode::CawgIcaInvalidDidDocument, $jwk
+                    ? 'the did:jwk carries no usable signing key (CAWG 1.2 §8.1.5.2.3): '.$e->getMessage()
+                    : 'the did:web document gives no usable signing key (CAWG 1.2 §8.1.5.2.3, DID Core §5.3.2; SPEC-095 amendment 7): '.$e->getMessage());
             }
         }
 
@@ -174,6 +174,42 @@ final class IcaCredentialCheck
         }
 
         return array_values($codes);
+    }
+
+    /**
+     * §8.1.5.2.4: the COSE signature, verified with each key whose type fits the alg; one that verifies is enough,
+     * since every assertion method is authorised to sign (DID Core §5.3.2; SPEC-095 amendment 7). No key that
+     * fits is invalid_did_document; keys that fit but do not verify are signature_mismatch.
+     *
+     * @param  non-empty-list<PublicKey>  $keys
+     * @param  \Closure(StatusCode, string): void  $fail
+     */
+    private function verify(int $alg, string $message, string $signature, array $keys, string $unfitWhy, \Closure $fail): void
+    {
+        $unfit = null;
+        $mismatch = false;
+        $error = null;
+        foreach ($keys as $key) {
+            try {
+                if ($this->signatures->verifyWith($alg, $message, $signature, $key)) {
+                    return;
+                }
+                $mismatch = true;
+            } catch (CoseException $e) {
+                if ($e->status === StatusCode::SigningCredentialInvalid) {
+                    $unfit ??= $e->getMessage();
+                } else {
+                    $error ??= $e->getMessage();
+                }
+            }
+        }
+        if ($mismatch) {
+            $fail(StatusCode::CawgIcaSignatureMismatch, 'the COSE signature does not verify with the issuer\'s key (CAWG 1.2 §8.1.5.2.4, RFC 9052 §4.4)');
+        } elseif ($error !== null) {
+            $fail(StatusCode::CawgIcaSignatureMismatch, 'the COSE signature cannot be verified here, so it does not count as verified: '.$error);
+        } else {
+            $fail(StatusCode::CawgIcaInvalidDidDocument, sprintf('%s the alg (CAWG 1.2 §8.1.4.1, C2PA §13.2): %s', $unfitWhy, (string) $unfit));
+        }
     }
 
     /**

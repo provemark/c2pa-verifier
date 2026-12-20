@@ -23,7 +23,7 @@ final class DidJwk
     public const MAX_JWK_BYTES = 8_192;
 
     /** RFC 7517 §9.1 and RFC 7518 §6.2.2, §6.3.2, §6.4: members only a private or symmetric key holds. */
-    private const PRIVATE_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'];
+    public const PRIVATE_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth', 'k'];
 
     /** RFC 7518 §6.2.1.1: curve => [the OID of its DER encoding (RFC 5480 §2.1.1.1), the coordinate size]. */
     private const CURVES = [
@@ -66,6 +66,19 @@ final class DidJwk
             throw new CawgException('the JWK\'s use is not "sig"; with "enc" the did:jwk document holds no assertion method (CAWG 1.2 §8.1.5.2.3), and no other value is defined');
         }
 
+        return self::key($jwk);
+    }
+
+    /**
+     * The public key of a JWK already checked for private members and `use` by its caller: OKP Ed25519, EC on
+     * P-256, P-384, P-521, or RSA, every member strictly as RFC 7518 and RFC 8037 write it.
+     *
+     * @param  array<array-key, mixed>  $jwk
+     *
+     * @throws CawgException why it is no usable signing key
+     */
+    public static function key(array $jwk): PublicKey
+    {
         $spki = match ($jwk['kty'] ?? null) {
             'OKP' => self::okp($jwk),
             'EC' => self::ec($jwk),

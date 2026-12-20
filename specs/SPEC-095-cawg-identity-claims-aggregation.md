@@ -554,6 +554,40 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
      the ES256 file is `invalid_alg` there (`c2pa-rs` verifies EdDSA only,
      amendment 3).
 
+7. **2026-12-20, step 630, the key in a given `did:web` document**
+   (CAWG 1.2 §8.1.4.3, §8.1.5.2.3, §8.1.5.2.4; DID Core §5.3.2; AC9). How
+   the caller gives the document (API, CLI) is step 631; this step reads
+   one. A `did:web` without a document stays `did_unavailable` (AC5).
+   - **The document** is a JSON object of at most 65,536 bytes and depth 16.
+     Its `id` is exactly the issuer's DID: a document for another DID does
+     not count.
+   - **`assertionMethod`** (DID Core §5.3.2) is a non-empty list of at most
+     16 entries. Each is a reference (a DID URL, or relative `#…`) to an
+     entry of `verificationMethod`, or a verification method embedded in
+     place. Every method's `id` lies in this document (`<did>#…`): a key of
+     another DID would need another document, which is not resolved here.
+   - **Each method** is of type `JsonWebKey2020` (§8.1.4.3) or `JsonWebKey`
+     (its successor in W3C Controlled Identifiers 1.0; decided by Maurice
+     van Loon, 2026-12-20, "ja, bouw 630", as the approved scope already
+     listed both), with a `publicKeyJwk`. The key is read as strictly as a
+     `did:jwk`'s (amendment 3): no private members, `use` absent or `sig`,
+     OKP Ed25519, EC P-256/384/521, RSA with a sound exponent.
+   - **Every** assertion method must pass; one that does not makes the
+     document `cawg.ica.invalid_did_document` (fail closed: the document is
+     not what it claims to be).
+   - **Which key:** every assertion method is one the DID's controller
+     authorises to sign assertions (DID Core §5.3.2), so the signature counts
+     if it verifies with one of them whose key fits the `alg`. No key that
+     fits the `alg` is `invalid_did_document`; keys that fit but do not
+     verify are `signature_mismatch`. `c2pa-rs` takes the first assertion
+     method only, which the text does not support, so the text is followed.
+   - **What trust rests on:** a DID document is not signed. `c2patool`
+     trusts the HTTPS connection it fetches it over; here the caller who
+     gives it vouches for it. The issuer must still be listed in
+     `trusted_ica_issuers` (amendment 4).
+   - **No verdict moves** in this step: the verifier gives no documents
+     until step 631.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -566,6 +600,6 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC6 (partly: up to key and signature; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
 | AC7                  | —                           | —                    |
 | AC8 (amendment 5)    | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
-| AC9 (partly: a did:jwk key; amendment 3) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `SignatureVerifier::verifyWith()` |
+| AC9 (partly: a did:jwk key, amendment 3; a given did:web document, amendment 7) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (partly: the credential's bounds; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11 (amendment 6)   | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |

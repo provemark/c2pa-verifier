@@ -13227,3 +13227,10 @@ README are where the disclosure lives.
 - Produced: `bin/make-ica-variants.php`, `tests/Fixtures/ica/` (four files, the public root, two settings), `tests/Fixtures/c2patool/ica/` (c2patool 0.29.1's answers), `tests/Unit/Cawg/IcaEndToEndTest.php`, the §9.4.6 rule in `src/Cawg/IcaCredentialCheck.php` and `src/Verifier/Verifier.php`, SPEC-095 amendment 6 and traceability, `docs/comparison.md`, `notes/step-629-ica-end-to-end.md`, `NOTES.md`. Steps 625–628 pushed (CI run 50586698120 green).
 - Measured: the files with this verifier and with c2patool 0.29.1 (table in the note); a broken data hash still gave `credential_valid`, test red then green after the fix; seven mutations, one surviving until a fourth file was added; the corpus before and after (2,132 runs a side, nothing moved); `composer check` exit 0. / Reasoned: CAWG 1.2 §7.1 and §9.4.6 read as withholding the success, not the fault codes, for a manifest that failed.
 - Decided by Maurice: push 625–628; build 629 as explained.
+
+## 2026-12-20 — Step 630: the key in a given did:web document (SPEC-095 amendment 7)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 629", "leg de volgende stap uit", then "ja, bouw 630".
+- Produced: `src/Cawg/DidWebDocument.php`, `DidJwk::key()` (shared), the given documents and the any-fitting-key signature check in `src/Cawg/IcaCredentialCheck.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, SPEC-095 amendment 7 and traceability, `docs/comparison.md`, `notes/step-630-did-web-document.md`, `NOTES.md`. Step 629 pushed (CI run 50587854503 green).
+- Measured: CAWG 1.2 §8.1.4.2, §8.1.4.3 and §8.1.5.2.3 read, c2pa-rs's resolution read; tests red (23) then green; thirteen mutations, all caught; the corpus before and after (2,132 runs a side, every report the same); `composer check` exit 0. / Reasoned: that every assertion method is authorised to sign (DID Core §5.3.2), so any fitting key may verify.
+- Decided by Maurice: build 630 with both `JsonWebKey2020` and `JsonWebKey`.
