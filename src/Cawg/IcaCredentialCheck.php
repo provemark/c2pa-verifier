@@ -167,8 +167,7 @@ final class IcaCredentialCheck
 
         // §8.1.5.5: the success, only for a process that completed without a failure; a sigTst2 (§8.1.5.2.5) or a
         // credentialStatus (§8.1.5.2.7) is not validated here yet, so the process is not complete
-        $unvalidated = array_key_exists('sigTst2', $unprotected) || property_exists($vc, 'credentialStatus');
-        if ($codes === [] && ! $envelopeFailed && ! $unvalidated) {
+        if ($codes === [] && ! $envelopeFailed && self::notValidated($unprotected, $vc) === null) {
             $codes[StatusCode::CawgIcaCredentialValid->value] = new ValidationStatus(StatusCode::CawgIcaCredentialValid, $url, sprintf('%s: the identity claims aggregation credential of %s passed every check of CAWG 1.2 §8.1.5 this verifier makes, and its issuer is trusted', $label, $issuer));
         }
 
@@ -187,6 +186,35 @@ final class IcaCredentialCheck
             // the DID passed the syntax check before this, so it holds no control or other unsafe character
             $fail(StatusCode::CawgIcaUntrustedIssuer, sprintf('the issuer %s is not among the trusted identity claims aggregators (the trusted_ica_issuers of a "cawg" trust entry; CAWG 1.2 §8.1.5.1, §8.1.5.2.3)', $issuer));
         }
+    }
+
+    /**
+     * What in the credential this verifier does not validate yet, named, or null when there is nothing (SPEC-095
+     * amendment 5). A COSE_Sign1 or credential that does not parse is null: the check stops on it with its own
+     * failure, a complete answer.
+     */
+    public static function unvalidated(string $signature): ?string
+    {
+        $sign1 = self::coseSign1($signature);
+        if (is_string($sign1)) {
+            return null;
+        }
+        $credential = self::credential($sign1[1]);
+
+        return self::notValidated($sign1[4], is_string($credential) ? null : $credential[1]);
+    }
+
+    /** @param  array<int|string, mixed>  $unprotected */
+    private static function notValidated(array $unprotected, ?\stdClass $vc): ?string
+    {
+        if (array_key_exists('sigTst2', $unprotected)) {
+            return 'a sigTst2 time-stamp in its COSE unprotected header (CAWG 1.2 §8.1.5.2.5)';
+        }
+        if ($vc !== null && property_exists($vc, 'credentialStatus')) {
+            return 'a credentialStatus (CAWG 1.2 §8.1.5.2.7)';
+        }
+
+        return null;
     }
 
     /**

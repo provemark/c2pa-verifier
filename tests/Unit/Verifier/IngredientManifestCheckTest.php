@@ -98,16 +98,19 @@ it('AC2: a matching box hash does not stand in for validating the manifest', fun
 // AC3
 it('AC3: every multi-manifest corpus file: the state and the failure codes are c2patool\'s', function (): void {
     $expired = ['c2pa-rs/ocsp', 'c2pa-rs/ocsp_with_assertion', 'c2pa-rs/exp-test1'];
-    $refused = ['writers/c2pa-rs-cawg_ica'];   // a CAWG identity assertion: SPEC-013 amendment 7
+    $stricter = ['writers/c2pa-rs-cawg_ica'];   // its ICA credential, read strictly: SPEC-095 amendments 2 and 5
     $checked = 0;
     foreach (spec020Multi() as $name => $relative) {
         $report = spec020Verify($relative, SPEC021_SETTINGS);
         $oracle = (string) preg_replace('/\.[a-z]+$/', '.json', $relative);
         $theirs = spec021OracleFailures($oracle);
         $ours = spec021Failures($report);
-        if (in_array($name, $refused, true)) {
-            // toContain() is variadic in Pest: a message would read as a second needle
-            expect(in_array('general.error', $ours, true))->toBeTrue("{$name}: no refusal");
+        if (in_array($name, $stricter, true)) {
+            // every failure c2patool does not have is a cawg.ica.* one, and they make the file Invalid
+            $extra = array_values(array_diff($ours, $theirs));
+            expect($extra)->not->toBe([], $name)
+                ->and(array_filter($extra, static fn (string $code): bool => ! str_starts_with($code, 'cawg.ica.')))->toBe([], $name)
+                ->and($report->result->state->value)->toBe('Invalid', $name);
             $checked++;
 
             continue;

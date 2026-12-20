@@ -489,6 +489,39 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    - **The refusal stays in this step.** Lifting it, which is what moves
      verdicts, is the next step, explained on its own.
 
+5. **2026-12-20, step 628, the refusal is lifted where the credential is
+   validated** (CAWG 1.2 §5.1.1, §7.1, §7.1.1–§7.1.3, §8.1.5.5, §8.1.5.6;
+   AC8; SPEC-013 amendment 29).
+   - **Lifted** for an identity assertion whose envelope parses (§5.2) and
+     whose `sig_type` is `cawg.identity_claims_aggregation`, when none of
+     the cases below holds. Its verdict is then what the checks of
+     amendments 1–4 find: a `cawg.identity.*` or `cawg.ica.*` failure makes
+     the state `Invalid`, `untrusted_issuer` caps it at `Valid`, and
+     without a failure `cawg.ica.credential_valid` is given.
+   - **Kept**, as `general.error` on the assertion with an explanation
+     naming the reason, for what is not validated here (*Out of scope*):
+     - an envelope that does not parse: its `sig_type` is unknown, so it
+       may be a credential this verifier does not validate
+       (`cawg.identity.cbor.invalid` stays beside the refusal);
+     - any other `sig_type`, `cawg.x509.cose` (§8.2) included;
+     - a `signer_payload` with `expected_partial_claim`,
+       `expected_claim_generator` or `expected_countersigners`: §7.1.1–
+       §7.1.3 say each MUST be validated, and the envelope check reads
+       none of them;
+     - a reference to another identity assertion, or to an assertion of
+       another manifest (an ingredient's, §5.1.1): the envelope check looks
+       in the assertion's own claim only, as `c2pa-rs` does, so it cannot
+       tell a right reference there from a wrong one;
+     - a credential with a `sigTst2` in its COSE unprotected header
+       (§8.1.5.2.5) or a `credentialStatus` (§8.1.5.2.7). A COSE_Sign1 or
+       credential that does not parse is not a reason: the check stops
+       there with its own failure.
+   - **What moves (expected; measured in step 628's note):** the identity
+     images of `c2pa-rs` lose `general.error` and stay `Invalid` on their
+     `cawg.ica.*` failures; the ones with a `sigTst2`, the `cawg.x509.cose`
+     ones and `invalid_sig_type` keep it. No file is expected to become
+     `Valid` or `Trusted`: every ICA image in the corpus has a failure.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -500,7 +533,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC5 (amendment 3: no way to give a document yet) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (partly: up to key and signature; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
 | AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
+| AC8 (amendment 5)    | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
 | AC9 (partly: a did:jwk key; amendment 3) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (partly: the credential's bounds; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11                 | —                           | —                    |

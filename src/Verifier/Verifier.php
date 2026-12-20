@@ -6,6 +6,7 @@ namespace Provemark\C2paVerifier\Verifier;
 
 use Provemark\C2paVerifier\Cawg\IcaCredentialCheck;
 use Provemark\C2paVerifier\Cawg\IdentityEnvelopeCheck;
+use Provemark\C2paVerifier\Cawg\IdentityRefusal;
 use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Container\AviManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\ContainerException;
@@ -246,8 +247,9 @@ final readonly class Verifier
         foreach ($settings === null ? [] : $settings->anchorSets as $set) {
             array_push($icaIssuers, ...$set->icaIssuers);
         }
-        // a CAWG identity assertion carries a credential of its own that c2pa-rs validates; this verifier
-        // does not yet, and will not call Trusted what it has not looked at (SPEC-013 amendment 7). Known by its
+        // a CAWG identity assertion carries a credential of its own; this verifier validates an identity claims
+        // aggregation credential (SPEC-095) and refuses every other, never calling Trusted what it has not looked
+        // at (SPEC-013 amendments 7 and 29). Known by its
         // base label, an `__n` instance included (amendment 24), in the active manifest and in every manifest the
         // graph reaches (SPEC-021 amendment 8); never scoped to an ingredient, so no record acknowledges it away
         $reached = [$manifestStore->active, ...array_map(static fn (int|string $label): ?Manifest => $manifestStore->manifests[(string) $label] ?? null, array_keys($graph->referenced ?? []))];
@@ -255,11 +257,11 @@ final readonly class Verifier
             foreach (array_keys($manifest->assertions) as $label) {
                 $base = (string) preg_replace('/__\d+\z/', '', (string) $label);
                 if ($base === 'cawg.identity' || str_starts_with($base, 'cawg.identity.')) {
-                    // its envelope, whatever the sig_type, beside the refusal (SPEC-095 amendment 1)
+                    // its envelope, whatever the sig_type (SPEC-095 amendment 1)
                     $data = $manifest->assertions[$label]->data;
                     $envelope = (new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data);
                     array_push($refusals, ...$envelope);
-                    // an ICA credential, read up to its key and signature (SPEC-095 amendment 2), beside the refusal too
+                    // an ICA credential, checked in full (SPEC-095 amendments 2–4)
                     $ica = IcaCredentialCheck::credentialOf($data);
                     if ($ica !== null) {
                         array_push($refusals, ...(new IcaCredentialCheck)->check(
@@ -273,7 +275,11 @@ final readonly class Verifier
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                         ));
                     }
-                    $refusals[] = new ValidationStatus(StatusCode::GeneralError, sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label), sprintf('the assertion %s carries an identity credential of its own that this verifier does not validate yet; refused rather than trusted unseen', $label));
+                    // lifted only where the credential is validated in full (SPEC-095 amendment 5); else kept, its reason named
+                    $reason = IdentityRefusal::reason($manifest, $data);
+                    if ($reason !== null) {
+                        $refusals[] = new ValidationStatus(StatusCode::GeneralError, sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label), sprintf('the assertion %s %s; refused rather than trusted unseen', $label, $reason));
+                    }
                 }
             }
         }

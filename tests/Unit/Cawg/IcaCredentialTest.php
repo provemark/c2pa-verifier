@@ -381,7 +381,7 @@ it('AC6: several failures at once, each code once, in the order of §8.1.5', fun
     ]);
 })->group('SPEC-095');
 
-it('AC6, AC8: the c2pa-rs images give the codes of this step beside the refusal, and no verdict moves', function (): void {
+it('AC6, AC8: the c2pa-rs images give the codes of this step, Invalid on them, the refusal lifted (amendment 5)', function (): void {
     // measured in step 625; every one also carries the hash as byte values (signer_payload.mismatch) and,
     // where it copies success.jpg's identities, a crypto wallet without an address (verified_identities.invalid)
     $expected = [
@@ -404,6 +404,6 @@ it('AC6, AC8: the c2pa-rs images give the codes of this step beside the refusal,
 
         expect(spec095IcaReportCodes($report))->toBe($codes, $name)
             ->and($report->result->state->value)->toBe('Invalid', $name)
-            ->and($general)->not->toBe([], $name);
+            ->and($general)->toBe([], $name);
     }
 })->group('SPEC-095');

@@ -748,6 +748,27 @@ final class ManifestException extends \RuntimeException
 
     **Weight A**: a verdict moves to `Invalid`, on one new probe.
 
+29. **2026-12-20, step 628, with SPEC-095 amendment 5** — amendment 7's
+    refusal (AC12, AC20) is lifted for a `cawg.identity` assertion that
+    carries an identity claims aggregation credential this verifier
+    validates in full (SPEC-095 amendments 1–4). It stays, with an
+    explanation naming the reason, for every assertion SPEC-095 does not
+    validate: an envelope that does not parse, another `sig_type`, an
+    `expected_*` field, a reference to another identity assertion or to
+    another manifest, a `sigTst2` or a `credentialStatus`. AC12's
+    `C_with_CAWG_data` (`cawg.x509.cose`) and AC20's `cawg.identity__1`
+    (not the map of §5.2) keep their refusal. The writers-corpus rule of
+    AC13 lets a `cawg.ica.*` or `cawg.identity.*` failure stand where
+    `c2patool` has none, since both are this verifier being stricter by
+    name (SPEC-095 amendment 2).
+
+    **Weight A**: verdicts keep their state but change their reason; a
+    file whose only ICA failure is `untrusted_issuer` could now be
+    `Valid` (none in the corpus).
+
+    Approved with step 628 by Maurice van Loon, 2026-12-20 ("ja, bouw
+    628").
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

@@ -13213,3 +13213,10 @@ README are where the disclosure lives.
 - Produced: `src/Cawg/IcaCredentialCheck.php` (trust, `credential_valid`), `src/Report/ValidationResult.php`, two codes, `TrustAnchorSet::$icaIssuers`, `src/Trust/TrustSettings.php`, `src/Verifier/Verifier.php`, `tests/Unit/Cawg/IcaTrustTest.php`, the earlier ICA tests and three success-code tests, the public surface list and two counts, SPEC-095 amendment 4 (open question 1 superseded), SPEC-031 amendment 7, `docs/comparison.md`, `notes/step-627-ica-trust.md`, `NOTES.md`.
 - Measured: C2PA 2.5 §13.3's states and CAWG 1.2 §8.1.5.5 read; tests red (7) then green; twelve mutations; the corpus before and after (2,552 runs a side, no state moved, 20 files gained a code). / Reasoned: that CAWG defines the code and C2PA the state, so an untrusted issuer is a failure that keeps the state at `Valid`.
 - Decided by Maurice: `untrusted_issuer` a failure that keeps the state at most `Valid` (the advice), superseding open question 1.
+
+## 2026-12-20 — Step 628: the refusal is lifted where the credential is validated (SPEC-095 amendment 5)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, leg stap 628 uit", then "ja, bouw 628".
+- Produced: `src/Cawg/IdentityRefusal.php`, `IcaCredentialCheck::unvalidated()`, the refusal in `src/Verifier/Verifier.php`, `tests/Unit/Cawg/IdentityRefusalTest.php`, the step-625 verifier test, the writers-corpus rule (`VerifierTest`) and the multi-manifest rule (`IngredientManifestCheckTest`), SPEC-095 amendment 5 and traceability, SPEC-013 amendment 29, `docs/comparison.md`, `notes/step-628-ica-refusal-lifted.md`, `NOTES.md`.
+- Measured: CAWG 1.2 §5.1.1 and §7.1–§7.1.3 read; tests red (34) then green; thirteen mutations, all caught; the corpus before and after (2,124 runs a side, no state moved, 22 files lose `general.error`); `composer check` exit 0. / Reasoned: that an envelope that does not parse keeps the refusal, its `sig_type` being unknown; that references outside the own claim stay refused because the envelope check cannot judge them.
+- Decided by Maurice: build 628 as explained, the three `expected_*` fields kept refused.
