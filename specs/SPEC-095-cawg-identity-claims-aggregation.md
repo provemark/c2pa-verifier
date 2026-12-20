@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-19 (step 619; the open questions as proposed) |
 | Supersedes | —                                                 |
@@ -521,6 +521,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
      `cawg.ica.*` failures; the ones with a `sigTst2`, the `cawg.x509.cose`
      ones and `invalid_sig_type` keep it. No file is expected to become
      `Valid` or `Trusted`: every ICA image in the corpus has a failure.
+   Confirmed by Maurice van Loon, 2026-12-20 ("ja, bouw 628").
 
 6. **2026-12-20, step 629, files that pass, made at run time** (AC1, AC2,
    AC3, AC11; CAWG 1.2 §5.2, §6.2, §7.1, §8.1.5.5, §9.4.6).
@@ -553,6 +554,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
      `Trusted` there with `untrusted_issuer` informational (amendment 4);
      the ES256 file is `invalid_alg` there (`c2pa-rs` verifies EdDSA only,
      amendment 3).
+   Confirmed by Maurice van Loon, 2026-12-20 ("ja, bouw 629").
 
 7. **2026-12-20, step 630, the key in a given `did:web` document**
    (CAWG 1.2 §8.1.4.3, §8.1.5.2.3, §8.1.5.2.4; DID Core §5.3.2; AC9). How
@@ -623,9 +625,9 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC3 (amendments 3 and 6) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/IcaCredentialCheck.php` |
 | AC4 (amendment 8)    | `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `TrustSettings::withDidDocuments()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
 | AC5 (amendments 3 and 8) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
-| AC6 (partly: up to key and signature; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
-| AC7                  | —                           | —                    |
+| AC6 (amendments 2, 3, 4 and 6; every code of the list, each made once; the `c2pa-rs` images carry `signer_payload.mismatch` beside their own code, amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
+| AC7 (amendment 1)    | `tests/Unit/Cawg/IdentityEnvelopeTest.php` / group SPEC-095 (since step 621) | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityAssertion.php`, `src/Verifier/Verifier.php` |
 | AC8 (amendment 5)    | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
-| AC9 (partly: a did:jwk key, amendment 3; a given did:web document, amendment 7) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
-| AC10 (partly: the credential's bounds; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
+| AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
+| AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11 (amendment 6)   | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
