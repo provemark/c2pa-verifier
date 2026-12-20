@@ -13248,3 +13248,10 @@ README are where the disclosure lives.
 - Produced: SPEC-095 status `implemented`, its Traceability table filled (AC6, AC7, AC9, AC10), the confirmations of amendments 5 and 6; a SPEC-095 row in `docs/milestones.md`; `notes/step-632-spec-095-implemented.md`, `NOTES.md`. Step 631 pushed.
 - Measured: each criterion against the test names and assertions (`grep` over `tests/Unit/Cawg/`); `php bin/spec-check.php` OK, and failing with the AC7 row set back to "—"; `composer check` exit 0. / Reasoned: that the amendments, not the first wording, define AC1–AC3 and AC6 (the `c2pa-rs` images and `success.jpg` carry `signer_payload.mismatch` here).
 - Decided by Maurice: close SPEC-095 as explained; 0.14.0 is prepared in a separate step.
+
+## 2026-12-20 — Step 632b: a third place that names now, masked in the CLI test
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 632", then "doe 633"; CI on step 632 failed and was looked at first.
+- Produced: a third pattern in the mask of `tests/Unit/Cli/CommandTest.php`, `notes/step-632b-third-clock-mask.md`, `NOTES.md`.
+- Measured: `gh run view 50590114000 --log-failed`: one failure on PHP 8.4, two explanations a second apart; the mask makes them equal (`php -r`); `CommandTest` 31 passed. / Reasoned: a race between two runs at now, like runs 35714422755 and 35838310907; not a change in behaviour.
+- Decided by Maurice: none (the fix is test-only and lies within the push of 632 he asked for).
