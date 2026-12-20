@@ -102,7 +102,7 @@ for the manifest graph, fixed in `0.8.1`, six, with five ways to
 crash the verifier and four to exhaust it, found by a security review of
 the whole code before `0.10.0`, fixed in it, two found by a review
 before `0.13.1`, fixed in it, and one found while measuring a published
-image, fixed in `0.14.0`:
+image, fixed in `0.13.2`:
 
 - **2026-09-22, no hard binding** (`notes/step-47-no-hard-binding.md`).
   A correctly signed manifest with no `c2pa.hash.data` assertion — a
@@ -459,7 +459,7 @@ image, fixed in `0.14.0`:
   check now refuses it as `signingCredential.invalid`. Found while measuring
   a published image whose leaf has it. Needs a trusted CA to have issued
   such a leaf; `c2patool` 0.29.1 does not trust it either (OpenSSL's strict
-  mode). Up to `0.13.1`; SPEC-015 amendment 13.
+  mode). Up to `0.13.1`, fixed in `0.13.2`; SPEC-015 amendment 13.
 
 The method — for every rule of the form "check X when Y is present",
 build a *signed* manifest in which Y is absent and measure — is now

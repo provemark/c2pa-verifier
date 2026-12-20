@@ -5,9 +5,10 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
-## 0.14.0 — 2026-12-20
+## Unreleased
 
-A minor. It reads the identity of the publisher that CAWG's identity
+Toward 0.14.0, a minor, released only once all of CAWG is validated here.
+So far it reads the identity of the publisher that CAWG's identity
 assertion carries, as an identity claims aggregation credential (SPEC-095,
 CAWG Identity Assertion 1.2), where every manifest with such an assertion
 was refused until now. The public contract gains 27 symbols (249): the
@@ -22,8 +23,9 @@ report and as crJSON: 1,383 files, 8,956 runs a side, validation time
 change verdict: two run-time files with a sound identity credential go from
 `Invalid` to `Valid` (`Trusted` with their issuer listed), and one probe
 with a path length on its signing certificate goes from `Valid` or
-`Trusted` to `Invalid` (below). Forty-one other files with an identity
-assertion keep their verdict and now name what is wrong with it.
+`Trusted` to `Invalid` (that fix was released alone as `0.13.2`,
+below). Forty-one other files with an identity assertion keep their
+verdict and now name what is wrong with it.
 
 ### Added
 
@@ -67,13 +69,27 @@ assertion keep their verdict and now name what is wrong with it.
   fetched; and a `cawg.x509.cose` assertion stays refused (`c2patool`:
   `Valid`).
 
+## 0.13.2 — 2026-12-20
+
+A patch release with one fix. A signing certificate that is not a CA but
+carries a path length was accepted, and `Trusted` under its anchor; it is
+now `Invalid`. Made on a branch from `v0.13.1` with that step alone (step
+624), so it carries nothing of the work toward 0.14.
+
+Against `0.13.1`, every fixture was run in four trust configurations, as a
+report and as crJSON, validation time 2026-12-20T12:00:00Z, no exception
+and no exit 2 (step 634). One file changes verdict: the probe made for this
+fix.
+
 ### Fixed
 
 - **A wrong `Trusted` for a signing certificate with a path length**
-  (SPEC-015 amendment 13, up to `0.13.1`). A leaf that is not a CA but
-  carries `pathLenConstraint` breaks C2PA 2.5 §13.5.1.1 and RFC 5280
-  §4.2.1.9; it is `signingCredential.invalid` now. It needs a trusted CA to
-  have issued such a leaf. `c2patool` 0.29.1 does not trust it either. See
+  (SPEC-015 amendment 13, up to `0.13.1`). C2PA 2.5 §13.5.1.1 requires the
+  Basic Constraints of RFC 5280 §4.2.1.9, which allow `pathLenConstraint`
+  only on a CA. A leaf that has one is `signingCredential.invalid` now. It
+  needs a trusted CA to have issued such a leaf. `c2patool` 0.29.1 does not
+  trust it either, but answers `Valid` with `signingCredential.untrusted`
+  where this verifier answers `Invalid`, as the specification asks. See
   `SECURITY.md`.
 
 ## 0.13.1 — 2026-12-16

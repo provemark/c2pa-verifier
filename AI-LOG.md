@@ -13262,3 +13262,17 @@ README are where the disclosure lives.
 - Produced: the 0.14.0 section of `CHANGELOG.md`, `README.md`, a `SECURITY.md` entry for step 624 (and its lost "The method" line restored), `Verifier::VERSION` 0.14.0, `notes/step-633-prepare-0.14.0.md`, `NOTES.md`.
 - Measured: `v0.13.1` in a worktree with `vendor/` copied, against this code, on one copy of the fixtures: four trust configurations, report and crJSON, `--at 2026-12-20T12:00:00Z`; 8,956 runs a side, no exception or exit 2, 276 runs in 44 files differ, three verdicts move (two ICA files, the path-length probe, each traced to its step). Every CAWG file against its recorded `c2patool` 0.29.1 answer (table in the note). `bin/package-check.php`, `bin/api-check.php`, `composer check` (2,104 passed). / Reasoned: that it is a minor (contract and verdicts change), and that downstream may stay on `^0.13`.
 - Decided by Maurice: none beyond "doe 633"; tag and release wait for his word.
+
+## 2026-12-20 — Step 634: prepare 0.13.2 (branch release-0.13.2)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "wat is je advies, is het beter om nu 0.14 uit te brengen?", "wat houdt die fout 624 in?", then "ja, werk de patch 0.13.2 uit".
+- Produced: branch `release-0.13.2` from `v0.13.1` with steps 624 and 632b cherry-picked (log conflicts resolved to their own entries), the 0.13.2 section of `CHANGELOG.md`, `README.md`, `SECURITY.md`, `Verifier::VERSION` 0.13.2, `notes/step-634-prepare-0.13.2.md`, `NOTES.md`.
+- Measured: `v0.13.1` in a worktree with `vendor/` copied, against this branch on one copy of its fixtures, four trust configurations, report and crJSON: 8,718 runs a side, no exception or exit 2, only `leaf-pathlen.png` moves (8 runs); `composer check`, `bin/package-check.php`, `bin/api-check.php`. / Reasoned: that a wrong `Trusted` should not wait for the CAWG minor, and that the fix changes no contract.
+- Decided by Maurice: 0.14.0 waits until all of CAWG is in; work out 0.13.2 now.
+
+## 2026-12-20 — Step 635: 0.13.2 released, `main` follows
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push de tak release-0.13.2", "tag v0.13.2 en maak de release", then "ja, doe de opruimstap op main".
+- Produced: tag `v0.13.2` on `b8017f02` and its GitHub release (in that session); on `main`: `CHANGELOG.md` (0.14.0 back to *Unreleased*, the 0.13.2 section), `SECURITY.md` and the README tag sentence from `v0.13.2`, `Verifier::VERSION` 0.13.2, `notes/step-634-prepare-0.13.2.md` and `notes/step-635-0.13.2-released-main-follows.md`, `NOTES.md`.
+- Measured: CI runs 50592015378 (branch, 9/9) and 50592375361 (tag) green; Packagist lists `v0.13.2`; `composer check` on `main` after this change. / Reasoned: that `main` should name the latest release until the next release commit.
+- Decided by Maurice: release 0.13.2 (tag and GitHub release); bring `main` in line.
