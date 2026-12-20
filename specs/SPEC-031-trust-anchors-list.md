@@ -496,6 +496,14 @@ final readonly class TrustSettings
    Confirmed by Maurice van Loon, 2026-12-19 ("ja, volg je advies, bouw
    627").
 
+8. **2026-12-20, step 631, with SPEC-095 amendment 8.** `TrustSettings`
+   gains `$didDocuments` and `withDidDocuments()`: `did:web` DID documents
+   the caller gives, never part of the settings JSON (no such key exists in
+   `c2patool`'s format, and an unknown key refuses the settings). At most
+   16, each a JSON object of at most 65,536 bytes whose `id` is a `did:web`,
+   no `id` twice; anything else is a `TrustException`. Confirmed by Maurice
+   van Loon, 2026-12-20 ("ja, bouw 631").
+
 ## Traceability
 
 Filled when status becomes `implemented`.

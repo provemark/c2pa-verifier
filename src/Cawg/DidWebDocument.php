@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Provemark\C2paVerifier\Cawg;
 
 use Provemark\C2paVerifier\Cose\PublicKey;
+use Provemark\C2paVerifier\Trust\TrustSettings;
 
 /**
  * The keys of a `did:web` issuer, read from a DID document the caller gives; nothing is ever fetched (SPEC-095
@@ -19,7 +20,7 @@ use Provemark\C2paVerifier\Cose\PublicKey;
  */
 final class DidWebDocument
 {
-    public const MAX_DOCUMENT_BYTES = 65_536;
+    public const MAX_DOCUMENT_BYTES = TrustSettings::MAX_DID_DOCUMENT_BYTES;
 
     public const MAX_DEPTH = 16;
 

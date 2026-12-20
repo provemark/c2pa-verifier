@@ -15,15 +15,17 @@ declare(strict_types=1);
  *   ica-es256.jpg          JPEG, the credential signed with ES256 (-7)
  *   ica-ed25519-pixel.png  ica-ed25519.png with one pixel byte changed: the data hash breaks
  *   ica-ed25519-credential-signature.png  the credential's signature with one bit flipped, the C2PA claim sound
+ *   ica-did-web.png        PNG, the issuer did:web:example.org (RFC 2606), Ed25519, its DID document beside it
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
  * never leave memory. Tooling, not the verification path.
  *
  * Writes:
- *   tests/Fixtures/ica/<file>, ica-root.pem, ica-listed.settings.json (the root, and both issuers as
+ *   tests/Fixtures/ica/<file>, ica-did-web.did.json (step 631), ica-root.pem, ica-listed.settings.json (the root, and both issuers as
  *   trusted_ica_issuers of a "cawg" entry), ica-unlisted.settings.json (the root only)
- *   tests/Fixtures/c2patool/ica/<file>--<settings>--0.29.1.json
+ *   tests/Fixtures/c2patool/ica/<file>--<settings>--0.29.1.json, for every file but the did:web one: c2patool
+ *   would fetch its document from example.org, a request outside that is not made
  */
 
 require __DIR__.'/../vendor/autoload.php';
@@ -363,6 +365,15 @@ file_put_contents("{$dir}/ica-root.pem", $rootPem);
 
 // ---- the issuers and the files ----
 $ed25519 = icIssuer('ed25519');
+$web = icIssuer('ed25519');
+$webJwk = json_decode((string) base64_decode(strtr(substr($web[0], strlen('did:jwk:')), '-_', '+/')), true);
+$web[0] = 'did:web:example.org';
+$webDocument = [
+    '@context' => ['https://www.w3.org/ns/did/v1', 'https://w3id.org/security/suites/jws-2020/v1'],
+    'id' => $web[0],
+    'verificationMethod' => [['id' => $web[0].'#key-1', 'type' => 'JsonWebKey2020', 'controller' => $web[0], 'publicKeyJwk' => $webJwk]],
+    'assertionMethod' => ['#key-1'],
+];
 $es256 = icIssuer('es256');
 $key = "{$keys}/signer.key";
 icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/p.png");
@@ -370,13 +381,15 @@ $png = icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key);
 file_put_contents("{$dir}/ica-ed25519.png", $png);
 file_put_contents("{$dir}/ica-ed25519-pixel.png", pngPixelChanged($png));
 file_put_contents("{$dir}/ica-ed25519-credential-signature.png", icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key, true));
+file_put_contents("{$dir}/ica-did-web.png", icReplace((string) file_get_contents("{$keys}/p.png"), $web, $key));
+file_put_contents("{$dir}/ica-did-web.did.json", json_encode($webDocument, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
 icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.jpg', "{$keys}/p.jpg");
 file_put_contents("{$dir}/ica-es256.jpg", icReplace((string) file_get_contents("{$keys}/p.jpg"), $es256, $key));
 
 // ---- the settings ----
 $base = ['verify' => ['verify_trust' => true], 'trust' => ['trust_anchors' => $rootPem, 'trust_config' => (string) file_get_contents($root.'/tests/Fixtures/trust/store.cfg')]];
 $listed = $base;
-$listed['trust']['anchors'] = [['trust_kind' => 'cawg', 'trust_anchors' => '', 'trusted_ica_issuers' => [$ed25519[0], $es256[0]]]];
+$listed['trust']['anchors'] = [['trust_kind' => 'cawg', 'trust_anchors' => '', 'trusted_ica_issuers' => [$ed25519[0], $es256[0], $web[0]]]];
 foreach (['ica-unlisted' => $base, 'ica-listed' => $listed] as $name => $settings) {
     file_put_contents("{$dir}/{$name}.settings.json", json_encode($settings, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
 }

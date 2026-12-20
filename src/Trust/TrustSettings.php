@@ -22,6 +22,11 @@ final readonly class TrustSettings
 
     public const MAX_ANCHOR_ENTRIES = 32;
 
+    /** SPEC-095 amendment 8: the DID documents a caller may give, and the size of each. */
+    public const MAX_DID_DOCUMENTS = 16;
+
+    public const MAX_DID_DOCUMENT_BYTES = 65_536;
+
     private const ENTRY_KEYS = ['trust_anchors', 'trust_kind', 'trust_uri', 'trust_config', 'allowed_list', 'trusted_ica_issuers'];
 
     /**
@@ -29,6 +34,7 @@ final readonly class TrustSettings
      * @param  list<Certificate>  $allowedList
      * @param  list<string>  $trustConfig  EKU OIDs, in addition to the built-in list (ADR-0003 item 4; used by SPEC-015)
      * @param  list<TrustAnchorSet>  $anchorSets  the `trust.anchors` entries (SPEC-031)
+     * @param  array<string, string>  $didDocuments  `did:web` DID documents the caller gave, keyed by their `id`; set them with withDidDocuments() (SPEC-095 amendment 8)
      */
     public function __construct(
         public array $trustAnchors,
@@ -36,7 +42,46 @@ final readonly class TrustSettings
         public array $trustConfig = [],
         public bool $verifyTrust = true,
         public array $anchorSets = [],
+        public array $didDocuments = [],
     ) {}
+
+    /**
+     * A copy holding $documents, in place of any it held: the `did:web` DID documents of identity claims
+     * aggregators, which this verifier never fetches (SPEC-095 amendments 7 and 8). Each is checked here for
+     * its shape only; what is wrong inside one is reported per file, as `cawg.ica.invalid_did_document`.
+     *
+     * @param  array<mixed>  $documents  a list of DID documents, each as JSON; checked here, not assumed
+     *
+     * @throws TrustException when there are more than MAX_DID_DOCUMENTS, or one is not a JSON object of 1 to
+     *                        MAX_DID_DOCUMENT_BYTES bytes whose `id` is a `did:web`, or two share an `id`
+     */
+    public function withDidDocuments(array $documents): self
+    {
+        if (! array_is_list($documents) || count($documents) > self::MAX_DID_DOCUMENTS) {
+            throw new TrustException(sprintf('the DID documents are not a list of at most %d', self::MAX_DID_DOCUMENTS));
+        }
+        $byId = [];
+        foreach ($documents as $i => $document) {
+            if (! is_string($document) || $document === '' || strlen($document) > self::MAX_DID_DOCUMENT_BYTES) {
+                throw new TrustException(sprintf('DID document %d is not text of 1 to %d bytes', $i, self::MAX_DID_DOCUMENT_BYTES));
+            }
+            try {
+                $decoded = json_decode($document, true, 16, JSON_THROW_ON_ERROR);
+            } catch (\JsonException $e) {
+                throw new TrustException(sprintf('DID document %d is not JSON within a depth of 16: %s', $i, $e->getMessage()), 0, $e);
+            }
+            $id = is_array($decoded) && ! array_is_list($decoded) ? ($decoded['id'] ?? null) : null;
+            if (! is_string($id) || preg_match('/\Adid:web:[A-Za-z0-9._%:-]+\z/', $id) !== 1) {
+                throw new TrustException(sprintf('DID document %d is not a JSON object whose id is a did:web (a did:jwk carries its key and needs no document)', $i));
+            }
+            if (isset($byId[$id])) {
+                throw new TrustException(sprintf('DID documents %d and an earlier one share the id %s', $i, $id));
+            }
+            $byId[$id] = $document;
+        }
+
+        return new self($this->trustAnchors, $this->allowedList, $this->trustConfig, $this->verifyTrust, $this->anchorSets, $byId);
+    }
 
     public static function fromJson(string $json, int $maxCertificates = self::DEFAULT_MAX_CERTIFICATES): self
     {

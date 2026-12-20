@@ -395,6 +395,9 @@ files could disagree and the command would have to pick one.
    - **AC15 — stderr reaches the terminal without control characters** *(error path)*: the five cases above exit 2 with no control character on stderr and the ESC shown as `\x1B`; a bidi override and a C1 control are escaped and `café` kept; the crJSON no-store line reads `general.error: expected a jumb superbox…`.
    - *Corrected in step 496 (2026-10-28), found while building SPEC-089:* the amendment promised U+FFFD for bytes that are not UTF-8, but `Command::shown()` used `mb_scrub()`, which writes `mb_substitute_character()`, a `?` by default; AC15's tests looked only for control characters. It now writes U+FFFD. A test pins it for `--at`, an unknown option and a path that cannot be opened; it failed before the correction (`'caf??x'`).
 
+5. **2026-12-20, step 631, with SPEC-095 amendment 8** — `--did-document <path>`, repeatable: a `did:web` DID document the caller gives, passed through `TrustSettings::withDidDocuments()`. Only with `--settings`, where `trusted_ica_issuers` lives; without it, a usage fault. A file over 65,536 bytes is refused before it is read, a document the settings refuse is exit 2 with the reason, as a broken settings file is. Confirmed by Maurice van Loon, 2026-12-20 ("ja, bouw 631").
+   - **AC16 — a DID document on the command line**: with `--settings` and `--did-document`, the `did:web` file of SPEC-095 AC4 is `Trusted` with `cawg.ica.credential_valid`, exit 0; without `--settings` it is a usage fault, exit 2; a document of the wrong shape is exit 2 naming it.
+
 ## Traceability
 
 
@@ -420,6 +423,7 @@ Every file under `src/Cli/` maps to this spec; `bin/c2pa-verify` is its shim; `d
 | AC13 | tests/Unit/Cli/CommandTest.php :: AC13: a file whose assertion holds NaN and Infinity gets its report, exit 1, nothing on stderr (amendment 2, step 247) / SPEC-019 | src/Manifest/ManifestStore.php :: plain(); src/Cli/Command.php :: run() (a `JsonException` is exit 2) |
 | AC14 | tests/Unit/Cli/CommandTest.php :: AC14: --text reads plain text, and without it a text is unknown (amendment 3, SPEC-060); AC14: --text twice is a usage fault, and a command made without the text reader refuses --text (amendment 3); AC14: the executable reads plain text with --text (amendment 3) / SPEC-019 | src/Cli/Command.php :: run() (`--text`), __construct() (`$textVerifier`); bin/c2pa-verify |
 | AC15 (amendment 4) | tests/Unit/Cli/CommandTest.php :: AC15: what the command echoes on stderr reaches the terminal without control characters (5 datasets); AC15: bidi overrides and C1 controls are escaped too, and printable text is kept; AC15: the crJSON line for a file without a store reads as text, not as hex / SPEC-019; AC15: bytes that are not UTF-8 are shown as U+FFFD, not as a question mark (3 datasets, step 496) | src/Cli/Command.php :: shown(), usage(), run() |
+| AC16 (amendment 5) | tests/Unit/Cawg/IcaDidWebFileTest.php :: AC16: a DID document on the command line / SPEC-019 | src/Cli/Command.php :: run() (`--did-document`) |
 
 Amendment 4 (step 398): the 7 new tests red first, green after.
 Mutations, each failing: the C0/DEL escape dropped (5), the C1/bidi

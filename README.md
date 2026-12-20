@@ -265,6 +265,10 @@ line on standard error). Two deliberate differences from `c2patool`: it
 exits 0 on an `Invalid` report, and it silently ignores a `--settings`
 file that does not exist; both are fail-open (SPEC-019).
 
+`--did-document <path>`, with `--settings` and once per document, gives the
+`did:web` DID document of a CAWG identity claims aggregator; the verifier
+never fetches one (SPEC-095). In PHP: `$settings->withDidDocuments([$json])`.
+
 ### Plain text (opt-in)
 
 Text can carry Content Credentials too: C2PA 2.4 §A.8 appends the store to

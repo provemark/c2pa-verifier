@@ -275,6 +275,7 @@ final readonly class Verifier
                             $icaIssuers,
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                             $result->state === ValidationState::Invalid,   // the C2PA validation, before any CAWG code (amendment 6)
+                            $settings === null ? [] : $settings->didDocuments,   // given, never fetched (amendment 8)
                         ));
                     }
                     // lifted only where the credential is validated in full (SPEC-095 amendment 5); else kept, its reason named

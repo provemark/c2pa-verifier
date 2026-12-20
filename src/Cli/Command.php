@@ -28,11 +28,12 @@ use Provemark\C2paVerifier\Verifier\Verifier;
  */
 final readonly class Command
 {
-    public const string USAGE = "Usage: c2pa-verify [--settings <path>] [--text] [--ml-dsa] [--] <file>\n"
+    public const string USAGE = "Usage: c2pa-verify [--settings <path> [--did-document <path>]...] [--text] [--ml-dsa] [--] <file>\n"
         ."  Prints the verification report as JSON on standard output.\n"
         ."  --settings <path>  trust settings in c2patool's JSON shape (anchors, EKUs, allowed list)\n"
         ."  --trust-list <pem>      the signers' trust anchors, PEM (the C2PA Trust List); not with --settings\n"
         ."  --tsa-trust-list <pem>  the time-stamp authorities' trust anchors, PEM (the C2PA TSA Trust List); not with --settings\n"
+        ."  --did-document <path>   a did:web DID document of an identity claims aggregator, never fetched; once per document, with --settings\n"
         ."  --at <time>        judge at this time (RFC 3339) where no trusted timestamp gives one; default now\n"
         ."  --crjson           print the report as crJSON (C2PA 2.4) instead; a failure crJSON has no place for goes to standard error\n"
         ."  --text             also read plain text (C2PA 2.4 §A.8; experimental upstream, off by default)\n"
@@ -68,6 +69,7 @@ final readonly class Command
         $crJson = false;
         $text = false;
         $mlDsa = false;
+        $didPaths = [];
         $optionsEnded = false;
         for ($i = 0, $n = count($arguments); $i < $n; $i++) {
             $argument = $arguments[$i];
@@ -108,6 +110,15 @@ final readonly class Command
                 if ($at === null) {
                     return $this->usage($stderr, sprintf("--at: '%s' is not an RFC 3339 date-time (e.g. 2026-10-09T05:31:00Z)", $value));
                 }
+
+                continue;
+            }
+            if (! $optionsEnded && ($argument === '--did-document' || str_starts_with($argument, '--did-document='))) {
+                // SPEC-095 amendment 8: a did:web document the caller vouches for; repeatable, one per document
+                if ($argument === '--did-document' && $i + 1 >= $n) {
+                    return $this->usage($stderr, '--did-document needs a path');
+                }
+                $didPaths[] = $argument === '--did-document' ? $arguments[++$i] : substr($argument, strlen('--did-document='));
 
                 continue;
             }
@@ -181,6 +192,9 @@ final readonly class Command
         if ($settingsPath !== null && ($lists['--trust-list'] !== null || $lists['--tsa-trust-list'] !== null)) {
             return $this->usage($stderr, '--settings and --trust-list/--tsa-trust-list exclude each other: one source of trust');
         }
+        if ($didPaths !== [] && $settingsPath === null) {
+            return $this->usage($stderr, '--did-document needs --settings: the trusted identity claims aggregators (trusted_ica_issuers) are listed there');
+        }
 
         // 2. the settings, before the file: the caller asked for trust and gets it or a refusal
         $settings = null;
@@ -223,6 +237,32 @@ final readonly class Command
                 fwrite($stderr, self::shown(sprintf("Error: settings %s: %s\n", $settingsPath, $e->getMessage())));
 
                 return 2;
+            }
+            if ($didPaths !== []) {
+                $documents = [];
+                foreach ($didPaths as $path) {
+                    $local = self::local($path);
+                    $size = $local === null || ! is_file($local) ? false : filesize($local);
+                    if ($size !== false && $size > TrustSettings::MAX_DID_DOCUMENT_BYTES) {
+                        fwrite($stderr, self::shown(sprintf("Error: DID document %s: %d bytes, over the %d a document may have\n", $path, $size, TrustSettings::MAX_DID_DOCUMENT_BYTES)));
+
+                        return 2;
+                    }
+                    $document = $this->read($path);
+                    if (is_array($document)) {
+                        fwrite($stderr, self::shown(sprintf("Error: cannot read DID document %s: %s\n", $path, $document['reason'])));
+
+                        return 2;
+                    }
+                    $documents[] = $document;
+                }
+                try {
+                    $settings = $settings->withDidDocuments($documents);
+                } catch (TrustException $e) {
+                    fwrite($stderr, self::shown(sprintf("Error: --did-document: %s\n", $e->getMessage())));
+
+                    return 2;
+                }
             }
         }
 

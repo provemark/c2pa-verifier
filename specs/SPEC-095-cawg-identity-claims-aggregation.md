@@ -588,6 +588,32 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    - **No verdict moves** in this step: the verifier gives no documents
      until step 631.
 
+8. **2026-12-20, step 631, the way in for a `did:web` document** (AC4, AC5,
+   AC9; SPEC-031 amendment 8, SPEC-019 amendment 5).
+   - **API:** `TrustSettings::withDidDocuments(list<string> $documents)`
+     returns a copy holding them, keyed by their own `id`, in
+     `TrustSettings::$didDocuments`; it replaces any documents the settings
+     held. The contract gains four symbols: the method, the property and the
+     two bounds, `MAX_DID_DOCUMENTS` and `MAX_DID_DOCUMENT_BYTES`. The verifier
+     passes them to the credential check (amendment 7).
+   - **Refused at once** (`TrustException`, before any file is read): more
+     than 16 documents, one that is not a string of 1 to 65,536 bytes, not a
+     JSON object, without an `id` string that is a `did:web`, or two with the
+     same `id`. A `did:jwk` carries its key and needs no document. What is
+     wrong inside a document is reported per file, `invalid_did_document`,
+     as §8.1.5.2.3 says.
+   - **Not in the settings file:** `c2patool`'s settings have no field for
+     it, and an unknown key refuses the settings.
+   - **CLI:** `--did-document <path>`, once per document, only with
+     `--settings` (the issuer list lives there; without it no issuer is
+     trusted). A file over the bound is refused before it is read.
+   - **AC4's file:** `bin/make-ica-variants.php` adds `ica-did-web.png`,
+     issuer `did:web:example.org` (RFC 2606: no one can publish a real
+     document there), with its document `ica-did-web.did.json`. `c2patool`
+     is not run on it: it would fetch the document from `example.org`, a
+     request outside that is not made unasked (Maurice van Loon,
+     2026-12-20, "ja, bouw 631").
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -595,8 +621,8 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC1 (amendment 6)    | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `bin/make-ica-variants.php`, `src/Verifier/Verifier.php` |
 | AC2 (amendments 4 and 6) | `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Report/ValidationResult.php`, `src/Trust/TrustSettings.php` |
 | AC3 (amendments 3 and 6) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/IcaCredentialCheck.php` |
-| AC4                  | —                           | —                    |
-| AC5 (amendment 3: no way to give a document yet) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
+| AC4 (amendment 8)    | `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `TrustSettings::withDidDocuments()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
+| AC5 (amendments 3 and 8) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (partly: up to key and signature; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
 | AC7                  | —                           | —                    |
 | AC8 (amendment 5)    | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |

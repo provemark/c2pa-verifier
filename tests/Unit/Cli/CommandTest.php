@@ -211,7 +211,7 @@ test('settings that are not trust settings: no report, exit 2, SPEC-014\'s messa
 // AC9
 test('usage faults: exit 2 with the fault and the usage on stderr; --help: exit 0 with the usage on stdout', function (): void {
     $file = spec019Fixture('fixture-signed.png');
-    $usage = 'Usage: c2pa-verify [--settings <path>] [--text] [--ml-dsa] [--] <file>';   // amendment 3: --text; SPEC-092 amendment 3: --ml-dsa
+    $usage = 'Usage: c2pa-verify [--settings <path> [--did-document <path>]...] [--text] [--ml-dsa] [--] <file>';   // amendment 3: --text; SPEC-092 amendment 3: --ml-dsa; amendment 5: --did-document
 
     foreach ([
         'no arguments' => [],
