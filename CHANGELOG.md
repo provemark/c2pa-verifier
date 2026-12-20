@@ -5,6 +5,77 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
+## 0.14.0 — 2026-12-20
+
+A minor. It reads the identity of the publisher that CAWG's identity
+assertion carries, as an identity claims aggregation credential (SPEC-095,
+CAWG Identity Assertion 1.2), where every manifest with such an assertion
+was refused until now. The public contract gains 27 symbols (249): the
+`cawg.identity.*` and `cawg.ica.*` status codes, `TrustAnchorSet::$icaIssuers`
+and the way to give a `did:web` DID document. A caller that matches every
+`StatusCode` case needs more arms; a file that was `Invalid` because of its
+identity assertion can now be `Valid` or `Trusted`.
+
+Against `0.13.1`, every fixture was run in four trust configurations, as a
+report and as crJSON: 1,383 files, 8,956 runs a side, validation time
+2026-12-20T12:00:00Z, no exception and no exit 2 (step 633). Three files
+change verdict: two run-time files with a sound identity credential go from
+`Invalid` to `Valid` (`Trusted` with their issuer listed), and one probe
+with a path length on its signing certificate goes from `Valid` or
+`Trusted` to `Invalid` (below). Forty-one other files with an identity
+assertion keep their verdict and now name what is wrong with it.
+
+### Added
+
+- **The CAWG identity claims aggregation credential** (SPEC-095). An
+  identity assertion whose `sig_type` is
+  `cawg.identity_claims_aggregation` is validated in full, strictly by CAWG
+  1.2: its envelope (§5.2, §6.2; five `cawg.identity.*` codes), the
+  credential (§8.1.2, §8.1.5; the `cawg.ica.*` codes of §8.1.5.6), its key
+  from a `did:jwk` or a given `did:web` document, its COSE signature with
+  any of the seven algorithms of C2PA §13.2, its validity range, and its
+  issuer against the `trusted_ica_issuers` of a `"cawg"` entry in the
+  trust settings. `cawg.ica.credential_valid` is a success for a credential
+  that passed every check from a listed issuer. An issuer not listed is
+  `cawg.ica.untrusted_issuer`, a failure that keeps the state at `Valid`, as
+  an untrusted signer does (C2PA 2.5 §13.3). A manifest that failed is not
+  interpreted: no `credential_valid` beside a C2PA failure (§9.4.6).
+- **A `did:web` DID document given by the caller**:
+  `TrustSettings::withDidDocuments()` and `--did-document <path>` (with
+  `--settings`). The verifier never fetches one; without it a `did:web`
+  issuer is `cawg.ica.did_unavailable`. At most 16 documents of at most
+  65,536 bytes, each refused at once if it is not a JSON object whose `id`
+  is a `did:web`.
+- The 33 identity test images of `c2pa-rs` (`tests/Fixtures/cawg-identity/`)
+  and `bin/make-ica-variants.php`, which makes files that pass at run time
+  and keeps no key.
+
+### Changed
+
+- **The refusal of an identity assertion is narrower.** `general.error`
+  stays, its reason named, only for what is not validated here yet: the
+  `cawg.x509.cose` credential and any other `sig_type`, a `sigTst2`, a
+  `credentialStatus`, the `expected_*` fields, and references to other
+  manifests or other identity assertions. Each needs its own spec.
+- **Where this verifier and `c2patool` 0.29.1 differ** (`docs/comparison.md`):
+  an issuer not listed keeps the state at `Valid` here (`c2patool`:
+  `Trusted`, informational); every `c2pa-rs` identity image is
+  `cawg.ica.signer_payload.mismatch` here, since `c2pa-rs` writes the asset
+  hash as an array of numbers where §8.1.2.6 asks for base64 text; ES256 and
+  the other six algorithms are accepted (`c2pa-rs`: Ed25519 only);
+  `credential_valid` is withheld for a failed manifest; a `did:web` is never
+  fetched; and a `cawg.x509.cose` assertion stays refused (`c2patool`:
+  `Valid`).
+
+### Fixed
+
+- **A wrong `Trusted` for a signing certificate with a path length**
+  (SPEC-015 amendment 13, up to `0.13.1`). A leaf that is not a CA but
+  carries `pathLenConstraint` breaks C2PA 2.5 §13.5.1.1 and RFC 5280
+  §4.2.1.9; it is `signingCredential.invalid` now. It needs a trusted CA to
+  have issued such a leaf. `c2patool` 0.29.1 does not trust it either. See
+  `SECURITY.md`.
+
 ## 0.13.1 — 2026-12-16
 
 A patch release. A file made of several parts, such as a Pixel photo with

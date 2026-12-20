@@ -93,7 +93,11 @@ what it does, does not do, and where it differs from `c2patool`, measured.
 composer require provemark/c2pa-verifier
 ```
 
-The current tag is **`v0.13.1`**, still a `0.x` on purpose. `0.13.1` reads the
+The current tag is **`v0.14.0`**, still a `0.x` on purpose. `0.14.0` reads the
+identity of the publisher in a CAWG identity claims aggregation credential
+(SPEC-095): its signature, its `did:jwk` or given `did:web` key and its
+issuer against `trusted_ica_issuers`; other CAWG credentials stay refused.
+`0.13.1` reads the
 signer's list of parts when the hash over the whole file fails, so a photo
 that lost only an optional part is no longer `Invalid` (SPEC-094), and
 closes two ways to a wrong `Trusted` for a signer with a trusted key

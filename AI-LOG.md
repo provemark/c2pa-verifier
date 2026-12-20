@@ -13255,3 +13255,10 @@ README are where the disclosure lives.
 - Produced: a third pattern in the mask of `tests/Unit/Cli/CommandTest.php`, `notes/step-632b-third-clock-mask.md`, `NOTES.md`.
 - Measured: `gh run view 50590114000 --log-failed`: one failure on PHP 8.4, two explanations a second apart; the mask makes them equal (`php -r`); `CommandTest` 31 passed. / Reasoned: a race between two runs at now, like runs 35714422755 and 35838310907; not a change in behaviour.
 - Decided by Maurice: none (the fix is test-only and lies within the push of 632 he asked for).
+
+## 2026-12-20 — Step 633: prepare 0.14.0
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "doe 633" (prepare 0.14.0 as explained: final measurement, a table against `c2patool`, the texts; no tag).
+- Produced: the 0.14.0 section of `CHANGELOG.md`, `README.md`, a `SECURITY.md` entry for step 624 (and its lost "The method" line restored), `Verifier::VERSION` 0.14.0, `notes/step-633-prepare-0.14.0.md`, `NOTES.md`.
+- Measured: `v0.13.1` in a worktree with `vendor/` copied, against this code, on one copy of the fixtures: four trust configurations, report and crJSON, `--at 2026-12-20T12:00:00Z`; 8,956 runs a side, no exception or exit 2, 276 runs in 44 files differ, three verdicts move (two ICA files, the path-length probe, each traced to its step). Every CAWG file against its recorded `c2patool` 0.29.1 answer (table in the note). `bin/package-check.php`, `bin/api-check.php`, `composer check` (2,104 passed). / Reasoned: that it is a minor (contract and verdicts change), and that downstream may stay on `^0.13`.
+- Decided by Maurice: none beyond "doe 633"; tag and release wait for his word.
