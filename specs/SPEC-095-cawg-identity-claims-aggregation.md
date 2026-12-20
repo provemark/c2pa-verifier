@@ -522,13 +522,45 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
      ones and `invalid_sig_type` keep it. No file is expected to become
      `Valid` or `Trusted`: every ICA image in the corpus has a failure.
 
+6. **2026-12-20, step 629, files that pass, made at run time** (AC1, AC2,
+   AC3, AC11; CAWG 1.2 §5.2, §6.2, §7.1, §8.1.5.5, §9.4.6).
+   - **AC1's file changes.** `success.jpg` fails here under the strict
+     reading of amendment 2 (`signer_payload.mismatch`,
+     `verified_identities.invalid`), so AC1 and AC2 use files made by
+     `bin/make-ica-variants.php`: `c2patool` 0.29.1 signs a fixture with a
+     throw-away hierarchy and a placeholder assertion; the script puts an
+     identity assertion in its place at the same length (`pad1`, §6.2), its
+     credential signed by a throw-away `did:jwk` key, recomputes the
+     assertion's hash in the claim and signs the claim again. No key is
+     kept. `tests/Fixtures/ica/`: `ica-ed25519.png` (EdDSA),
+     `ica-es256.jpg` (ES256; AC3), `ica-ed25519-pixel.png` (one pixel byte
+     changed; AC11), the root, and settings with and without the two issuers
+     listed. `c2patool` 0.29.1's answers are under
+     `tests/Fixtures/c2patool/ica/`.
+   - **AC2 reads `Valid`**, as amendment 4 decided.
+   - **AC11, found by this step:** the pixel file was `Invalid` with
+     `cawg.ica.credential_valid` beside `assertion.dataHash.mismatch`.
+     §9.4.6: "When validation of a C2PA Manifest has failed, a compliant
+     identity assertion consumer should not attempt to interpret the content
+     of any identity assertion in that C2PA Manifest", and §7.1 asks for the
+     manifest's finding first. `credential_valid` is now withheld when the
+     C2PA validation, before any CAWG code, is `Invalid`. The other
+     `cawg.*` codes are still given: they report faults, not validity.
+     `c2patool` 0.29.1 gives `credential_valid` on that file; this verifier
+     follows the text.
+   - **Measured with `c2patool` 0.29.1:** the Ed25519 file with its issuer
+     listed is `Trusted` with `credential_valid` there too; unlisted it is
+     `Trusted` there with `untrusted_issuer` informational (amendment 4);
+     the ES256 file is `invalid_alg` there (`c2pa-rs` verifies EdDSA only,
+     amendment 3).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2 (partly: the trust check and the state rule; amendment 4) | `tests/Unit/Cawg/IcaTrustTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Report/ValidationResult.php`, `src/Trust/TrustSettings.php` |
-| AC3 (partly: the signature of all seven algorithms; amendment 3) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/IcaCredentialCheck.php` |
+| AC1 (amendment 6)    | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `bin/make-ica-variants.php`, `src/Verifier/Verifier.php` |
+| AC2 (amendments 4 and 6) | `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Report/ValidationResult.php`, `src/Trust/TrustSettings.php` |
+| AC3 (amendments 3 and 6) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/IcaCredentialCheck.php` |
 | AC4                  | —                           | —                    |
 | AC5 (amendment 3: no way to give a document yet) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (partly: up to key and signature; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
@@ -536,4 +568,4 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC8 (amendment 5)    | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
 | AC9 (partly: a did:jwk key; amendment 3) | `tests/Unit/Cawg/IcaSignatureTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (partly: the credential's bounds; amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
-| AC11                 | —                           | —                    |
+| AC11 (amendment 6)   | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |

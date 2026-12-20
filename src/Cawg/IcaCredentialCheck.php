@@ -61,9 +61,10 @@ final class IcaCredentialCheck
      * @param  int|null  $manifestTime  the C2PA manifest's trusted time-stamp, when there is one
      * @param  list<string>  $trustedIssuers  the trusted aggregators' DIDs (§8.1.5.1), exact strings
      * @param  bool  $envelopeFailed  whether the assertion's envelope (§7) raised a failure; then no success either
+     * @param  bool  $manifestFailed  whether the C2PA validation failed; then the credential is not interpreted as valid (§9.4.6)
      * @return list<ValidationStatus>
      */
-    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null, array $trustedIssuers = [], bool $envelopeFailed = false): array
+    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null, array $trustedIssuers = [], bool $envelopeFailed = false, bool $manifestFailed = false): array
     {
         $codes = [];
         $fail = static function (StatusCode $code, string $why) use (&$codes, $url, $label): void {
@@ -166,8 +167,9 @@ final class IcaCredentialCheck
         }
 
         // §8.1.5.5: the success, only for a process that completed without a failure; a sigTst2 (§8.1.5.2.5) or a
-        // credentialStatus (§8.1.5.2.7) is not validated here yet, so the process is not complete
-        if ($codes === [] && ! $envelopeFailed && self::notValidated($unprotected, $vc) === null) {
+        // credentialStatus (§8.1.5.2.7) is not validated here yet, so the process is not complete; and never for
+        // the credential of a C2PA manifest whose validation failed (§7.1, §9.4.6; SPEC-095 amendment 6)
+        if ($codes === [] && ! $envelopeFailed && ! $manifestFailed && self::notValidated($unprotected, $vc) === null) {
             $codes[StatusCode::CawgIcaCredentialValid->value] = new ValidationStatus(StatusCode::CawgIcaCredentialValid, $url, sprintf('%s: the identity claims aggregation credential of %s passed every check of CAWG 1.2 §8.1.5 this verifier makes, and its issuer is trusted', $label, $issuer));
         }
 

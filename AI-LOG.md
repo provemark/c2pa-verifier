@@ -13220,3 +13220,10 @@ README are where the disclosure lives.
 - Produced: `src/Cawg/IdentityRefusal.php`, `IcaCredentialCheck::unvalidated()`, the refusal in `src/Verifier/Verifier.php`, `tests/Unit/Cawg/IdentityRefusalTest.php`, the step-625 verifier test, the writers-corpus rule (`VerifierTest`) and the multi-manifest rule (`IngredientManifestCheckTest`), SPEC-095 amendment 5 and traceability, SPEC-013 amendment 29, `docs/comparison.md`, `notes/step-628-ica-refusal-lifted.md`, `NOTES.md`.
 - Measured: CAWG 1.2 §5.1.1 and §7.1–§7.1.3 read; tests red (34) then green; thirteen mutations, all caught; the corpus before and after (2,124 runs a side, no state moved, 22 files lose `general.error`); `composer check` exit 0. / Reasoned: that an envelope that does not parse keeps the refusal, its `sig_type` being unknown; that references outside the own claim stay refused because the envelope check cannot judge them.
 - Decided by Maurice: build 628 as explained, the three `expected_*` fields kept refused.
+
+## 2026-12-20 — Step 629: files that pass, made at run time (SPEC-095 amendment 6)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 625 tot en met 628", "leg de volgende stap uit", then "ja, bouw 629".
+- Produced: `bin/make-ica-variants.php`, `tests/Fixtures/ica/` (four files, the public root, two settings), `tests/Fixtures/c2patool/ica/` (c2patool 0.29.1's answers), `tests/Unit/Cawg/IcaEndToEndTest.php`, the §9.4.6 rule in `src/Cawg/IcaCredentialCheck.php` and `src/Verifier/Verifier.php`, SPEC-095 amendment 6 and traceability, `docs/comparison.md`, `notes/step-629-ica-end-to-end.md`, `NOTES.md`. Steps 625–628 pushed (CI run 50586698120 green).
+- Measured: the files with this verifier and with c2patool 0.29.1 (table in the note); a broken data hash still gave `credential_valid`, test red then green after the fix; seven mutations, one surviving until a fourth file was added; the corpus before and after (2,132 runs a side, nothing moved); `composer check` exit 0. / Reasoned: CAWG 1.2 §7.1 and §9.4.6 read as withholding the success, not the fault codes, for a manifest that failed.
+- Decided by Maurice: push 625–628; build 629 as explained.

@@ -50,6 +50,7 @@ use Provemark\C2paVerifier\Manifest\ManifestStore;
 use Provemark\C2paVerifier\Manifest\UpdateManifestCheck;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationResult;
+use Provemark\C2paVerifier\Report\ValidationState;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Support\Bytes;
 use Provemark\C2paVerifier\Timestamp\TimestampAssertions;
@@ -273,6 +274,7 @@ final readonly class Verifier
                             $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
                             $icaIssuers,
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
+                            $result->state === ValidationState::Invalid,   // the C2PA validation, before any CAWG code (amendment 6)
                         ));
                     }
                     // lifted only where the credential is validated in full (SPEC-095 amendment 5); else kept, its reason named

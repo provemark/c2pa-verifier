@@ -1,0 +1,393 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Step 629 (SPEC-095 amendment 6): files with an identity claims aggregation credential that passes every check
+ * of CAWG Identity Assertion 1.2 §8.1.5, made at run time, so that the path to `cawg.ica.credential_valid` is
+ * walked end to end. `c2patool` 0.29.1 signs a fixture with a throw-away hierarchy (root ← intermediate ←
+ * signer, P-256) and a placeholder assertion `cawg.identitx` (the length of `cawg.identity`). The placeholder is
+ * then replaced, in place and at the same length, by an identity assertion (§5.2) whose credential is signed by
+ * a throw-away `did:jwk` key: only the hard binding referenced, as the claim lists it; `pad1` (§6.2) takes up
+ * the rest. The assertion's hash is recomputed in the claim, the claim signed again with the same key, and a
+ * PNG's caBX CRC recomputed. The data hash is untouched: the store keeps its length.
+ *   ica-ed25519.png        PNG, the credential signed with Ed25519 (EdDSA, -8)
+ *   ica-es256.jpg          JPEG, the credential signed with ES256 (-7)
+ *   ica-ed25519-pixel.png  ica-ed25519.png with one pixel byte changed: the data hash breaks
+ *   ica-ed25519-credential-signature.png  the credential's signature with one bit flipped, the C2PA claim sound
+ *
+ * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
+ * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
+ * never leave memory. Tooling, not the verification path.
+ *
+ * Writes:
+ *   tests/Fixtures/ica/<file>, ica-root.pem, ica-listed.settings.json (the root, and both issuers as
+ *   trusted_ica_issuers of a "cawg" entry), ica-unlisted.settings.json (the root only)
+ *   tests/Fixtures/c2patool/ica/<file>--<settings>--0.29.1.json
+ */
+
+require __DIR__.'/../vendor/autoload.php';
+require __DIR__.'/variant-helpers.php';
+
+use Provemark\C2paVerifier\Cbor\CborBytes;
+use Provemark\C2paVerifier\Cbor\CborTag;
+use Provemark\C2paVerifier\Container\JpegManifestStoreExtractor;
+use Provemark\C2paVerifier\Container\PngManifestStoreExtractor;
+use Provemark\C2paVerifier\Cose\CoseSign1;
+use Provemark\C2paVerifier\Jumbf\JumbfParser;
+use Provemark\C2paVerifier\Jumbf\Superbox;
+use Provemark\C2paVerifier\Manifest\Manifest;
+use Provemark\C2paVerifier\Manifest\ManifestStore;
+
+/** @var list<string> $argv */
+$argv = $_SERVER['argv'];
+[$scratch, $tool] = [$argv[1] ?? null, $argv[2] ?? ''];
+exec(escapeshellarg($tool).' --version 2>&1', $versionLines);
+if (! is_string($scratch) || ! is_dir($scratch) || ($versionLines[0] ?? '') !== 'c2patool 0.29.1') {
+    fwrite(STDERR, "usage: php bin/make-ica-variants.php <scratch-dir outside the repository> <c2patool-0.29.1>\n");
+    exit(1);
+}
+$keys = rtrim($scratch, '/').'/ica-keys-'.bin2hex(random_bytes(4));
+if (! mkdir($keys, 0700)) {
+    throw new RuntimeException("cannot create {$keys}");
+}
+register_shutdown_function(static function () use ($keys): void {
+    foreach (glob("{$keys}/*") ?: [] as $file) {
+        unlink($file);
+    }
+    if (is_dir($keys)) {
+        rmdir($keys);
+        echo "keys deleted: {$keys}\n";
+    }
+});
+
+const IC_PLACEHOLDER = 'cawg.identitx';
+const IC_LABEL = 'cawg.identity';
+
+function icRun(string $command): void
+{
+    $lines = [];
+    $code = 0;
+    exec($command.' 2>&1', $lines, $code);
+    if ($code !== 0) {
+        throw new RuntimeException("command failed ({$code}): {$command}\n".implode("\n", $lines));
+    }
+}
+
+function icSh(string ...$parts): string
+{
+    return implode(' ', array_map('escapeshellarg', $parts));
+}
+
+function icCert(string $keys, string $name, string $cn, string $section, ?string $issuer, string $serial): void
+{
+    icRun(icSh('openssl', 'ecparam', '-genkey', '-name', 'prime256v1', '-noout', '-out', "{$keys}/{$name}.key"));
+    $subject = "/O=C2PA Verifier throw-away hierarchy/OU=FOR TESTING ONLY/CN={$cn}";
+    if ($issuer === null) {
+        icRun(icSh('openssl', 'req', '-x509', '-new', '-key', "{$keys}/{$name}.key", '-subj', $subject, '-days', '3650', '-set_serial', '0x'.$serial, '-config', "{$keys}/ext.cnf", '-extensions', $section, '-out', "{$keys}/{$name}.pem"));
+
+        return;
+    }
+    icRun(icSh('openssl', 'req', '-new', '-key', "{$keys}/{$name}.key", '-subj', $subject, '-config', "{$keys}/ext.cnf", '-out', "{$keys}/{$name}.csr"));
+    icRun(icSh('openssl', 'x509', '-req', '-in', "{$keys}/{$name}.csr", '-CA', "{$keys}/{$issuer}.pem", '-CAkey', "{$keys}/{$issuer}.key", '-set_serial', '0x'.$serial, '-days', '3650', '-extfile', "{$keys}/ext.cnf", '-extensions', $section, '-out', "{$keys}/{$name}.pem"));
+}
+
+/** $source signed by the throw-away signer with the placeholder assertion. */
+function icSign(string $keys, string $tool, string $source, string $out): void
+{
+    file_put_contents("{$keys}/m.json", (string) json_encode([
+        'alg' => 'es256', 'private_key' => "{$keys}/signer.pk8", 'sign_cert' => "{$keys}/signer-chain.pem",
+        'claim_generator_info' => [['name' => 'c2pa-verifier ica probes', 'version' => '1']],
+        'assertions' => [['label' => IC_PLACEHOLDER, 'data' => ['pad' => str_repeat('x', 4000)]]],
+    ], JSON_UNESCAPED_SLASHES));
+    icRun(icSh($tool, $source, '-m', "{$keys}/m.json", '-o', $out, '-f'));
+}
+
+/** Definite-length CBOR of ints, text, byte strings, tags, lists and maps (an empty array is a map). */
+function icCbor(mixed $value): string
+{
+    $head = static fn (int $major, int $n): string => match (true) {
+        $n < 24 => pack('C', $major << 5 | $n),
+        $n < 0x100 => pack('CC', $major << 5 | 24, $n),
+        $n < 0x10000 => pack('Cn', $major << 5 | 25, $n),
+        default => pack('CN', $major << 5 | 26, $n),
+    };
+
+    return match (true) {
+        is_int($value) => $value >= 0 ? $head(0, $value) : $head(1, -1 - $value),
+        is_string($value) => $head(3, strlen($value)).$value,
+        $value instanceof CborBytes => $head(2, strlen($value->bytes)).$value->bytes,
+        $value instanceof CborTag => $head(6, $value->number).icCbor($value->value),
+        is_array($value) && array_is_list($value) && $value !== [] => $head(4, count($value)).implode('', array_map(icCbor(...), $value)),
+        is_array($value) => $head(5, count($value)).implode('', array_map(static fn (int|string $k, mixed $v): string => icCbor($k).icCbor($v), array_keys($value), $value)),
+        default => throw new RuntimeException('cannot encode '.get_debug_type($value)),
+    };
+}
+
+function icB64u(string $bytes): string
+{
+    return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+}
+
+/**
+ * A throw-away issuer: its did:jwk, its COSE alg, and a signer over a message. The secret stays in the closure.
+ *
+ * @return array{0: string, 1: int, 2: Closure(string): string}
+ */
+function icIssuer(string $kind): array
+{
+    if ($kind === 'ed25519') {
+        $pair = sodium_crypto_sign_keypair();
+        $secret = sodium_crypto_sign_secretkey($pair);
+        // with `alg`, as c2pa-rs's own success.jpg writes it (RFC 7517 §4.4: optional)
+        $jwk = ['alg' => 'EdDSA', 'crv' => 'Ed25519', 'kty' => 'OKP', 'x' => icB64u(sodium_crypto_sign_publickey($pair))];
+
+        return ['did:jwk:'.icB64u((string) json_encode($jwk)), -8, static fn (string $m): string => sodium_crypto_sign_detached($m, $secret)];
+    }
+    $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+    $details = $key === false ? false : openssl_pkey_get_details($key);
+    if ($key === false || $details === false || ! is_array($details['ec'] ?? null)) {
+        throw new RuntimeException('no P-256 key');
+    }
+    $ec = $details['ec'];
+    $coordinate = static function (string $name) use ($ec): string {
+        $value = $ec[$name] ?? null;
+        if (! is_string($value)) {
+            throw new RuntimeException("no P-256 {$name}");
+        }
+
+        return str_pad($value, 32, "\0", STR_PAD_LEFT);
+    };
+    $jwk = ['crv' => 'P-256', 'kty' => 'EC', 'x' => icB64u($coordinate('x')), 'y' => icB64u($coordinate('y'))];
+
+    return ['did:jwk:'.icB64u((string) json_encode($jwk)), -7, static function (string $m) use ($key): string {
+        if (! openssl_sign($m, $der, $key, OPENSSL_ALGO_SHA256) || ! is_string($der)) {
+            throw new RuntimeException('ES256 signing failed');
+        }
+
+        return icRs($der, 32);
+    }];
+}
+
+/** An ECDSA DER signature (SEQUENCE of two INTEGERs) as r || s of $n bytes each. */
+function icRs(string $der, int $n): string
+{
+    if (ord($der[0]) !== 0x30 || ord($der[1]) > 0x7F) {
+        throw new RuntimeException('not a short DER SEQUENCE');
+    }
+    $rs = '';
+    for ($i = 0, $q = 2; $i < 2; $i++) {
+        if (ord($der[$q]) !== 0x02) {
+            throw new RuntimeException('not a DER INTEGER');
+        }
+        $l = ord($der[$q + 1]);
+        $rs .= str_pad(ltrim(substr($der, $q + 2, $l), "\0"), $n, "\0", STR_PAD_LEFT);
+        $q += 2 + $l;
+    }
+
+    return $rs;
+}
+
+/**
+ * The identity claims aggregation credential (CAWG 1.2 §8.1.2, VC data model 2.0) as a COSE_Sign1 (§8.1.4).
+ *
+ * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
+ * @param  array<string, mixed>  $asset  the signer_payload as JSON holds it (§8.1.2.6: byte strings as base64 text)
+ */
+function icCredential(array $issuer, array $asset, bool $breakSignature = false): string
+{
+    [$did, $alg, $sign] = $issuer;
+    $vc = [
+        '@context' => ['https://www.w3.org/ns/credentials/v2', 'https://cawg.io/identity/1.1/ica/context/'],
+        'type' => ['VerifiableCredential', 'IdentityClaimsAggregationCredential'],
+        'issuer' => $did,
+        'validFrom' => '2025-12-20T00:00:00Z',
+        'credentialSubject' => [
+            'verifiedIdentities' => [[
+                'type' => 'cawg.web_site',
+                'uri' => 'https://example.org/',
+                'verifiedAt' => '2025-12-19T00:00:00Z',
+                'provider' => ['id' => 'https://example.org/provider', 'name' => 'Throw-away provider (FOR TESTING ONLY)'],
+            ]],
+            'c2paAsset' => $asset,
+        ],
+    ];
+    $protected = icCbor([1 => $alg, 3 => 'application/vc']);
+    $payload = (string) json_encode($vc, JSON_UNESCAPED_SLASHES);
+    $signature = $sign(icCbor(['Signature1', new CborBytes($protected), new CborBytes(''), new CborBytes($payload)]));
+    if ($breakSignature) {
+        $signature[0] = chr(ord($signature[0]) ^ 0x01);
+    }
+
+    return icCbor(new CborTag(18, [new CborBytes($protected), [], new CborBytes($payload), new CborBytes($signature)]));
+}
+
+/**
+ * The identity assertion (§5.2) of exactly $length bytes, `pad1` taking up what the rest leaves.
+ *
+ * @param  array<string, mixed>  $signerPayload
+ */
+function icIdentity(array $signerPayload, string $cose, int $length): string
+{
+    $make = static fn (int $k): string => icCbor(['signer_payload' => $signerPayload, 'signature' => new CborBytes($cose), 'pad1' => new CborBytes(str_repeat("\0", $k))]);
+    for ($k = $length - strlen($make(0)); $k >= 0 && $k > $length - strlen($make(0)) - 6; $k--) {
+        if (strlen($make($k)) === $length) {
+            return $make($k);
+        }
+    }
+    throw new RuntimeException("no pad1 makes the identity assertion {$length} bytes");
+}
+
+/** $old replaced by $new (the same length) in $bytes, exactly $count times. */
+function icSwap(string &$bytes, string $old, string $new, int $count): void
+{
+    if (strlen($old) !== strlen($new) || substr_count($bytes, $old) !== $count) {
+        throw new RuntimeException(sprintf('expected %s %d time(s), found %d', bin2hex(substr($old, 0, 8)), $count, substr_count($bytes, $old)));
+    }
+    $bytes = str_replace($old, $new, $bytes);
+}
+
+/** @return array{0: Manifest, 1: string} the active manifest and the store's bytes */
+function icManifest(string $file): array
+{
+    $stream = fopen('php://memory', 'w+b');
+    assert($stream !== false);
+    fwrite($stream, $file);
+    rewind($stream);
+    $store = str_starts_with($file, "\x89PNG") ? (new PngManifestStoreExtractor)->extract($stream) : (new JpegManifestStoreExtractor)->extract($stream);
+    fclose($stream);
+    if ($store === null) {
+        throw new RuntimeException('no manifest store');
+    }
+
+    return [ManifestStore::fromTree((new JumbfParser)->parse($store->bytes))->active, $store->bytes];
+}
+
+/** A PNG's caBX CRC recomputed (the store right after IHDR, as c2patool writes it); a JPEG as it is. */
+function icCrc(string $file): string
+{
+    return str_starts_with($file, "\x89PNG") ? pngWithStore($file, substr($file, 41, bU32($file, 33))) : $file;
+}
+
+/**
+ * The signed file with the placeholder replaced by an identity assertion whose credential $issuer signs, the
+ * assertion's hash recomputed in the claim and the claim signed again with $key.
+ *
+ * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
+ */
+function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false): string
+{
+    [$manifest, $store] = icManifest($file);
+    $payload = null;
+    foreach ($manifest->assertionStore->children as $child) {
+        if ($child instanceof Superbox && $child->description->label === IC_PLACEHOLDER) {
+            $payload = substr($store, $child->offset + 8, $child->length - 8);
+        }
+    }
+    if ($payload === null) {
+        throw new RuntimeException('no placeholder assertion');
+    }
+    $descLength = bU32($payload, 0);
+    $contentLength = bU32($payload, $descLength);
+    if (substr($payload, $descLength + 4, 4) !== 'cbor' || $descLength + $contentLength !== strlen($payload)) {
+        throw new RuntimeException('the placeholder is not one CBOR content box');
+    }
+
+    // the hard binding, as the claim lists it (§5.1.1: the same url, alg and hash)
+    $binding = null;
+    foreach ($manifest->claim->createdAssertions as $uri) {
+        if (str_ends_with($uri->url, '/c2pa.hash.data')) {
+            $binding = $uri;
+        }
+    }
+    if ($binding === null) {
+        throw new RuntimeException('no c2pa.hash.data in the claim');
+    }
+    $reference = ['url' => $binding->url, 'hash' => new CborBytes($binding->hash->bytes)];
+    if ($binding->alg !== null) {
+        $reference['alg'] = $binding->alg;
+    }
+    $signerPayload = ['referenced_assertions' => [$reference], 'sig_type' => 'cawg.identity_claims_aggregation'];
+    $jsonReference = ['url' => $binding->url, 'hash' => base64_encode($binding->hash->bytes)];
+    if ($binding->alg !== null) {
+        $jsonReference['alg'] = $binding->alg;
+    }
+    $asset = ['referenced_assertions' => [$jsonReference], 'sig_type' => 'cawg.identity_claims_aggregation'];
+    $identity = icIdentity($signerPayload, icCredential($issuer, $asset, $breakCredential), $contentLength - 8);
+
+    $description = substr($payload, 0, $descLength);
+    icSwap($description, IC_PLACEHOLDER, IC_LABEL, 1);
+    $newPayload = $description.substr($payload, $descLength, 8).$identity;
+    icSwap($file, $payload, $newPayload, 1);
+    icSwap($file, 'c2pa.assertions/'.IC_PLACEHOLDER, 'c2pa.assertions/'.IC_LABEL, 1);
+    icSwap($file, hash('sha256', $payload, true), hash('sha256', $newPayload, true), 1);
+    if (str_contains($file, IC_PLACEHOLDER)) {
+        throw new RuntimeException('the placeholder label is still in the file');
+    }
+    $file = icCrc($file);
+
+    // the claim signed again: ES256 over the new Sig_structure, DER turned into R || S
+    [$manifest] = icManifest($file);
+    $signature = $manifest->signatureBytes();
+    if (substr($signature, -66, 2) !== "\x58\x40") {
+        throw new RuntimeException('the COSE_Sign1 does not end in a 64-byte signature');
+    }
+    file_put_contents(dirname($key).'/tbs', CoseSign1::fromBytes($signature)->sigStructure($manifest->claimBytes()));
+    icRun(icSh('openssl', 'dgst', '-sha256', '-sign', $key, '-out', dirname($key).'/sig', dirname($key).'/tbs'));
+    icSwap($file, substr($signature, -64), icRs((string) file_get_contents(dirname($key).'/sig'), 32), 1);
+
+    return icCrc($file);
+}
+
+$root = dirname(__DIR__);
+$dir = $root.'/tests/Fixtures/ica';
+$oracles = $root.'/tests/Fixtures/c2patool/ica';
+foreach ([$dir, $oracles] as $d) {
+    if (! is_dir($d) && ! mkdir($d, 0755, true)) {
+        throw new RuntimeException("cannot create {$d}");
+    }
+}
+
+// ---- the C2PA hierarchy ----
+file_put_contents("{$keys}/ext.cnf", "[req]\ndistinguished_name=dn\n[dn]\n"
+    ."[ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
+    ."[root]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n"
+    ."[leaf]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=emailProtection\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n");
+icCert($keys, 'root', 'Throw-away Root (ica)', 'root', null, '0D');
+icCert($keys, 'int', 'Throw-away Intermediate (ica)', 'ca', 'root', '1D');
+icCert($keys, 'signer', 'Signer (ica)', 'leaf', 'int', '2D');
+icRun(icSh('openssl', 'pkcs8', '-topk8', '-nocrypt', '-in', "{$keys}/signer.key", '-out', "{$keys}/signer.pk8"));
+file_put_contents("{$keys}/signer-chain.pem", (string) file_get_contents("{$keys}/signer.pem").(string) file_get_contents("{$keys}/int.pem"));
+$rootPem = (string) file_get_contents("{$keys}/root.pem");
+file_put_contents("{$dir}/ica-root.pem", $rootPem);
+
+// ---- the issuers and the files ----
+$ed25519 = icIssuer('ed25519');
+$es256 = icIssuer('es256');
+$key = "{$keys}/signer.key";
+icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/p.png");
+$png = icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key);
+file_put_contents("{$dir}/ica-ed25519.png", $png);
+file_put_contents("{$dir}/ica-ed25519-pixel.png", pngPixelChanged($png));
+file_put_contents("{$dir}/ica-ed25519-credential-signature.png", icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key, true));
+icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.jpg', "{$keys}/p.jpg");
+file_put_contents("{$dir}/ica-es256.jpg", icReplace((string) file_get_contents("{$keys}/p.jpg"), $es256, $key));
+
+// ---- the settings ----
+$base = ['verify' => ['verify_trust' => true], 'trust' => ['trust_anchors' => $rootPem, 'trust_config' => (string) file_get_contents($root.'/tests/Fixtures/trust/store.cfg')]];
+$listed = $base;
+$listed['trust']['anchors'] = [['trust_kind' => 'cawg', 'trust_anchors' => '', 'trusted_ica_issuers' => [$ed25519[0], $es256[0]]]];
+foreach (['ica-unlisted' => $base, 'ica-listed' => $listed] as $name => $settings) {
+    file_put_contents("{$dir}/{$name}.settings.json", json_encode($settings, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
+}
+
+// ---- the oracle ----
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png'] as $name) {
+    foreach (['ica-unlisted', 'ica-listed'] as $settings) {
+        $lines = [];
+        exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);
+        file_put_contents("{$oracles}/{$name}--{$settings}--0.29.1.json", implode("\n", $lines)."\n");
+        $json = json_decode(implode("\n", $lines), true);
+        printf("  %-38s %-13s %s\n", $name, $settings, is_array($json) && is_string($json['validation_state'] ?? null) ? $json['validation_state'] : 'error: '.substr(implode(' ', $lines), 0, 90));
+    }
+}
