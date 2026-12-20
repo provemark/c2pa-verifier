@@ -13150,3 +13150,10 @@ README are where the disclosure lives.
 - Produced: `src/Trust/Certificate.php`, `src/Trust/CertificateProfileCheck.php`, `bin/make-trust-matrix.php` (probe `leaf-pathlen`), its fixture and three `c2patool` answers, `tests/Unit/Trust/LeafPathLenTest.php`, `tests/Unit/Trust/TrustMatrixTest.php`, SPEC-015 amendment 13, SPEC-061 amendment 10, the matrix README, `docs/comparison.md`, `notes/step-624-leaf-path-length.md`, `NOTES.md`.
 - Measured: `c2patool` 0.29.1 on VPRO's image with four trust settings and a control; OpenSSL with and without `-x509_strict` on its chain; the probe with `c2patool` 0.27.22, 0.28.1 and 0.29.1 and this verifier (`Trusted` before); tests red then green; three mutations; the corpus before and after. / Reasoned: c2pa's choice of `X509_STRICT` from its source; that the C2PA text asks `signingCredential.invalid`.
 - Decided by Maurice: refuse such a certificate.
+
+## 2026-12-20 — Step 632b: a third place that names now, masked in the CLI test
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 632", then "doe 633"; CI on step 632 failed and was looked at first.
+- Produced: a third pattern in the mask of `tests/Unit/Cli/CommandTest.php`, `notes/step-632b-third-clock-mask.md`, `NOTES.md`.
+- Measured: `gh run view 50590114000 --log-failed`: one failure on PHP 8.4, two explanations a second apart; the mask makes them equal (`php -r`); `CommandTest` 31 passed. / Reasoned: a race between two runs at now, like runs 35714422755 and 35838310907; not a change in behaviour.
+- Decided by Maurice: none (the fix is test-only and lies within the push of 632 he asked for).
