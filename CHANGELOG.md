@@ -5,6 +5,29 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
+## 0.13.2 — 2026-12-20
+
+A patch release with one fix. A signing certificate that is not a CA but
+carries a path length was accepted, and `Trusted` under its anchor; it is
+now `Invalid`. Made on a branch from `v0.13.1` with that step alone (step
+624), so it carries nothing of the work toward 0.14.
+
+Against `0.13.1`, every fixture was run in four trust configurations, as a
+report and as crJSON, validation time 2026-12-20T12:00:00Z, no exception
+and no exit 2 (step 634). One file changes verdict: the probe made for this
+fix.
+
+### Fixed
+
+- **A wrong `Trusted` for a signing certificate with a path length**
+  (SPEC-015 amendment 13, up to `0.13.1`). C2PA 2.5 §13.5.1.1 requires the
+  Basic Constraints of RFC 5280 §4.2.1.9, which allow `pathLenConstraint`
+  only on a CA. A leaf that has one is `signingCredential.invalid` now. It
+  needs a trusted CA to have issued such a leaf. `c2patool` 0.29.1 does not
+  trust it either, but answers `Valid` with `signingCredential.untrusted`
+  where this verifier answers `Invalid`, as the specification asks. See
+  `SECURITY.md`.
+
 ## 0.13.1 — 2026-12-16
 
 A patch release. A file made of several parts, such as a Pixel photo with

@@ -93,7 +93,9 @@ what it does, does not do, and where it differs from `c2patool`, measured.
 composer require provemark/c2pa-verifier
 ```
 
-The current tag is **`v0.13.1`**, still a `0.x` on purpose. `0.13.1` reads the
+The current tag is **`v0.13.2`**, still a `0.x` on purpose. `0.13.2` refuses a
+signing certificate that is not a CA but carries a path length, which was a
+wrong `Trusted` (SPEC-015 amendment 13). `0.13.1` reads the
 signer's list of parts when the hash over the whole file fails, so a photo
 that lost only an optional part is no longer `Invalid` (SPEC-094), and
 closes two ways to a wrong `Trusted` for a signer with a trusted key

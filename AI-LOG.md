@@ -13157,3 +13157,10 @@ README are where the disclosure lives.
 - Produced: a third pattern in the mask of `tests/Unit/Cli/CommandTest.php`, `notes/step-632b-third-clock-mask.md`, `NOTES.md`.
 - Measured: `gh run view 50590114000 --log-failed`: one failure on PHP 8.4, two explanations a second apart; the mask makes them equal (`php -r`); `CommandTest` 31 passed. / Reasoned: a race between two runs at now, like runs 35714422755 and 35838310907; not a change in behaviour.
 - Decided by Maurice: none (the fix is test-only and lies within the push of 632 he asked for).
+
+## 2026-12-20 — Step 634: prepare 0.13.2 (branch release-0.13.2)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "wat is je advies, is het beter om nu 0.14 uit te brengen?", "wat houdt die fout 624 in?", then "ja, werk de patch 0.13.2 uit".
+- Produced: branch `release-0.13.2` from `v0.13.1` with steps 624 and 632b cherry-picked (log conflicts resolved to their own entries), the 0.13.2 section of `CHANGELOG.md`, `README.md`, `SECURITY.md`, `Verifier::VERSION` 0.13.2, `notes/step-634-prepare-0.13.2.md`, `NOTES.md`.
+- Measured: `v0.13.1` in a worktree with `vendor/` copied, against this branch on one copy of its fixtures, four trust configurations, report and crJSON: 8,718 runs a side, no exception or exit 2, only `leaf-pathlen.png` moves (8 runs); `composer check`, `bin/package-check.php`, `bin/api-check.php`. / Reasoned: that a wrong `Trusted` should not wait for the CAWG minor, and that the fix changes no contract.
+- Decided by Maurice: 0.14.0 waits until all of CAWG is in; work out 0.13.2 now.

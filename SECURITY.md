@@ -85,7 +85,7 @@ once before and was wrong: see `PRED-IMG-004` below.
 
 ## Findings so far
 
-The project keeps its own record. Thirty-five cases of a wrong `Valid` or
+The project keeps its own record. Thirty-six cases of a wrong `Valid` or
 `Trusted` have been found in it, all by the maintainers, one by the
 security review of a downstream module: two before any
 release, one after `0.1.0`, five, with eight ways to crash the verifier,
@@ -100,8 +100,9 @@ found by the trust matrix, fixed in `0.5.2`, five found by a review of
 the whole code base before `0.8.0`, fixed in it, two found by a fuzzer
 for the manifest graph, fixed in `0.8.1`, six, with five ways to
 crash the verifier and four to exhaust it, found by a security review of
-the whole code before `0.10.0`, fixed in it, and two found by a review
-before `0.13.1`, fixed in it:
+the whole code before `0.10.0`, fixed in it, two found by a review
+before `0.13.1`, fixed in it, and one found while measuring a published
+image, fixed in `0.13.2`:
 
 - **2026-09-22, no hard binding** (`notes/step-47-no-hard-binding.md`).
   A correctly signed manifest with no `c2pa.hash.data` assertion — a
@@ -450,7 +451,17 @@ before `0.13.1`, fixed in it:
   the same fault in the claim's own references (376 s), and that a stream
   given with an empty list of fragments still let the list decide. All
   fixed before `0.13.1` (SPEC-094 amendments 2 to 5).
+- **2026-12-19, a signing certificate with a path length**
+  (`notes/step-624-leaf-path-length.md`). A leaf certificate that is not a
+  CA but carries `pathLenConstraint` was accepted, and `Trusted` when its
+  CA was an anchor. C2PA 2.5 §13.5.1.1 requires the Basic Constraints of
+  RFC 5280 §4.2.1.9, which allow a path length only on a CA; the profile
+  check now refuses it as `signingCredential.invalid`. Found while measuring
+  a published image whose leaf has it. Needs a trusted CA to have issued
+  such a leaf; `c2patool` 0.29.1 does not trust it either (OpenSSL's strict
+  mode). Up to `0.13.1`, fixed in `0.13.2`; SPEC-015 amendment 13.
 
+The method — for every rule of the form "check X when Y is present",
 build a *signed* manifest in which Y is absent and measure — is now
 tooling (`bin/make-absence-variants.php`) and part of every new spec.
 
