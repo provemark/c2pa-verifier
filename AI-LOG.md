@@ -13276,3 +13276,10 @@ README are where the disclosure lives.
 - Produced: tag `v0.13.2` on `b8017f02` and its GitHub release (in that session); on `main`: `CHANGELOG.md` (0.14.0 back to *Unreleased*, the 0.13.2 section), `SECURITY.md` and the README tag sentence from `v0.13.2`, `Verifier::VERSION` 0.13.2, `notes/step-634-prepare-0.13.2.md` and `notes/step-635-0.13.2-released-main-follows.md`, `NOTES.md`.
 - Measured: CI runs 50592015378 (branch, 9/9) and 50592375361 (tag) green; Packagist lists `v0.13.2`; `composer check` on `main` after this change. / Reasoned: that `main` should name the latest release until the next release commit.
 - Decided by Maurice: release 0.13.2 (tag and GitHub release); bring `main` in line.
+
+## 2026-12-23 — Step 636: skip PHPStan 2.4.1
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 635"; CI on it failed, then "ja, bouw 636".
+- Produced: `composer.json` (`phpstan/phpstan` `^2.2, !=2.4.1` in `require-dev`), `notes/step-636-skip-phpstan-2.4.1.md`, `NOTES.md`.
+- Measured: `gh run view 51296213112 --log-failed` (PHPStan 2.4.1 internal error on `CrJsonSignatureTest.php` line 251, all three PHP versions); the same error with 2.4.1 on a copy of the tracked files, also after rewriting the line; with the new constraint Composer resolves 2.4.0 there and `phpstan analyse` is clean. / Reasoned: that it is a fault in PHPStan, not in the code, and that a `require-dev` constraint reaches no user of the package where `conflict` would.
+- Decided by Maurice: exclude 2.4.1 in the development requirements ("ja, bouw 636").
