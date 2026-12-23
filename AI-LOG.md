@@ -13283,3 +13283,10 @@ README are where the disclosure lives.
 - Produced: `composer.json` (`phpstan/phpstan` `^2.2, !=2.4.1` in `require-dev`), `notes/step-636-skip-phpstan-2.4.1.md`, `NOTES.md`.
 - Measured: `gh run view 51296213112 --log-failed` (PHPStan 2.4.1 internal error on `CrJsonSignatureTest.php` line 251, all three PHP versions); the same error with 2.4.1 on a copy of the tracked files, also after rewriting the line; with the new constraint Composer resolves 2.4.0 there and `phpstan analyse` is clean. / Reasoned: that it is a fault in PHPStan, not in the code, and that a `require-dev` constraint reaches no user of the package where `conflict` would.
 - Decided by Maurice: exclude 2.4.1 in the development requirements ("ja, bouw 636").
+
+## 2026-12-23 — Step 637: CAWG 1.3 and 1.4 read against 1.2
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "leg de volgende CAWG-stap uit", then "ja, doe 637".
+- Produced: `notes/step-637-cawg-1.3-1.4-reading.md`, `NOTES.md`.
+- Measured: the three versions fetched from cawg.io (SHA-256 in the note) and compared paragraph by paragraph; the `url` this verifier and `c2patool` 0.29.1 give; the `cawg.x509.*` names in the `c2patool` 0.29.1 binary (`strings`); `c2pa-rs` 0.92.1 source for the `expected_*` fields; `grep` over `tests/Fixtures` for those fields (none). / Reasoned: that the ICA rules hold unchanged in 1.4, that the `expected_*` refusal is now too strict, and the proposal to pin 1.4.
+- Decided by Maurice: pin CAWG Identity Assertion 1.4 for all CAWG work ("ja, leg 1.4 vast en push 637").
