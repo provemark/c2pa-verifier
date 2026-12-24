@@ -217,9 +217,23 @@ No key is ever stored.
   - When it is verified
   - Then the C2PA failure is reported and no `cawg.ica.credential_valid`
 
+- **AC12 — the `url` of a status code** (1.4 §7.2; amendment 9)
+  - Given any CAWG fixture
+  - When it is verified
+  - Then every `cawg.*` status has as its `url` a JUMBF URI reference to the
+    identity assertion, `self#jumbf=/c2pa/<manifest>/c2pa.assertions/<label>`
+
+- **AC13 — the version named** (amendment 9)
+  - Given any CAWG fixture
+  - When it is verified
+  - Then every explanation that names a CAWG version names 1.4, except the
+    refusal of an `expected_*` field, whose sections 1.4 no longer has
+
 ## References
 
-- Specification: CAWG Identity Assertion 1.2 (DIF ratified 2025-12-15)
+- Specification: CAWG Identity Assertion 1.4 (DIF ratified 2026-12-09;
+  amendment 9), whose sections named here are those of 1.2 (ratified
+  2025-12-15), the version this spec was approved on,
   §5.1, §5.1.1, §5.2, §6.2, §7.1, §7.2, §8.1.2.5, §8.1.2.6, §8.1.4,
   §8.1.4.1–§8.1.4.3, §8.1.5.1–§8.1.5.6, §9.4.6; C2PA 2.4 §15.12 (which hard
   binding), §8.3.1 (hashed URIs); RFC 9052 §4.2, §4.4; W3C Verifiable
@@ -616,6 +630,28 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
      request outside that is not made unasked (Maurice van Loon,
      2026-12-20, "ja, bouw 631").
 
+9. **2026-12-24, step 638, CAWG Identity Assertion 1.4** (AC12, AC13;
+   decided by Maurice van Loon, 2026-12-23, "ja, leg 1.4 vast", after the
+   comparison in `notes/step-637-cawg-1.3-1.4-reading.md`).
+   - **The version followed is 1.4** (DIF ratified 2026-12-09), for this spec
+     and every CAWG spec after it.
+   - **What this spec builds is unchanged in 1.4.** §5.1.1, §5.2, §6.2, §7.1,
+     §8.1.2 to §8.1.5.6 and §9.4.6 have the same rules and the same numbers;
+     only the C2PA sections they cite moved (C2PA 2.4), §8.1.4.1 admits the
+     algorithms of C2PA 2.4 §13.2 "or any subsequent version", and example 6
+     was corrected. No check changes.
+   - **The `url` of a status code** (§7.2): 1.2 asked for the label of the
+     identity assertion; 1.4 asks for a JUMBF URI reference to it. This
+     verifier gave that form from step 621, as `c2patool` 0.29.1 does; it is
+     now a criterion (AC12).
+   - **Explanations name 1.4** (AC13), their section numbers unchanged.
+   - **Not yet:** 1.3 removed the `expected_*` fields and says a validator
+     "MUST ignore" them; AC8 still refuses them, and its explanation still
+     names 1.2 §7.1.1–§7.1.3, until the next step changes AC8. The other
+     changes of 1.3 and 1.4 (the `cawg.x509.cose` procedure and its codes, an
+     X.509 signer without trust no longer rejected, the interim trust date,
+     the network-traffic code) belong to specs still to be written.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -631,3 +667,5 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11 (amendment 6)   | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
+| AC12 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Verifier/Verifier.php` |
+| AC13 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/` |

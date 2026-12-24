@@ -12,7 +12,7 @@ use Provemark\C2paVerifier\Report\ValidationStatus;
 
 /**
  * The envelope of a CAWG identity assertion (SPEC-095 AC7, amendment 1;
- * CAWG Identity Assertion 1.2 §5.1.1, §5.2, §6.2, §7.1), whatever its
+ * CAWG Identity Assertion 1.4 §5.1.1, §5.2, §6.2, §7.1), whatever its
  * `sig_type`: the shape, the padding, and that the assertions it signs are
  * this claim's, once each, a hard binding among them. As c2pa-rs's
  * `check_against_manifest`: a reference is found by its absolute URI among
@@ -31,12 +31,12 @@ final class IdentityEnvelopeCheck
         try {
             $assertion = IdentityAssertion::fromData($data);
         } catch (CawgException $e) {
-            return [new ValidationStatus(StatusCode::CawgIdentityCborInvalid, $url, sprintf('%s is not the identity assertion of CAWG 1.2 §5.2: %s', $label, $e->getMessage()))];
+            return [new ValidationStatus(StatusCode::CawgIdentityCborInvalid, $url, sprintf('%s is not the identity assertion of CAWG 1.4 §5.2: %s', $label, $e->getMessage()))];
         }
 
         $statuses = [];
         if (! $assertion->padIsZero()) {
-            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityPadInvalid, $url, sprintf('%s: pad1 or pad2 holds a byte that is not zero (CAWG 1.2 §6.2)', $label));
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityPadInvalid, $url, sprintf('%s: pad1 or pad2 holds a byte that is not zero (CAWG 1.4 §6.2)', $label));
         }
 
         $claimed = [];
@@ -63,13 +63,13 @@ final class IdentityEnvelopeCheck
         }
 
         if ($mismatches !== []) {
-            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityAssertionMismatch, $url, sprintf('%s references an assertion this claim does not hold as written: %s (CAWG 1.2 §5.1.1)', $label, implode('; ', $mismatches)));
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityAssertionMismatch, $url, sprintf('%s references an assertion this claim does not hold as written: %s (CAWG 1.4 §5.1.1)', $label, implode('; ', $mismatches)));
         }
         if ($duplicates !== []) {
-            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityAssertionDuplicate, $url, sprintf('%s references an assertion more than once: %s (CAWG 1.2 §7.1)', $label, implode(', ', $duplicates)));
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityAssertionDuplicate, $url, sprintf('%s references an assertion more than once: %s (CAWG 1.4 §7.1)', $label, implode(', ', $duplicates)));
         }
         if (! $binding) {
-            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityHardBindingMissing, $url, sprintf('%s references no hard binding, so it is not bound to the content (CAWG 1.2 §5.1.1)', $label));
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityHardBindingMissing, $url, sprintf('%s references no hard binding, so it is not bound to the content (CAWG 1.4 §5.1.1)', $label));
         }
 
         return $statuses;

@@ -74,7 +74,7 @@ it('AC2 (amendment 6): the same credential, its issuer not listed, is untrusted_
         ->and(spec095E2eCodes($report))->not->toContain('cawg.ica.credential_valid cawg.identity');
 })->with(['Ed25519, PNG' => 'ica-ed25519.png', 'ES256, JPEG' => 'ica-es256.jpg'])->group('SPEC-095');
 
-it('AC11 (amendment 6): a manifest that failed is not interpreted: one changed pixel byte, no credential_valid (CAWG 1.2 §9.4.6)', function (): void {
+it('AC11 (amendment 6): a manifest that failed is not interpreted: one changed pixel byte, no credential_valid (CAWG 1.4 §9.4.6)', function (): void {
     $report = spec095E2eReport('ica-ed25519-pixel.png', 'listed');
     $codes = array_map(static fn (ValidationStatus $s): string => $s->code->value, $report->result->statuses);
 

@@ -11,7 +11,7 @@ use Provemark\C2paVerifier\Trust\TrustSettings;
  * The keys of a `did:web` issuer, read from a DID document the caller gives; nothing is ever fetched (SPEC-095
  * amendment 7). The document's `id` is the issuer's DID; its `assertionMethod` (DID Core §5.3.2) names, by
  * reference into `verificationMethod` or embedded, the verification methods the DID's controller authorises
- * to sign assertions. Each must lie in this document, be of type `JsonWebKey2020` (CAWG 1.2 §8.1.4.3) or
+ * to sign assertions. Each must lie in this document, be of type `JsonWebKey2020` (CAWG 1.4 §8.1.4.3) or
  * `JsonWebKey`, and carry a `publicKeyJwk` read as strictly as a `did:jwk`'s. One that does not refuses the
  * whole document.
  *
@@ -65,7 +65,7 @@ final class DidWebDocument
 
         $assertion = $doc['assertionMethod'] ?? null;
         if (! is_array($assertion) || ! array_is_list($assertion) || $assertion === [] || count($assertion) > self::MAX_METHODS) {
-            throw new CawgException(sprintf('assertionMethod is not a list of 1 to %d entries, so the document names no key to sign assertions with (DID Core §5.3.2; CAWG 1.2 §8.1.5.2.3)', self::MAX_METHODS));
+            throw new CawgException(sprintf('assertionMethod is not a list of 1 to %d entries, so the document names no key to sign assertions with (DID Core §5.3.2; CAWG 1.4 §8.1.5.2.3)', self::MAX_METHODS));
         }
         $keys = [];
         foreach ($assertion as $i => $entry) {
@@ -94,7 +94,7 @@ final class DidWebDocument
             throw new CawgException(sprintf('assertionMethod[%d] is a verification method whose id is not in this document', $i));
         }
         if (! in_array($method['type'] ?? null, self::TYPES, true)) {
-            throw new CawgException(sprintf('assertionMethod[%d] is not of type JsonWebKey2020 or JsonWebKey (CAWG 1.2 §8.1.4.3)', $i));
+            throw new CawgException(sprintf('assertionMethod[%d] is not of type JsonWebKey2020 or JsonWebKey (CAWG 1.4 §8.1.4.3)', $i));
         }
         $jwk = $method['publicKeyJwk'] ?? null;
         if (! is_array($jwk) || array_is_list($jwk)) {

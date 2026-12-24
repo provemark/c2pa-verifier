@@ -11,7 +11,7 @@ use Provemark\C2paVerifier\Verifier\Verifier;
 
 /*
  * SPEC-095 amendment 3 (step 626): the issuer's key from a did:jwk, and the COSE signature over the credential
- * (CAWG 1.2 §8.1.5.2.3, §8.1.5.2.4). Every key here is made by the test and thrown away; none is stored.
+ * (CAWG 1.4 §8.1.5.2.3, §8.1.5.2.4). Every key here is made by the test and thrown away; none is stored.
  * The issuer's trust (amendment 4) is left out here and tested in IcaTrustTest.php.
  */
 

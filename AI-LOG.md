@@ -13290,3 +13290,10 @@ README are where the disclosure lives.
 - Produced: `notes/step-637-cawg-1.3-1.4-reading.md`, `NOTES.md`.
 - Measured: the three versions fetched from cawg.io (SHA-256 in the note) and compared paragraph by paragraph; the `url` this verifier and `c2patool` 0.29.1 give; the `cawg.x509.*` names in the `c2patool` 0.29.1 binary (`strings`); `c2pa-rs` 0.92.1 source for the `expected_*` fields; `grep` over `tests/Fixtures` for those fields (none). / Reasoned: that the ICA rules hold unchanged in 1.4, that the `expected_*` refusal is now too strict, and the proposal to pin 1.4.
 - Decided by Maurice: pin CAWG Identity Assertion 1.4 for all CAWG work ("ja, leg 1.4 vast en push 637").
+
+## 2026-12-24 — Step 638: CAWG Identity Assertion 1.4 pinned (SPEC-095 amendment 9)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, leg 1.4 vast en push 637", "leg de volgende stap uit", then "ja, bouw 638".
+- Produced: SPEC-095 amendment 9 (AC12, AC13, References, Traceability); `tests/Unit/Cawg/CawgVersionTest.php`; "CAWG 1.4" in the explanations and doc comments of `src/Cawg/`, `src/Report/StatusCode.php`, `src/Trust/TrustAnchorSet.php`; test titles and comments; `docs/comparison.md`, `docs/milestones.md`; `notes/step-638-cawg-1.4-pinned.md`, `NOTES.md`.
+- Measured: AC13 red before the texts changed; AC12 red through three mutations of the url and of one explanation; corpus before/after (worktree with `vendor/` copied, 8,956 runs a side, one clock): identical with the version masked, 43 CAWG files differ only in it; `composer check` (2,106 passed). / Reasoned: that the 1.4 rules for the ICA equal 1.2's (step 637), so no check changes.
+- Decided by Maurice: pin CAWG 1.4 (2026-12-23); build 638.

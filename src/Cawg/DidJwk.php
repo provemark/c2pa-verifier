@@ -63,7 +63,7 @@ final class DidJwk
             }
         }
         if (array_key_exists('use', $jwk) && $jwk['use'] !== 'sig') {
-            throw new CawgException('the JWK\'s use is not "sig"; with "enc" the did:jwk document holds no assertion method (CAWG 1.2 §8.1.5.2.3), and no other value is defined');
+            throw new CawgException('the JWK\'s use is not "sig"; with "enc" the did:jwk document holds no assertion method (CAWG 1.4 §8.1.5.2.3), and no other value is defined');
         }
 
         return self::key($jwk);

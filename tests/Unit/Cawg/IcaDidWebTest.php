@@ -11,7 +11,7 @@ use Provemark\C2paVerifier\Report\ValidationStatus;
 
 /*
  * SPEC-095 AC9 and amendment 7 (step 630): the key of a did:web issuer, read from a DID document the caller gives
- * (CAWG 1.2 §8.1.4.3, §8.1.5.2.3, §8.1.5.2.4; DID Core §5.3.2). Keys are made here at run time and thrown away.
+ * (CAWG 1.4 §8.1.4.3, §8.1.5.2.3, §8.1.5.2.4; DID Core §5.3.2). Keys are made here at run time and thrown away.
  */
 
 const SPEC095_WEB_DID = 'did:web:example.org';

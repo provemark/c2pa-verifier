@@ -15,7 +15,7 @@ use Provemark\C2paVerifier\Trust\TrustSettings;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
 /*
- * SPEC-095 amendment 4 (step 627): the issuer's trust (CAWG 1.2 §8.1.5.1, §8.1.5.2.3), the success code of
+ * SPEC-095 amendment 4 (step 627): the issuer's trust (CAWG 1.4 §8.1.5.1, §8.1.5.2.3), the success code of
  * §8.1.5.5, and what an untrusted issuer means for the state (C2PA 2.5 §13.3). Keys are made by the test with
  * sodium and thrown away.
  */

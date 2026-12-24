@@ -8,7 +8,7 @@ use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Manifest\HashedUri;
 
 /**
- * A CAWG identity assertion as CAWG Identity Assertion 1.2 §5.2 writes it
+ * A CAWG identity assertion as CAWG Identity Assertion 1.4 §5.2 writes it
  * (SPEC-095, amendment 1): a map with `signer_payload`, `signature`, `pad1`
  * and an optional `pad2`. The signer payload holds `referenced_assertions`
  * (hashed URIs), `sig_type` and an optional `role`. Every other key is

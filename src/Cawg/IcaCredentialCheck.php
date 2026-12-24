@@ -16,7 +16,7 @@ use Provemark\C2paVerifier\Report\ValidationStatus;
 
 /**
  * The identity claims aggregation credential of a CAWG identity assertion, read strictly as CAWG Identity
- * Assertion 1.2 says (SPEC-095 amendment 2): §8.1.5.2.1 the COSE_Sign1, its alg and content type;
+ * Assertion 1.4 says (SPEC-095 amendment 2): §8.1.5.2.1 the COSE_Sign1, its alg and content type;
  * §8.1.5.2.2 the verifiable credential in data model 1.1 or 2.0 with §8.1.2.1–§8.1.2.3; §8.1.5.2.3 the
  * issuer's DID; §8.1.5.2.6 the validity range; §8.1.5.3 the binding (§8.1.2.6: byte strings as base64
  * text); §8.1.5.4 the verified identities (§8.1.2.5). The issuer's key and the COSE signature are step
@@ -76,7 +76,7 @@ final class IcaCredentialCheck
         // §8.1.5.2.1: parse the COSE_Sign1; on failure stop
         $sign1 = self::coseSign1($signature);
         if (is_string($sign1)) {
-            $fail(StatusCode::CawgIcaInvalidCoseSign1, 'the signature is not a COSE_Sign1 (CAWG 1.2 §8.1.5.2.1, RFC 9052 §4.2): '.$sign1);
+            $fail(StatusCode::CawgIcaInvalidCoseSign1, 'the signature is not a COSE_Sign1 (CAWG 1.4 §8.1.5.2.1, RFC 9052 §4.2): '.$sign1);
 
             return array_values($codes);
         }
@@ -84,16 +84,16 @@ final class IcaCredentialCheck
         $alg = $protected[1] ?? null;
         $algValid = is_int($alg) && in_array($alg, self::ALGORITHMS, true);
         if (! $algValid) {
-            $fail(StatusCode::CawgIcaInvalidAlg, sprintf('the protected alg is %s; CAWG 1.2 §8.1.5.2.1 allows -7, -35, -36, -37, -38, -39 and -8 (Ed25519)', $alg === null ? 'missing' : (is_int($alg) ? (string) $alg : 'not an integer')));
+            $fail(StatusCode::CawgIcaInvalidAlg, sprintf('the protected alg is %s; CAWG 1.4 §8.1.5.2.1 allows -7, -35, -36, -37, -38, -39 and -8 (Ed25519)', $alg === null ? 'missing' : (is_int($alg) ? (string) $alg : 'not an integer')));
         }
         if (($protected[3] ?? null) !== self::CONTENT_TYPE) {
-            $fail(StatusCode::CawgIcaInvalidContentType, 'the protected content type is not exactly application/vc (CAWG 1.2 §8.1.5.2.1)');
+            $fail(StatusCode::CawgIcaInvalidContentType, 'the protected content type is not exactly application/vc (CAWG 1.4 §8.1.5.2.1)');
         }
 
         // §8.1.5.2.2: the credential, bounded; on failure stop
         $credential = self::credential($payload);
         if (is_string($credential)) {
-            $fail(StatusCode::CawgIcaInvalidVerifiableCredential, 'the payload is not an identity claims aggregation credential of data model 1.1 or 2.0 (CAWG 1.2 §8.1.5.2.2, §8.1.2): '.$credential);
+            $fail(StatusCode::CawgIcaInvalidVerifiableCredential, 'the payload is not an identity claims aggregation credential of data model 1.1 or 2.0 (CAWG 1.4 §8.1.5.2.2, §8.1.2): '.$credential);
 
             return array_values($codes);
         }
@@ -102,11 +102,11 @@ final class IcaCredentialCheck
 
         // §8.1.5.2.3: the issuer is a DID of a method this verifier resolves
         if (preg_match('/\Adid:([a-z0-9]+):([A-Za-z0-9._%:-]*[A-Za-z0-9._%-])\z/', $issuer, $m) !== 1) {
-            $fail(StatusCode::CawgIcaInvalidIssuer, 'the issuer is not a DID (CAWG 1.2 §8.1.5.2.3)');
+            $fail(StatusCode::CawgIcaInvalidIssuer, 'the issuer is not a DID (CAWG 1.4 §8.1.5.2.3)');
         } elseif (! in_array($m[1], self::DID_METHODS, true)) {
-            $fail(StatusCode::CawgIcaDidUnsupportedMethod, sprintf('the issuer uses did:%s; this verifier resolves did:jwk and did:web (CAWG 1.2 §8.1.5.2.3)', $m[1]));
+            $fail(StatusCode::CawgIcaDidUnsupportedMethod, sprintf('the issuer uses did:%s; this verifier resolves did:jwk and did:web (CAWG 1.4 §8.1.5.2.3)', $m[1]));
         } elseif ($m[1] === 'web' && ! isset($didDocuments[$issuer])) {
-            $fail(StatusCode::CawgIcaDidUnavailable, 'the issuer is a did:web, whose DID document was not given; this verifier never fetched it, and never fetches anything (CAWG 1.2 §8.1.5.2.3; SPEC-095)');
+            $fail(StatusCode::CawgIcaDidUnavailable, 'the issuer is a did:web, whose DID document was not given; this verifier never fetched it, and never fetches anything (CAWG 1.4 §8.1.5.2.3; SPEC-095)');
             $this->trust($issuer, $trustedIssuers, $fail);
         } else {
             // §8.1.5.2.3 the key (did:jwk) or keys (a given did:web document), §8.1.5.2.4 the signature; with no
@@ -124,8 +124,8 @@ final class IcaCredentialCheck
                 }
             } catch (CawgException $e) {
                 $fail(StatusCode::CawgIcaInvalidDidDocument, $jwk
-                    ? 'the did:jwk carries no usable signing key (CAWG 1.2 §8.1.5.2.3): '.$e->getMessage()
-                    : 'the did:web document gives no usable signing key (CAWG 1.2 §8.1.5.2.3, DID Core §5.3.2; SPEC-095 amendment 7): '.$e->getMessage());
+                    ? 'the did:jwk carries no usable signing key (CAWG 1.4 §8.1.5.2.3): '.$e->getMessage()
+                    : 'the did:web document gives no usable signing key (CAWG 1.4 §8.1.5.2.3, DID Core §5.3.2; SPEC-095 amendment 7): '.$e->getMessage());
             }
         }
 
@@ -133,35 +133,35 @@ final class IcaCredentialCheck
         $times = $manifestTime === null ? [$at] : [$at, $manifestTime];
         [$fromName, $untilName] = $model === '1.1' ? ['issuanceDate', 'expirationDate'] : ['validFrom', 'validUntil'];
         if (! property_exists($vc, $fromName)) {
-            $fail(StatusCode::CawgIcaValidFromMissing, sprintf('the credential has no %s (CAWG 1.2 §8.1.2.4, §8.1.5.2.6)', $fromName));
+            $fail(StatusCode::CawgIcaValidFromMissing, sprintf('the credential has no %s (CAWG 1.4 §8.1.2.4, §8.1.5.2.6)', $fromName));
         } else {
             $from = self::dateTime($vc->{$fromName});
             if ($from === null || $from > min($times)) {
-                $fail(StatusCode::CawgIcaValidFromInvalid, sprintf('%s is %s (CAWG 1.2 §8.1.5.2.6)', $fromName, $from === null ? 'not an RFC 3339 date-time' : 'later than the validation time or the manifest\'s time-stamp'));
+                $fail(StatusCode::CawgIcaValidFromInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $fromName, $from === null ? 'not an RFC 3339 date-time' : 'later than the validation time or the manifest\'s time-stamp'));
             }
         }
         if (property_exists($vc, $untilName)) {
             $until = self::dateTime($vc->{$untilName});
             if ($until === null || $until < max($times)) {
-                $fail(StatusCode::CawgIcaValidUntilInvalid, sprintf('%s is %s (CAWG 1.2 §8.1.5.2.6)', $untilName, $until === null ? 'not an RFC 3339 date-time' : 'earlier than the validation time or the manifest\'s time-stamp'));
+                $fail(StatusCode::CawgIcaValidUntilInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $untilName, $until === null ? 'not an RFC 3339 date-time' : 'earlier than the validation time or the manifest\'s time-stamp'));
             }
         }
 
         // §8.1.5.3: c2paAsset is signer_payload with byte strings as base64 text (§8.1.2.6), nothing else
         $expected = self::json($signerPayload);
         if ($expected === null || ! property_exists($subject, 'c2paAsset') || ! self::same($expected, $subject->c2paAsset)) {
-            $fail(StatusCode::CawgIcaSignerPayloadMismatch, 'credentialSubject.c2paAsset is not signer_payload with its byte strings as base64 text (CAWG 1.2 §8.1.2.6, §8.1.5.3)');
+            $fail(StatusCode::CawgIcaSignerPayloadMismatch, 'credentialSubject.c2paAsset is not signer_payload with its byte strings as base64 text (CAWG 1.4 §8.1.2.6, §8.1.5.3)');
         }
 
         // §8.1.5.4: the verified identities, each by §8.1.2.5
         $identities = property_exists($subject, 'verifiedIdentities') ? $subject->verifiedIdentities : null;
         if (! is_array($identities) || $identities === []) {
-            $fail(StatusCode::CawgIcaVerifiedIdentitiesMissing, 'credentialSubject.verifiedIdentities is missing, not an array, or empty (CAWG 1.2 §8.1.5.4)');
+            $fail(StatusCode::CawgIcaVerifiedIdentitiesMissing, 'credentialSubject.verifiedIdentities is missing, not an array, or empty (CAWG 1.4 §8.1.5.4)');
         } else {
             foreach ($identities as $i => $identity) {
                 $fault = self::identityFault($identity);
                 if ($fault !== null) {
-                    $fail(StatusCode::CawgIcaVerifiedIdentitiesInvalid, sprintf('verifiedIdentities[%d] %s (CAWG 1.2 §8.1.2.5, §8.1.5.4)', $i, $fault));
+                    $fail(StatusCode::CawgIcaVerifiedIdentitiesInvalid, sprintf('verifiedIdentities[%d] %s (CAWG 1.4 §8.1.2.5, §8.1.5.4)', $i, $fault));
                 }
             }
         }
@@ -170,7 +170,7 @@ final class IcaCredentialCheck
         // credentialStatus (§8.1.5.2.7) is not validated here yet, so the process is not complete; and never for
         // the credential of a C2PA manifest whose validation failed (§7.1, §9.4.6; SPEC-095 amendment 6)
         if ($codes === [] && ! $envelopeFailed && ! $manifestFailed && self::notValidated($unprotected, $vc) === null) {
-            $codes[StatusCode::CawgIcaCredentialValid->value] = new ValidationStatus(StatusCode::CawgIcaCredentialValid, $url, sprintf('%s: the identity claims aggregation credential of %s passed every check of CAWG 1.2 §8.1.5 this verifier makes, and its issuer is trusted', $label, $issuer));
+            $codes[StatusCode::CawgIcaCredentialValid->value] = new ValidationStatus(StatusCode::CawgIcaCredentialValid, $url, sprintf('%s: the identity claims aggregation credential of %s passed every check of CAWG 1.4 §8.1.5 this verifier makes, and its issuer is trusted', $label, $issuer));
         }
 
         return array_values($codes);
@@ -204,11 +204,11 @@ final class IcaCredentialCheck
             }
         }
         if ($mismatch) {
-            $fail(StatusCode::CawgIcaSignatureMismatch, 'the COSE signature does not verify with the issuer\'s key (CAWG 1.2 §8.1.5.2.4, RFC 9052 §4.4)');
+            $fail(StatusCode::CawgIcaSignatureMismatch, 'the COSE signature does not verify with the issuer\'s key (CAWG 1.4 §8.1.5.2.4, RFC 9052 §4.4)');
         } elseif ($error !== null) {
             $fail(StatusCode::CawgIcaSignatureMismatch, 'the COSE signature cannot be verified here, so it does not count as verified: '.$error);
         } else {
-            $fail(StatusCode::CawgIcaInvalidDidDocument, sprintf('%s the alg (CAWG 1.2 §8.1.4.1, C2PA §13.2): %s', $unfitWhy, (string) $unfit));
+            $fail(StatusCode::CawgIcaInvalidDidDocument, sprintf('%s the alg (CAWG 1.4 §8.1.4.1, C2PA §13.2): %s', $unfitWhy, (string) $unfit));
         }
     }
 
@@ -222,7 +222,7 @@ final class IcaCredentialCheck
     {
         if (! in_array($issuer, $trustedIssuers, true)) {
             // the DID passed the syntax check before this, so it holds no control or other unsafe character
-            $fail(StatusCode::CawgIcaUntrustedIssuer, sprintf('the issuer %s is not among the trusted identity claims aggregators (the trusted_ica_issuers of a "cawg" trust entry; CAWG 1.2 §8.1.5.1, §8.1.5.2.3)', $issuer));
+            $fail(StatusCode::CawgIcaUntrustedIssuer, sprintf('the issuer %s is not among the trusted identity claims aggregators (the trusted_ica_issuers of a "cawg" trust entry; CAWG 1.4 §8.1.5.1, §8.1.5.2.3)', $issuer));
         }
     }
 
@@ -246,10 +246,10 @@ final class IcaCredentialCheck
     private static function notValidated(array $unprotected, ?\stdClass $vc): ?string
     {
         if (array_key_exists('sigTst2', $unprotected)) {
-            return 'a sigTst2 time-stamp in its COSE unprotected header (CAWG 1.2 §8.1.5.2.5)';
+            return 'a sigTst2 time-stamp in its COSE unprotected header (CAWG 1.4 §8.1.5.2.5)';
         }
         if ($vc !== null && property_exists($vc, 'credentialStatus')) {
-            return 'a credentialStatus (CAWG 1.2 §8.1.5.2.7)';
+            return 'a credentialStatus (CAWG 1.4 §8.1.5.2.7)';
         }
 
         return null;

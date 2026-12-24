@@ -11,7 +11,7 @@ use Provemark\C2paVerifier\Verifier\VerificationReport;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
 /*
- * SPEC-095 amendment 2 (step 625): the ICA credential, read strictly as CAWG 1.2 §8.1.2 and §8.1.5 say,
+ * SPEC-095 amendment 2 (step 625): the ICA credential, read strictly as CAWG 1.4 §8.1.2 and §8.1.5 say,
  * up to the key and the signature (step 626). The credentials here are built by the test: a COSE_Sign1 with
  * an attached JSON payload and a signature of zero bytes. The codes of later steps are left out here: the key
  * and the signature (amendment 3, IcaSignatureTest.php) and the issuer's trust (amendment 4, IcaTrustTest.php).

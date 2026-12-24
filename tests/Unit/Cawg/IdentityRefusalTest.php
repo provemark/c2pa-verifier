@@ -152,13 +152,13 @@ it('AC8 (amendment 5): an expected_* field keeps the refusal (CAWG 1.2 §7.1.1�
     expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toContain($field);
 })->with(['expected_partial_claim', 'expected_claim_generator', 'expected_countersigners'])->group('SPEC-095');
 
-it('AC8 (amendment 5): a reference to another identity assertion keeps the refusal (CAWG 1.2 §5.1.1)', function (string $url): void {
+it('AC8 (amendment 5): a reference to another identity assertion keeps the refusal (CAWG 1.4 §5.1.1)', function (string $url): void {
     $data = spec095RefusalData([], [['url' => $url, 'hash' => new CborBytes(str_repeat("\1", 32))]]);
 
     expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toContain('another identity assertion');
 })->with(['self#jumbf=c2pa.assertions/cawg.identity__1', 'self#jumbf=c2pa.assertions/cawg.identity'])->group('SPEC-095');
 
-it('AC8 (amendment 5): a reference into another manifest keeps the refusal (CAWG 1.2 §5.1.1)', function (): void {
+it('AC8 (amendment 5): a reference into another manifest keeps the refusal (CAWG 1.4 §5.1.1)', function (): void {
     $data = spec095RefusalData([], [['url' => 'self#jumbf=/c2pa/urn:c2pa:an-ingredient/c2pa.assertions/c2pa.actions.v2', 'hash' => new CborBytes(str_repeat("\1", 32))]]);
 
     expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toContain('another manifest');

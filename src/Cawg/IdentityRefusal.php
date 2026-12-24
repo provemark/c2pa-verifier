@@ -28,11 +28,11 @@ final class IdentityRefusal
         try {
             $assertion = IdentityAssertion::fromData($data);
         } catch (CawgException) {
-            return 'does not parse as the identity assertion of CAWG 1.2 §5.2, so its sig_type and credential are unknown';
+            return 'does not parse as the identity assertion of CAWG 1.4 §5.2, so its sig_type and credential are unknown';
         }
         if ($assertion->sigType !== self::SIG_TYPE) {
             // a sig_type comes from the file: printable ASCII only in the explanation
-            return sprintf('has the sig_type %s, whose credential this verifier does not validate yet (CAWG 1.2 §8)', self::printable($assertion->sigType));
+            return sprintf('has the sig_type %s, whose credential this verifier does not validate yet (CAWG 1.4 §8)', self::printable($assertion->sigType));
         }
         $payload = is_array($data) && is_array($data['signer_payload'] ?? null) ? $data['signer_payload'] : [];
         foreach (self::EXPECTED_FIELDS as $field) {
@@ -44,12 +44,12 @@ final class IdentityRefusal
         foreach ($assertion->referencedAssertions as $reference) {
             $absolute = $manifest->absoluteUri($reference->url);
             if (! str_starts_with($absolute, $own)) {
-                return 'references an assertion in another manifest, which this verifier does not validate yet (CAWG 1.2 §5.1.1)';
+                return 'references an assertion in another manifest, which this verifier does not validate yet (CAWG 1.4 §5.1.1)';
             }
             $slash = strrpos($absolute, '/');
             $last = (string) preg_replace('/__\d+\z/', '', $slash === false ? $absolute : substr($absolute, $slash + 1));
             if ($last === 'cawg.identity' || str_starts_with($last, 'cawg.identity.')) {
-                return 'references another identity assertion, which this verifier does not validate yet (CAWG 1.2 §5.1.1)';
+                return 'references another identity assertion, which this verifier does not validate yet (CAWG 1.4 §5.1.1)';
             }
         }
         $unvalidated = IcaCredentialCheck::unvalidated($assertion->signature);

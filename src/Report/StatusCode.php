@@ -116,13 +116,13 @@ enum StatusCode: string
     case AssertionMultiAssetHashMalformed = 'assertion.multiAssetHash.malformed';
     case AssertionMultiAssetHashMissingPart = 'assertion.multiAssetHash.missingPart';
     case AssertionMultiAssetHashMismatch = 'assertion.multiAssetHash.mismatch';
-    // SPEC-095 amendment 1: the envelope of a CAWG identity assertion (CAWG Identity Assertion 1.2 §7.2)
+    // SPEC-095 amendment 1: the envelope of a CAWG identity assertion (CAWG Identity Assertion 1.4 §7.2)
     case CawgIdentityCborInvalid = 'cawg.identity.cbor.invalid';
     case CawgIdentityPadInvalid = 'cawg.identity.pad.invalid';
     case CawgIdentityAssertionMismatch = 'cawg.identity.assertion.mismatch';
     case CawgIdentityAssertionDuplicate = 'cawg.identity.assertion.duplicate';
     case CawgIdentityHardBindingMissing = 'cawg.identity.hard_binding_missing';
-    // SPEC-095 amendment 2: the ICA credential (CAWG Identity Assertion 1.2 §8.1.5.6)
+    // SPEC-095 amendment 2: the ICA credential (CAWG Identity Assertion 1.4 §8.1.5.6)
     case CawgIcaInvalidCoseSign1 = 'cawg.ica.invalid_cose_sign1';
     case CawgIcaInvalidAlg = 'cawg.ica.invalid_alg';
     case CawgIcaInvalidContentType = 'cawg.ica.invalid_content_type';
@@ -151,7 +151,7 @@ enum StatusCode: string
             || $this === self::IngredientManifestValidated   // SPEC-021: the ingredient's manifest box hashed as recorded
             || $this === self::AssertionAlternativeContentRepresentationMatch   // SPEC-065
             || $this === self::AssertionMultiAssetHashMatch   // SPEC-094
-            || $this === self::CawgIcaCredentialValid   // SPEC-095 amendment 4 (CAWG 1.2 §8.1.5.5)
+            || $this === self::CawgIcaCredentialValid   // SPEC-095 amendment 4 (CAWG 1.4 §8.1.5.5)
             || $this === self::SigningCredentialOcspNotRevoked;   // SPEC-030 — and its explanation says how little that proves
     }
 
