@@ -20,6 +20,8 @@ declare(strict_types=1);
  *                          1.2, which 1.4 §5.2 says to ignore (step 639, SPEC-095 amendment 10)
  *   ica-empty-containers.png  PNG, Ed25519, signer_payload and c2paAsset carrying an extra field (ignored, §7.1)
  *                          with an empty array and an empty map (step 640, SPEC-095 amendment 11)
+ *   ica-empty-role.png     PNG, Ed25519, "role": [] in signer_payload and c2paAsset alike, which §5.2's CDDL
+ *                          refuses ([1* tstr]; step 641, SPEC-095 amendment 12)
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
@@ -282,7 +284,7 @@ function icCrc(string $file): string
  *
  * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
  */
-function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false, bool $expectedFields = false, bool $emptyContainers = false): string
+function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false, bool $expectedFields = false, bool $emptyContainers = false, bool $emptyRole = false): string
 {
     [$manifest, $store] = icManifest($file);
     $payload = null;
@@ -320,6 +322,11 @@ function icReplace(string $file, array $issuer, string $key, bool $breakCredenti
         $jsonReference['alg'] = $binding->alg;
     }
     $asset = ['referenced_assertions' => [$jsonReference], 'sig_type' => 'cawg.identity_claims_aggregation'];
+    if ($emptyRole) {
+        // not the shape of §5.2 (role is [1* tstr]); bound alike, so only the envelope can tell
+        $signerPayload['role'] = new ArrayObject;
+        $asset['role'] = [];
+    }
     if ($emptyContainers) {
         // an empty CBOR array and an empty map, which the binding must match with [] and {} (§8.1.2.6). Not in role:
         // §5.2 asks for one role at least. An extra field is ignored by the envelope (§7.1) and bound all the same
@@ -404,6 +411,7 @@ file_put_contents("{$dir}/ica-ed25519-credential-signature.png", icReplace((stri
 file_put_contents("{$dir}/ica-did-web.png", icReplace((string) file_get_contents("{$keys}/p.png"), $web, $key));
 file_put_contents("{$dir}/ica-expected-fields.png", icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key, false, true));
 file_put_contents("{$dir}/ica-empty-containers.png", icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key, false, false, true));
+file_put_contents("{$dir}/ica-empty-role.png", icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key, false, false, false, true));
 file_put_contents("{$dir}/ica-did-web.did.json", json_encode($webDocument, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
 icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.jpg', "{$keys}/p.jpg");
 file_put_contents("{$dir}/ica-es256.jpg", icReplace((string) file_get_contents("{$keys}/p.jpg"), $es256, $key));
@@ -417,7 +425,7 @@ foreach (['ica-unlisted' => $base, 'ica-listed' => $listed] as $name => $setting
 }
 
 // ---- the oracle ----
-foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png'] as $name) {
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png'] as $name) {
     foreach (['ica-unlisted', 'ica-listed'] as $settings) {
         $lines = [];
         exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);

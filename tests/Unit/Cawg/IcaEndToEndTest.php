@@ -132,6 +132,15 @@ it('AC15 (amendment 11): a signer_payload and c2paAsset with an empty array and 
         ->and(spec095E2eFailures($report))->toBe([]);
 })->group('SPEC-095');
 
+it('AC7 (amendment 12): an empty role breaks §5.2: cbor.invalid and Invalid, where c2patool 0.29.1 says Trusted', function (): void {
+    $report = spec095E2eReport('ica-empty-role.png', 'listed');
+
+    expect($report->result->state->value)->toBe('Invalid')
+        ->and(spec095E2eFailures($report))->toContain('cawg.identity.cbor.invalid')
+        ->and(spec095E2eCodes($report))->not->toContain('cawg.ica.credential_valid cawg.identity')
+        ->and(spec095E2eOracle('ica-empty-role.png', 'listed')['state'])->toBe(['Trusted']);   // the difference, measured
+})->group('SPEC-095');
+
 it('amendment 6: the fixtures hold no private key', function (): void {
     foreach (glob(Corpus::fixtures().'/'.SPEC095_E2E.'*') ?: [] as $path) {
         $bytes = (string) file_get_contents($path);

@@ -189,6 +189,11 @@ No key is ever stored.
   - Then `Invalid` with `cawg.identity.hard_binding_missing`,
     `.assertion.duplicate`, `.assertion.mismatch`, `.pad.invalid`,
     `.cbor.invalid`
+  - And (amendment 12) an identity assertion that breaks a minimum of the
+    CDDL of §5.2: an empty `sig_type`, a `role` present but empty, not a
+    list, or holding an empty text, or a `pad2` present but not a byte
+    string, is `.cbor.invalid`; no entry in `referenced_assertions` stays
+    `.hard_binding_missing`
 
 - **AC8 — what stays refused** *(error path)*
   - Given a `cawg.x509.cose` assertion (`C_with_CAWG_data.jpg`), an unknown
@@ -716,6 +721,32 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       kept beside the others.
     - Nothing else in the reading of the assertion changes.
 
+12. **2026-12-24, step 641, the minimums of §5.2's CDDL** (AC7; decided by
+    Maurice van Loon, 2026-12-24, "ja, bouw 641").
+    - **Found in step 640:** the envelope accepted `"role": []`. The CDDL of
+      CAWG 1.4 §5.2 reads `"referenced_assertions": [1* $hashed-uri-map]`,
+      `"sig_type": tstr .size (1..max-tstr-length)`,
+      `? "role": [1* (tstr .size (1..max-tstr-length))]` and
+      `? "pad2": bstr`.
+    - **Now refused as `cawg.identity.cbor.invalid`:** an empty `sig_type`;
+      a `role` that is present but empty, not a list, `null`, or holds an
+      empty text; a `pad2` that is present but not a byte string (`null`
+      included; it was taken as absent).
+    - **An empty `referenced_assertions` stays `hard_binding_missing`**,
+      though `[1* …]` breaks the CDDL too. §7.1 gives `cbor.invalid` for
+      "the required fields", and `hard_binding_missing` for an assertion that
+      "does not reference a hard binding assertion", which an empty list is;
+      `c2pa-rs` gives that code on purpose, with its own test file
+      (`no_hard_binding.jpg`). A deliberate choice of `c2pa-rs`, so followed.
+      Either way the file is `Invalid`.
+    - **No upper bound:** `max-tstr-length` is named 120 times in C2PA 2.5,
+      always as `.size (1..max-tstr-length)`, and given no value (measured
+      in the specification's text, 2026-12-24). The decoder's own bounds
+      stay the only limit.
+    - **`c2patool` 0.29.1 differs:** it gave a file with `"role": []`
+      `Trusted` (measured in step 640). An absent check is not a deliberate
+      choice, so the text is followed (`docs/comparison.md`).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -726,7 +757,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC4 (amendment 8)    | `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `TrustSettings::withDidDocuments()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
 | AC5 (amendments 3 and 8) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (amendments 2, 3, 4 and 6; every code of the list, each made once; the `c2pa-rs` images carry `signer_payload.mismatch` beside their own code, amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
-| AC7 (amendment 1)    | `tests/Unit/Cawg/IdentityEnvelopeTest.php` / group SPEC-095 (since step 621) | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityAssertion.php`, `src/Verifier/Verifier.php` |
+| AC7 (amendments 1 and 12) | `tests/Unit/Cawg/IdentityEnvelopeTest.php` / group SPEC-095 (since step 621) | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityAssertion.php`, `src/Verifier/Verifier.php` |
 | AC8 (amendments 5 and 10) | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
 | AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |

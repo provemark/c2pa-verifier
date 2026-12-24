@@ -82,6 +82,11 @@ verdict and now name what is wrong with it.
   could not tell an empty CBOR array from an empty map: an empty array
   failed against `[]` (a wrong `cawg.ica.signer_payload.mismatch`) and
   matched `{}`. The binding now reads `signer_payload` with its maps kept.
+- **An identity assertion that breaks the minimums of CAWG 1.4 §5.2**
+  (SPEC-095 amendment 12): an empty `sig_type`, a `role` present but empty
+  or with an empty text, a `pad2` that is not a byte string. Each is
+  `cawg.identity.cbor.invalid` now, where it passed. `c2patool` 0.29.1
+  trusts a file with `"role": []`.
 
 ## 0.13.2 — 2026-12-20
 

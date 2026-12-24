@@ -186,7 +186,7 @@ it('AC7: the same assertion written relative and absolute is a duplicate', funct
     ])))->toBe(['cawg.identity.assertion.duplicate']);
 })->group('SPEC-095');
 
-it('AC7: no reference at all misses the hard binding; a non-binding reference alone does too', function (): void {
+it('AC7: no reference at all misses the hard binding, as c2pa-rs names it on purpose (amendment 12); a non-binding reference alone does too', function (): void {
     $other = ['url' => 'self#jumbf=c2pa.assertions/org.test.assertion', 'hash' => spec095EnvelopeClaimHash('self#jumbf=c2pa.assertions/org.test.assertion')];
 
     expect(spec095EnvelopeOn(SPEC095_SUCCESS, spec095EnvelopeData([])))->toBe(['cawg.identity.hard_binding_missing'])
@@ -333,3 +333,48 @@ it('AC7: anything else is not the identity assertion (cbor.invalid)', function (
         return $d;
     }],
 ])->group('SPEC-095');
+
+it('AC7 (amendment 12): a minimum of the CDDL of §5.2 broken is not the identity assertion (cbor.invalid)', function (Closure $break): void {
+    $data = $break(spec095EnvelopeData());
+
+    expect(static fn () => IdentityAssertion::fromData($data))->toThrow(CawgException::class)
+        ->and(spec095EnvelopeOn(SPEC095_SUCCESS, $data))->toBe(['cawg.identity.cbor.invalid']);
+})->with([
+    'sig_type empty (.size (1..))' => [static function (array $d): array {
+        assert(is_array($d['signer_payload']));
+        $d['signer_payload']['sig_type'] = '';
+
+        return $d;
+    }],
+    'role empty ([1* …])' => [static function (array $d): array {
+        assert(is_array($d['signer_payload']));
+        $d['signer_payload']['role'] = [];
+
+        return $d;
+    }],
+    'role null' => [static function (array $d): array {
+        assert(is_array($d['signer_payload']));
+        $d['signer_payload']['role'] = null;
+
+        return $d;
+    }],
+    'a role empty (.size (1..))' => [static function (array $d): array {
+        assert(is_array($d['signer_payload']));
+        $d['signer_payload']['role'] = ['cawg.creator', ''];
+
+        return $d;
+    }],
+    'pad2 null (bstr)' => [static function (array $d): array {
+        $d['pad2'] = null;
+
+        return $d;
+    }],
+])->group('SPEC-095');
+
+it('AC7 (amendment 12): one role of one character, and no role at all, are the shape', function (): void {
+    $one = spec095EnvelopeData();
+    $one['signer_payload']['role'] = ['x'];
+
+    expect(IdentityAssertion::fromData($one)->roles)->toBe(['x'])
+        ->and(IdentityAssertion::fromData(spec095EnvelopeData())->roles)->toBe([]);
+})->group('SPEC-095');

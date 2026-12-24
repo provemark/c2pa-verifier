@@ -13311,3 +13311,10 @@ README are where the disclosure lives.
 - Produced: SPEC-095 amendment 11 (AC15); `IcaCredentialCheck::keptSignerPayload()` and the JSON conversion with `CborMap`; `Verifier` hands over the assertion's CBOR bytes; `bin/make-ica-variants.php` with `ica-empty-containers.png`, all ICA fixtures and `c2patool` 0.29.1 answers made again; tests in `IcaCredentialTest`, `IcaEndToEndTest`; `CHANGELOG.md`; `notes/step-640-binding-keeps-maps.md`, `NOTES.md`.
 - Measured: red before the change; two mutations caught; the new file's bytes (`80`, `a0`); `c2patool` 0.29.1 (`Trusted`); corpus before/after (8,972 runs a side): only the new file; `composer check` (2,118 passed; Deptrac after moving the box lookup to `Verifier`). / Reasoned: how `c2pa-rs` 0.92.1 compares (typed `SignerPayload`, unknown fields dropped), from its source; that `"role": []` breaks §5.2's CDDL, found while making the file.
 - Decided by Maurice: build 640; push it.
+
+## 2026-12-24 — Step 641: the minimums of §5.2's CDDL (SPEC-095 amendment 12)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, bouw 641", then "push 641".
+- Produced: SPEC-095 amendment 12 (AC7); `src/Cawg/IdentityAssertion.php` (empty `sig_type`, `role`, `pad2` refused); `bin/make-ica-variants.php` with `ica-empty-role.png`, all ICA fixtures and `c2patool` 0.29.1 answers made again; tests in `IdentityEnvelopeTest`, `IcaEndToEndTest`; `CHANGELOG.md`, `docs/comparison.md`; `notes/step-641-cddl-minimums.md`, `NOTES.md`.
+- Measured: `max-tstr-length` in the C2PA 2.5 specification's HTML (120 uses, no value); red before the change; four mutations caught; the test against `c2patool`'s answer for `no_hard_binding.jpg` caught a first version that made an empty `referenced_assertions` `cbor.invalid`; `c2patool` 0.29.1 on the new file (`Trusted`); corpus before/after (8,980 runs a side, no state moves); `composer check` (2,125 passed). / Reasoned: that `c2pa-rs`'s `hard_binding_missing` for an empty list is a deliberate choice (its own test file), so followed.
+- Decided by Maurice: build 641; push it.
