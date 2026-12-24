@@ -124,6 +124,14 @@ it('AC14 (amendment 10): a credential whose signer_payload carries the three exp
         ->and(spec095E2eReport('ica-expected-fields.png', 'unlisted')->result->state->value)->toBe('Valid');
 })->group('SPEC-095');
 
+it('AC15 (amendment 11): a signer_payload and c2paAsset with an empty array and an empty map are credential_valid, the file Trusted', function (): void {
+    $report = spec095E2eReport('ica-empty-containers.png', 'listed');
+
+    expect($report->result->state->value)->toBe('Trusted')
+        ->and(spec095E2eCodes($report))->toContain('cawg.ica.credential_valid cawg.identity')
+        ->and(spec095E2eFailures($report))->toBe([]);
+})->group('SPEC-095');
+
 it('amendment 6: the fixtures hold no private key', function (): void {
     foreach (glob(Corpus::fixtures().'/'.SPEC095_E2E.'*') ?: [] as $path) {
         $bytes = (string) file_get_contents($path);

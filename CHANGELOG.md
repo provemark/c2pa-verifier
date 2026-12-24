@@ -75,6 +75,14 @@ verdict and now name what is wrong with it.
   fetched; and a `cawg.x509.cose` assertion stays refused (`c2patool`:
   `Valid`).
 
+### Fixed
+
+- **An empty array or map in an identity assertion's `signer_payload`**
+  (SPEC-095 amendment 11). The binding to the credential's `c2paAsset`
+  could not tell an empty CBOR array from an empty map: an empty array
+  failed against `[]` (a wrong `cawg.ica.signer_payload.mismatch`) and
+  matched `{}`. The binding now reads `signer_payload` with its maps kept.
+
 ## 0.13.2 — 2026-12-20
 
 A patch release with one fix. A signing certificate that is not a CA but

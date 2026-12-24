@@ -7,6 +7,7 @@ namespace Provemark\C2paVerifier\Cawg;
 use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Cbor\CborDecoder;
 use Provemark\C2paVerifier\Cbor\CborException;
+use Provemark\C2paVerifier\Cbor\CborMap;
 use Provemark\C2paVerifier\Cbor\CborTag;
 use Provemark\C2paVerifier\Cose\CoseException;
 use Provemark\C2paVerifier\Cose\PublicKey;
@@ -275,6 +276,26 @@ final class IcaCredentialCheck
         return [$data['signer_payload'] ?? null, $assertion->signature];
     }
 
+    /**
+     * The `signer_payload` of an identity assertion's CBOR content, decoded again with its maps kept (SPEC-095
+     * amendment 11), so that the binding (§8.1.2.6, §8.1.5.3) can tell an array from a map, an empty one too.
+     * Null when $cbor is null (the assertion is not one CBOR content box), does not decode, or has no such field:
+     * the binding then fails, closed.
+     */
+    public static function keptSignerPayload(?string $cbor): mixed
+    {
+        if ($cbor === null) {
+            return null;
+        }
+        try {
+            $data = (new CborDecoder(keepMaps: true))->decode($cbor);
+        } catch (CborException) {
+            return null;
+        }
+
+        return $data instanceof CborMap ? ($data->entries['signer_payload'] ?? null) : null;
+    }
+
     /** A CBOR byte string (RFC 8949 §3.1, major type 2). */
     private static function bstr(string $bytes): string
     {
@@ -388,6 +409,12 @@ final class IcaCredentialCheck
         if (is_string($value) || is_int($value) || is_bool($value)) {
             return $value;
         }
+        // amendment 11: the verifier gives signer_payload decoded with its maps kept, so a CborMap is a map and a
+        // list is an array, an empty one too; a keyed PHP array is a map only from a caller that did not keep them
+        $map = $value instanceof CborMap;
+        if ($map) {
+            $value = $value->entries;
+        }
         if (! is_array($value)) {
             return null;
         }
@@ -399,7 +426,7 @@ final class IcaCredentialCheck
             }
             $out[$key] = $json;
         }
-        if (array_is_list($value) && $value !== []) {
+        if (! $map && array_is_list($value)) {
             return $out;
         }
         foreach (array_keys($out) as $key) {

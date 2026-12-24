@@ -38,6 +38,7 @@ use Provemark\C2paVerifier\Hash\NoExclusionAllowance;
 use Provemark\C2paVerifier\Hash\TiffExclusionAllowance;
 use Provemark\C2paVerifier\Jumbf\JumbfException;
 use Provemark\C2paVerifier\Jumbf\JumbfParser;
+use Provemark\C2paVerifier\Jumbf\Superbox;
 use Provemark\C2paVerifier\Manifest\ActionsCheck;
 use Provemark\C2paVerifier\Manifest\CloudDataCheck;
 use Provemark\C2paVerifier\Manifest\ExternalReferenceCheck;
@@ -268,7 +269,7 @@ final readonly class Verifier
                         array_push($refusals, ...(new IcaCredentialCheck)->check(
                             sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label),
                             (string) $label,
-                            $ica[0],
+                            IcaCredentialCheck::keptSignerPayload(self::cborContent($manifest->assertions[$label]->box)),   // maps kept (amendment 11)
                             $ica[1],
                             $now ?? time(),
                             $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
@@ -670,5 +671,13 @@ final readonly class Verifier
         } catch (CoseException|ManifestException|TrustException) {
             return [];
         }
+    }
+
+    /** The bytes of a superbox's one CBOR content box; null when it has another shape (SPEC-095 amendment 11). */
+    private static function cborContent(Superbox $box): ?string
+    {
+        $boxes = $box->contentBoxes();
+
+        return count($boxes) === 1 && $boxes[0]->type === 'cbor' ? $boxes[0]->data : null;
     }
 }

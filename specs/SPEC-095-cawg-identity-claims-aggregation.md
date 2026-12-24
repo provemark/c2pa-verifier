@@ -243,6 +243,15 @@ No key is ever stored.
     `cawg.ica.signer_payload.mismatch` (§8.1.5.3: the binding covers the
     whole `signer_payload`)
 
+- **AC15 — lists and maps kept apart in the binding** (§8.1.2.6, §8.1.5.3;
+  amendment 11)
+  - Given a `signer_payload` with an empty CBOR array, an empty CBOR map, or
+    a map keyed by integers
+  - When its credential's `c2paAsset` is compared with it
+  - Then an array matches only a JSON array (an empty one too), a map only a
+    JSON object, and a map with a key that is not text matches nothing: any
+    other pairing is `cawg.ica.signer_payload.mismatch`
+
 ## References
 
 - Specification: CAWG Identity Assertion 1.4 (DIF ratified 2026-12-09;
@@ -686,6 +695,27 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     - **No other verdict moves:** no fixture before this step carries the
       fields.
 
+11. **2026-12-24, step 640, lists and maps kept apart in the binding**
+    (AC15; decided by Maurice van Loon, 2026-12-24, "ja, bouw 640").
+    - **Found in step 639** (measured): the decoder gives an empty CBOR
+      array and an empty CBOR map alike as PHP `[]`, and the binding read
+      both as a JSON object. A `signer_payload` with an empty array did not
+      match a `c2paAsset` with `[]` there, as §8.1.2.6 asks (a wrong
+      `Invalid`), and did match one with `{}` (an array taken for an object).
+    - **The change:** for the binding only, the verifier decodes the identity
+      assertion's CBOR again with its maps kept (SPEC-006 amendment 3, as
+      crJSON does), within the decoder's default bounds; a failure there is
+      `signer_payload.mismatch`. A map becomes a JSON object only when every
+      key is text; an array becomes a JSON array, empty or not.
+    - **AC15's file:** `bin/make-ica-variants.php` adds
+      `ica-empty-containers.png`, whose `signer_payload` and `c2paAsset` both
+      carry an extra field (ignored by the envelope, §7.1, and bound all the
+      same) holding an empty array and an empty map. Not `"role": []`: §5.2
+      asks for one role at least (`[1* tstr]`), which the envelope does not
+      check yet (found here; its own step). `c2patool` 0.29.1's answer is
+      kept beside the others.
+    - Nothing else in the reading of the assertion changes.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -704,3 +734,4 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC12 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Verifier/Verifier.php` |
 | AC13 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/` |
 | AC14 (amendment 10)  | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `bin/make-ica-variants.php` |
+| AC15 (amendment 11)  | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |

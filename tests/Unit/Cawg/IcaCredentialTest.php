@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Provemark\C2paVerifier\Cawg\IcaCredentialCheck;
 use Provemark\C2paVerifier\Cbor\CborBytes;
+use Provemark\C2paVerifier\Cbor\CborMap;
 use Provemark\C2paVerifier\Cbor\CborTag;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
@@ -419,3 +420,21 @@ it('AC14 (amendment 10): an ignored expected_* field still counts in the binding
         ->and(spec095IcaCodes(spec095IcaCose($other), $payload))->toBe(['cawg.ica.signer_payload.mismatch'])
         ->and(spec095IcaCodesOf($both))->toBe(['cawg.ica.signer_payload.mismatch']);   // in c2paAsset alone
 })->with(['expected_partial_claim', 'expected_claim_generator', 'expected_countersigners'])->group('SPEC-095');
+
+it('AC15 (amendment 11): an array matches only an array, a map only an object with text keys (§8.1.2.6, §8.1.5.3)', function (): void {
+    $kept = static function (array $value): array {
+        $payload = spec095IcaPayload();
+        $payload['x'] = $value;
+
+        return $payload;
+    };
+    $credential = static fn (mixed $value): array => spec095IcaWith(spec095IcaCredential(), 'credentialSubject.c2paAsset.x', $value);
+
+    // the signer_payload as the verifier gives it, decoded with its maps kept
+    expect(spec095IcaCodes(spec095IcaCose($credential([])), $kept([])))->toBe([])   // [] and []
+        ->and(spec095IcaCodes(spec095IcaCose($credential(new stdClass)), $kept([])))->toBe(['cawg.ica.signer_payload.mismatch'])   // [] and {}
+        ->and(spec095IcaCodes(spec095IcaCose($credential(new stdClass)), ['x' => new CborMap([])] + spec095IcaPayload()))->toBe([])   // {} and {}
+        ->and(spec095IcaCodes(spec095IcaCose($credential([])), ['x' => new CborMap([])] + spec095IcaPayload()))->toBe(['cawg.ica.signer_payload.mismatch'])   // {} and []
+        ->and(spec095IcaCodes(spec095IcaCose($credential(['a', 'b'])), ['x' => new CborMap([0 => 'a', 1 => 'b'])] + spec095IcaPayload()))->toBe(['cawg.ica.signer_payload.mismatch'])   // {0:,1:} and a list
+        ->and(spec095IcaCodes(spec095IcaCose($credential(['a', 'b'])), $kept(['a', 'b'])))->toBe([]);   // a list and a list
+})->group('SPEC-095');
