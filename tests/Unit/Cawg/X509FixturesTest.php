@@ -15,7 +15,7 @@ use Provemark\C2paVerifier\Verifier\Verifier;
  * itself (its cawg_x509_signer setting) with two throw-away hierarchies, none of their keys kept: one for the C2PA
  * signer, one for the named actor (EKU id-kp-documentSigning). Made by bin/make-x509-identity-variants.php;
  * c2patool's answers are under tests/Fixtures/c2patool/x509/. This step only makes them: the verifier still refuses
- * every cawg.x509.cose assertion (SPEC-095 AC8), and the later steps of SPEC-096 move that.
+ * every cawg.x509.cose assertion (SPEC-095 AC8) until step 646, which validates them.
  */
 
 const SPEC096_FILES = ['x509-es256.png', 'x509-es256.jpg', 'x509-ed25519.png'];
@@ -69,16 +69,12 @@ it('c2patool calls each file Valid without it: the X.509 credential untrusted, t
     ]]);
 })->with(SPEC096_FILES)->group('SPEC-096');
 
-it('this verifier still refuses each, naming the sig_type, under both settings, without trust or outcome codes (SPEC-095 AC8, until SPEC-096 is built)', function (string $file): void {
+it('this verifier no longer refuses them, under either setting (SPEC-096, step 646; refused until then by SPEC-095 AC8)', function (string $file): void {
     foreach (['cawg', 'none'] as $settings) {
         $report = spec096FixtureReport($file, $settings);
-        $refusals = array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::GeneralError));
 
-        expect($report->result->state)->toBe(ValidationState::Invalid)
-            ->and($refusals)->not->toBe([])
-            ->and($refusals[0]->explanation)->toContain('cawg.x509.cose')
-            // step 645 checks the signature (X509SignatureTest); trust and the outcome are not issued yet
-            ->and(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => str_starts_with($s->code->value, 'cawg.x509.credential.') || str_starts_with($s->code->value, 'cawg.identity.trusted') || str_starts_with($s->code->value, 'cawg.identity.well-formed')))->toBe([]);
+        expect(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::GeneralError))->toBe([])
+            ->and($report->result->state)->toBe($settings === 'cawg' ? ValidationState::Trusted : ValidationState::Valid);
     }
 })->with(SPEC096_FILES)->group('SPEC-096');
 

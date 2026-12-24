@@ -156,7 +156,7 @@ it('AC5: each held entry once, and nothing but held entries is added', function 
     'public-testfiles/adobe-20220124-CACA.jpg',
 ])->group('SPEC-091');
 
-it('AC5: against c2patool, the first manifest\'s failure codes are equal in 48 of 59 files', function (): void {
+it('AC5: against c2patool, the first manifest\'s failure codes are equal in 49 of 59 files', function (): void {
     $equal = 0;
     foreach (spec075Oracle() as $relative => $theirs) {
         if (spec091Codes(spec075Doc(spec075Report($relative))) === spec091Codes($theirs)) {
@@ -164,7 +164,7 @@ it('AC5: against c2patool, the first manifest\'s failure codes are equal in 48 o
         }
     }
 
-    expect($equal)->toBe(48);
+    expect($equal)->toBe(49);   // 48 until SPEC-096 lifted the refusal of an X.509 identity (step 646): C_with_CAWG_data.jpg
 })->group('SPEC-091');
 
 it('AC5: two deltas naming the same missing manifest add it once; one already present is not added again', function (): void {

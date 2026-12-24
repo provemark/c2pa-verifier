@@ -15,6 +15,9 @@ namespace Provemark\C2paVerifier\Report;
  */
 final readonly class ValidationResult
 {
+    /** The failures that keep the state at Valid rather than making it Invalid: no root of trust, nothing worse. */
+    private const UNTRUSTED = [StatusCode::SigningCredentialUntrusted, StatusCode::CawgIcaUntrustedIssuer, StatusCode::CawgX509CredentialUntrusted];
+
     /**
      * @param  list<ValidationStatus>  $statuses
      * @param  list<string>  $checksPerformed
@@ -51,12 +54,13 @@ final readonly class ValidationResult
             $succeeded = $succeeded || $status->code->isSuccess();
             $trusted = $trusted || ($status->code === StatusCode::SigningCredentialTrusted && $status->ingredientUri === null);
             // SPEC-095 amendment 4: an untrusted identity issuer is a failure that, as an untrusted signer, keeps
-            // the state at Valid rather than making it Invalid (C2PA 2.5 §13.3)
-            $failed = $failed || ($status->code->isFailure() && $status->code !== StatusCode::SigningCredentialUntrusted && $status->code !== StatusCode::CawgIcaUntrustedIssuer);
+            // the state at Valid rather than making it Invalid (C2PA 2.5 §13.3); SPEC-096 decision 1: an untrusted
+            // X.509 identity too (CAWG 1.4 §8.2.2.1: it "does not, on its own, reject the identity assertion")
+            $failed = $failed || ($status->code->isFailure() && ! in_array($status->code, self::UNTRUSTED, true));
         }
         $untrusted = false;
         foreach ($statuses as $status) {
-            $untrusted = $untrusted || (in_array($status->code, [StatusCode::SigningCredentialUntrusted, StatusCode::CawgIcaUntrustedIssuer], true) && ! $status->acknowledged);
+            $untrusted = $untrusted || (in_array($status->code, self::UNTRUSTED, true) && ! $status->acknowledged);
         }
 
         return new self($statuses, match (true) {

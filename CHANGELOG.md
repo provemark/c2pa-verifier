@@ -52,14 +52,27 @@ verdict and now name what is wrong with it.
   and `bin/make-ica-variants.php`, which makes files that pass at run time
   and keeps no key.
 
+- **CAWG's X.509 identity is validated** (SPEC-096, step 646): an identity
+  assertion signed with an X.509 certificate is no longer refused. Its
+  certificate must follow the C2PA certificate profile with the EKU
+  id-kp-documentSigning and reach an anchor of a `"cawg"` trust entry
+  (`cawg.x509.credential.trusted`); a C2PA anchor never counts for it, and a
+  `"cawg"` entry's `trust_config` does not widen the EKU. Without that,
+  `cawg.x509.credential.untrusted`, a failure that keeps the state at
+  `Valid`, as an untrusted signer does. Every certificate of its chain must be
+  valid at the manifest's trusted time stamp, else now
+  (`cawg.x509.signature.outside_validity` is a failure). A sound identity
+  gets `cawg.identity.trusted` or `cawg.identity.well-formed`; neither beside
+  a failure of the identity or of the C2PA validation. An identity with a
+  time stamp (`sigTst2`, `sigTst`) or revocation values (`rVals`) of its own
+  is still refused, until those are checked.
 - **The signature of CAWG's X.509 identity is checked** (SPEC-096 AC3,
   AC4, step 645): an identity assertion whose `sig_type` is
   `cawg.x509.cose` gets `cawg.x509.signature.validated`, or
   `cawg.x509.signature.mismatch` (a failure, so the file is `Invalid`), or
   `cawg.x509.algorithm.unsupported` for an algorithm outside C2PA §13.2.
   The signature is checked over the bytes of `signer_payload` as the file
-  holds them. The assertion is still refused beside these codes until its
-  trust is checked.
+  holds them (step 645).
 - **The status codes of CAWG's X.509 identity** (SPEC-096, step 644):
   `cawg.identity.trusted`, `.well-formed` and `.credential_revoked` (CAWG
   1.4 §7.2) and the seventeen `cawg.x509.*` codes of §8.2.2.4 this

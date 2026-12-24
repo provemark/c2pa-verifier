@@ -17,14 +17,26 @@ script ended; only the two roots are here. The identity references
 | `x509-es256-signature.png` | P-256, ES256, one bit of the identity's signature flipped | `Valid` (`cawg.x509.signature.mismatch`, `.credential.untrusted`) | `Valid` (`cawg.x509.signature.mismatch`) |
 | `x509-es256-payload.png` | P-256, ES256, the role changed after signing | `Valid` (`cawg.x509.signature.mismatch`, `.credential.untrusted`) | `Valid` (`cawg.x509.signature.mismatch`) |
 
-The last two (step 645) are `x509-es256.png` altered afterwards at the same
+| `x509-email.png` | P-256, EKU emailProtection | `Valid` (`cawg.x509.credential.untrusted`) | `Valid` (the same, also with `x509-cawg-email`) |
+| `x509-no-aki.png` | P-256, no AuthorityKeyIdentifier | `Valid` (`.credential.untrusted`, `.credential.invalid`) | `Valid` (the same) |
+| `x509-expired.png` | P-256, valid 2020-01-01 to 2021-01-01 | `Valid` (`.signature.outside_validity`, `.credential.untrusted`) | `Valid` (`.signature.outside_validity`) |
+| `x509-es256-pixel.png` | `x509-es256.png`, one pixel byte changed | `Invalid` (`assertion.dataHash.mismatch`) | `Invalid` |
+
+`x509-crossed.settings.json` has both roots as legacy `trust_anchors` and no
+`"cawg"` entry: `c2patool` does not take a C2PA anchor for the identity
+either (`Valid`, `credential.untrusted`). `x509-cawg-email.settings.json`
+gives the `"cawg"` entry `trust_config` emailProtection, which `c2patool`
+does not apply to the identity (step 646). `c2patool` gives
+`cawg.identity.well-formed` beside every identity failure above.
+
+The two altered files (step 645) are `x509-es256.png` altered afterwards at the same
 length: the assertion's hash recomputed in the claim, the claim signed again
 with the C2PA signer's key, the caBX CRC recomputed, so only the identity is
 wrong.
 
 `x509-none.settings.json` anchors the C2PA root only;
 `x509-cawg.settings.json` adds a `"cawg"` entry with the CAWG root. Under
-both, `c2patool` gives `cawg.identity.well-formed` and never
+either, `c2patool` gives `cawg.identity.well-formed` and never
 `cawg.identity.trusted`. The certificates' validity starts on the day the
 files were made, so a validation time before that makes every file
 `Invalid`. The answers are in `../c2patool/x509/`.

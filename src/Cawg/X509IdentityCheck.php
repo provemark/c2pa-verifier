@@ -11,6 +11,12 @@ use Provemark\C2paVerifier\Cose\CoseSign1;
 use Provemark\C2paVerifier\Cose\SignatureVerifier;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
+use Provemark\C2paVerifier\Trust\Certificate;
+use Provemark\C2paVerifier\Trust\CertificateProfileCheck;
+use Provemark\C2paVerifier\Trust\ChainCheck;
+use Provemark\C2paVerifier\Trust\TrustAnchorSet;
+use Provemark\C2paVerifier\Trust\TrustException;
+use Provemark\C2paVerifier\Trust\TrustSettings;
 
 /**
  * The COSE signature of a CAWG identity assertion whose sig_type is `cawg.x509.cose` (SPEC-096 AC3, AC4; CAWG
@@ -18,7 +24,16 @@ use Provemark\C2paVerifier\Report\ValidationStatus;
  * with its bounds), with a detached payload: the bytes of `signer_payload` as the assertion holds them (§8.2.1,
  * decision 6). Its algorithm must be on C2PA §13.2's list (cawg.x509.algorithm.unsupported, and the signature is
  * not checked); then it is verified under the leaf of its x5chain (SPEC-009): cawg.x509.signature.validated or
- * cawg.x509.signature.mismatch, both failures rejecting the assertion. Trust, time and revocation are later steps.
+ * cawg.x509.signature.mismatch, both failures rejecting the assertion.
+ *
+ * Trust (SPEC-096 AC1, AC2, AC5; §8.2.2.1, §8.2.4): the named actor's certificate must follow the profile of C2PA
+ * §14.5 (SPEC-015) with the EKU id-kp-documentSigning, and its chain must reach an anchor of a "cawg" entry, walked
+ * as a signer's is (SPEC-014) but over those anchors alone, never a C2PA one: cawg.x509.credential.trusted, else
+ * cawg.x509.credential.untrusted, which does not reject the assertion (decisions 1 and 2). Every certificate of
+ * x5chain must be valid at the manifest's trusted time stamp, else now: cawg.x509.signature.outside_validity, a
+ * failure; without a trusted time stamp, cawg.x509.signature.inside_validity (§8.2.2.2, §8.2.2.4). The outcome
+ * (§7.2, §9.3.1): cawg.identity.trusted or .well-formed, never beside a failure of the assertion (decision 7) and
+ * never when the C2PA validation failed (§9.4.6). The identity's own time stamp and revocation are later steps.
  *
  * @internal SPEC-025: not part of the public API. It may change, move or be removed in any release; the
  * contract is the classes named in the README.
@@ -27,14 +42,63 @@ final readonly class X509IdentityCheck
 {
     public const SIG_TYPE = 'cawg.x509.cose';
 
-    public function __construct(private SignatureVerifier $signatures = new SignatureVerifier) {}
+    /** id-kp-documentSigning, the EKU CAWG 1.4 §8.2.4 requires */
+    public const EKU_DOCUMENT_SIGNING = '1.3.6.1.5.5.7.3.36';
+
+    public function __construct(
+        private SignatureVerifier $signatures = new SignatureVerifier,
+        private ChainCheck $chains = new ChainCheck,
+        private CertificateProfileCheck $profile = new CertificateProfileCheck,
+    ) {}
 
     /**
      * @param  string  $url  the identity assertion's JUMBF URI (SPEC-095 AC12)
      * @param  string|null  $signerPayload  signerPayloadBytes(); null when they could not be located
+     * @param  int|null  $at  the validation time; null = now
+     * @param  int|null  $manifestTime  the time of the C2PA manifest's trusted time stamp, if any (§8.2.2.2)
+     * @param  bool  $envelopeFailed  whether the envelope check found a failure (decision 7)
+     * @param  bool  $manifestFailed  whether the C2PA validation failed (§9.4.6)
      * @return list<ValidationStatus>
      */
-    public function check(string $url, string $label, ?string $signerPayload, string $signature): array
+    public function check(string $url, string $label, ?string $signerPayload, string $signature, ?TrustSettings $settings = null, ?int $at = null, ?int $manifestTime = null, bool $envelopeFailed = false, bool $manifestFailed = false): array
+    {
+        $statuses = $this->signature($url, $label, $signerPayload, $signature);
+        if (in_array($statuses[0]->code, [StatusCode::CawgX509AlgorithmUnsupported], true) || ! self::readable($signature)) {
+            return $statuses;
+        }
+        $cose = CoseSign1::fromBytes($signature);
+        try {
+            $chain = Certificate::chainOf($cose);
+        } catch (TrustException $e) {
+            return [...$statuses, new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('a certificate in the x5chain of %s could not be read: %s', $label, $e->getMessage()))];
+        }
+        if ($chain === []) {
+            return $statuses;   // the signature check said so
+        }
+        $time = $manifestTime ?? $at ?? time();
+        $statuses = [...$statuses, $this->trust($chain, $settings, $url, $label, $time), ...self::validity($chain, $url, $label, $time, $manifestTime !== null)];
+
+        if ($envelopeFailed || $manifestFailed) {
+            return $statuses;
+        }
+        foreach ($statuses as $status) {
+            if ($status->code->isFailure() && $status->code !== StatusCode::CawgX509CredentialUntrusted) {
+                return $statuses;
+            }
+        }
+        $trusted = array_filter($statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::CawgX509CredentialTrusted) !== [];
+
+        return [...$statuses, $trusted
+            ? new ValidationStatus(StatusCode::CawgIdentityTrusted, $url, sprintf('the identity in %s is validated and its named actor trusted through a "cawg" trust anchor (CAWG 1.4 §7.2, §9.3.1)', $label))
+            : new ValidationStatus(StatusCode::CawgIdentityWellFormed, $url, sprintf('the identity in %s is validated, but no root of trust was found for its named actor (CAWG 1.4 §7.2, §9.3.1)', $label))];
+    }
+
+    /**
+     * The signature and its algorithm alone (AC3, AC4).
+     *
+     * @return non-empty-list<ValidationStatus>
+     */
+    private function signature(string $url, string $label, ?string $signerPayload, string $signature): array
     {
         try {
             $cose = CoseSign1::fromBytes($signature);
@@ -60,6 +124,103 @@ final readonly class X509IdentityCheck
         return $verifies
             ? [new ValidationStatus(StatusCode::CawgX509SignatureValidated, $url, sprintf('the signature of %s verifies over signer_payload under the leaf certificate (alg %d, %d certificates in x5chain)', $label, $cose->alg, count($cose->chain)))]
             : [new ValidationStatus(StatusCode::CawgX509SignatureMismatch, $url, sprintf('the signature of %s does not verify over signer_payload under the leaf certificate (alg %d)', $label, $cose->alg))];
+    }
+
+    private static function readable(string $signature): bool
+    {
+        try {
+            CoseSign1::fromBytes($signature);
+        } catch (CoseException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * The profile with documentSigning, then the walk to a "cawg" anchor (§8.2.2.1, §8.2.4). Only the "cawg" entries
+     * count, and only their anchors and dates: their trust_config does not widen the EKU, as c2patool 0.29.1 (step
+     * 646). The validity of each certificate is validity()'s, so the profile's own expiry is left out here.
+     *
+     * @param  non-empty-list<Certificate>  $chain
+     */
+    private function trust(array $chain, ?TrustSettings $settings, string $url, string $label, int $at): ValidationStatus
+    {
+        $faults = array_values(array_filter(
+            $this->profile->checkLeaf($chain[0], null, $at, $url, [self::EKU_DOCUMENT_SIGNING]),
+            static fn (ValidationStatus $s): bool => $s->code !== StatusCode::SigningCredentialExpired,
+        ));
+        if ($faults !== []) {
+            return new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf(
+                'the certificate of %s is untrusted: it does not follow the certificate profile of C2PA §14.5 with the EKU id-kp-documentSigning (%s; CAWG 1.4 §8.2.4): %s',
+                $label,
+                self::EKU_DOCUMENT_SIGNING,
+                implode('; ', array_map(static fn (ValidationStatus $s): string => (string) preg_replace('/^signing certificate invalid: /', '', $s->explanation ?? ''), $faults)),
+            ));
+        }
+        $sets = [];
+        foreach ($settings === null || ! $settings->verifyTrust ? [] : $settings->anchorSets as $set) {
+            if ($set->kind === TrustAnchorSet::CAWG && $set->anchors !== []) {
+                // walked as a "manifest" entry is: its anchors and their dates, nothing else of it
+                $sets[] = new TrustAnchorSet(TrustAnchorSet::MANIFEST, $set->anchors, [], [], $set->uri, $set->windows, $set->reasons, $set->identity);
+            }
+        }
+        if ($sets === []) {
+            return new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted: no "cawg" trust anchor is configured (CAWG 1.4 §8.2.4); a C2PA anchor never anchors an identity', $label));
+        }
+        $walk = $this->chains->walk($chain, new TrustSettings([], [], [], true, $sets), $url, $at)[0][0];
+
+        return $walk->code === StatusCode::SigningCredentialTrusted
+            ? new ValidationStatus(StatusCode::CawgX509CredentialTrusted, $url, sprintf('the certificate of %s is trusted: %s', $label, (string) preg_replace('/^signing certificate trusted: /', '', $walk->explanation ?? '')))
+            : new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted under the "cawg" trust anchors: %s', $label, (string) preg_replace('/^signing certificate untrusted: /', '', $walk->explanation ?? '')));
+    }
+
+    /**
+     * Every certificate of x5chain valid at $at (§8.2.2.4): outside_validity names the first that is not; without
+     * a trusted time stamp, inside_validity when all are.
+     *
+     * @param  non-empty-list<Certificate>  $chain
+     * @return list<ValidationStatus>
+     */
+    private static function validity(array $chain, string $url, string $label, int $at, bool $stamped): array
+    {
+        foreach ($chain as $certificate) {
+            if ($at < $certificate->validFrom || $at > $certificate->validTo) {
+                return [new ValidationStatus(StatusCode::CawgX509SignatureOutsideValidity, $url, sprintf(
+                    'the certificate %s in the x5chain of %s is %s at %s (%s): valid from %s to %s (CAWG 1.4 §8.2.2.2)',
+                    $certificate->subjectCn(),
+                    $label,
+                    $at < $certificate->validFrom ? 'not yet valid' : 'expired',
+                    gmdate('Y-m-d\TH:i:s\Z', $at),
+                    $stamped ? "the manifest's trusted time stamp" : 'the validation time, no trusted time stamp',
+                    gmdate('Y-m-d\TH:i:s\Z', $certificate->validFrom),
+                    gmdate('Y-m-d\TH:i:s\Z', $certificate->validTo),
+                ))];
+            }
+        }
+
+        return $stamped ? [] : [new ValidationStatus(StatusCode::CawgX509SignatureInsideValidity, $url, sprintf('no trusted time stamp, and every certificate in the x5chain of %s is valid at the validation time %s', $label, gmdate('Y-m-d\TH:i:s\Z', $at)))];
+    }
+
+    /**
+     * What this verifier does not validate yet in an X.509 identity's COSE_Sign1, as a phrase; null when nothing:
+     * a time stamp of its own (sigTst2, or the v1 sigTst) and revocation values (rVals), in either bucket. A
+     * COSE_Sign1 that does not read is null: the signature check reports it, as a failure.
+     */
+    public static function unvalidated(string $signature): ?string
+    {
+        try {
+            $cose = CoseSign1::fromBytes($signature);
+        } catch (CoseException) {
+            return null;
+        }
+        foreach (['sigTst2' => 'a time stamp of its own (sigTst2)', 'sigTst' => 'a v1 time stamp (sigTst)', 'rVals' => 'revocation values (rVals)'] as $header => $phrase) {
+            if (array_key_exists($header, $cose->otherHeaders)) {
+                return $phrase;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -39,7 +39,8 @@ function spec095EnvelopeCodes(VerificationReport $report): array
 {
     $codes = array_values(array_unique(array_filter(
         array_map(static fn (ValidationStatus $s): string => $s->code->value, $report->result->statuses),
-        static fn (string $code): bool => str_starts_with($code, 'cawg.identity.'),
+        // the envelope's codes; the outcome (trusted, well-formed) is SPEC-096's, since step 646
+        static fn (string $code): bool => str_starts_with($code, 'cawg.identity.') && ! in_array($code, ['cawg.identity.trusted', 'cawg.identity.well-formed'], true),
     )));
     sort($codes);
 
@@ -148,13 +149,13 @@ it('AC7: a sound envelope, and one with a key of its own, raise nothing', functi
         ->and(spec095EnvelopeOracle($relative))->toBe([]);
 })->with([SPEC095_SUCCESS, SPEC095_ENVELOPE.'extra_field.jpg'])->group('SPEC-095');
 
-it('AC7: the codes sit on the identity assertion, beside the refusal, and no verdict moves (amendment 1)', function (): void {
+it('AC7: the codes sit on the identity assertion, and the file is Invalid (amendment 1; the refusal beside them until SPEC-096, step 646)', function (): void {
     $report = spec095EnvelopeReport(SPEC095_ENVELOPE.'pad1_invalid.jpg');
     $url = sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/cawg.identity', spec095EnvelopeManifest(SPEC095_ENVELOPE.'pad1_invalid.jpg')->label);
     $at = array_map(static fn (ValidationStatus $s): string => "{$s->code->value} {$s->url}", $report->result->statuses);
 
     expect($at)->toContain("cawg.identity.pad.invalid {$url}")
-        ->and($at)->toContain("general.error {$url}")
+        ->and($at)->not->toContain("general.error {$url}")
         ->and($report->result->state->value)->toBe('Invalid');
 })->group('SPEC-095');
 

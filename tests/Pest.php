@@ -95,7 +95,7 @@ const SPEC013_RS_CORPUS = [
 const SPEC013_RS_MULTI = ['CACA', 'CACAE-uri-CA', 'CIE-sig-CA', 'legacy_ingredient_hash', 'update_manifest', 'ocsp', 'ocsp_with_assertion'];   // the files with more than one manifest; all measured since SPEC-021, update_manifest since SPEC-022
 const SPEC013_RS_TSA_NOT_CONFIGURED = ['ocsp', 'ocsp_with_assertion', 'exp-test1'];
 const SPEC013_RS_REMOTE = ['cloud'];
-const SPEC013_RS_CAWG = ['C_with_CAWG_data'];
+const SPEC013_RS_CAWG = [];   // C_with_CAWG_data until SPEC-096 validated its X.509 identity (step 646): Valid now, as c2patool says
 
 /*
  * Files from other writers (step 43) — SPEC-013 AC13's fourth drift alarm.

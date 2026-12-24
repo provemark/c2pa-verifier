@@ -27,7 +27,7 @@ final class IdentityRefusal
         } catch (CawgException) {
             return 'does not parse as the identity assertion of CAWG 1.4 §5.2, so its sig_type and credential are unknown';
         }
-        if ($assertion->sigType !== self::SIG_TYPE) {
+        if ($assertion->sigType !== self::SIG_TYPE && $assertion->sigType !== X509IdentityCheck::SIG_TYPE) {
             // a sig_type comes from the file: printable ASCII only in the explanation
             return sprintf('has the sig_type %s, whose credential this verifier does not validate yet (CAWG 1.4 §8)', self::printable($assertion->sigType));
         }
@@ -44,6 +44,12 @@ final class IdentityRefusal
             if ($last === 'cawg.identity' || str_starts_with($last, 'cawg.identity.')) {
                 return 'references another identity assertion, which this verifier does not validate yet (CAWG 1.4 §5.1.1)';
             }
+        }
+        if ($assertion->sigType === X509IdentityCheck::SIG_TYPE) {
+            // SPEC-096: an X.509 identity, lifted where nothing in its signature waits for a later step
+            $unvalidated = X509IdentityCheck::unvalidated($assertion->signature);
+
+            return $unvalidated === null ? null : sprintf('carries an X.509 signature with %s, which this verifier does not validate yet', $unvalidated);
         }
         $unvalidated = IcaCredentialCheck::unvalidated($assertion->signature);
 

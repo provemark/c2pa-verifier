@@ -280,8 +280,7 @@ final readonly class Verifier
                             $settings === null ? [] : $settings->didDocuments,   // given, never fetched (amendment 8)
                         ));
                     }
-                    // an X.509 credential: its signature (SPEC-096 AC3, AC4); trust, time and revocation are later steps,
-                    // so the refusal below stays for it
+                    // an X.509 credential: its signature, trust and validity, and the outcome (SPEC-096 AC1–AC5, AC10)
                     $x509 = X509IdentityCheck::signatureOf($data);
                     if ($x509 !== null) {
                         array_push($refusals, ...(new X509IdentityCheck)->check(
@@ -289,6 +288,11 @@ final readonly class Verifier
                             (string) $label,
                             X509IdentityCheck::signerPayloadBytes(self::cborContent($manifest->assertions[$label]->box)),   // as held (decision 6)
                             $x509,
+                            $settings,
+                            $now,
+                            $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
+                            array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
+                            $result->state === ValidationState::Invalid,   // the C2PA validation, before any CAWG code (§9.4.6)
                         ));
                     }
                     // lifted only where the credential is validated in full (SPEC-095 amendment 5); else kept, its reason named

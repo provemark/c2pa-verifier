@@ -138,7 +138,7 @@ it('AC8 (amendment 5): what is not validated here keeps the refusal, its reason 
         ->and($general[0]->explanation)->toContain($named)
         ->and($report->result->state->value)->toBe('Invalid');
 })->with([
-    'cawg.x509.cose' => ['c2pa-rs/C_with_CAWG_data.jpg', 'cawg.x509.cose'],
+    // cawg.x509.cose was here until SPEC-096 validated it (step 646); one with sigTst2 or rVals stays refused (X509TrustTest)
     'an unknown sig_type' => ['cawg-identity/validation_method/invalid_sig_type.jpg', 'sig_type'],
     'a sigTst2 (valid)' => [SPEC095_REFUSAL_ICA.'valid_time_stamp.jpg', 'sigTst2'],
     'a sigTst2 (invalid)' => [SPEC095_REFUSAL_ICA.'invalid_time_stamp.jpg', 'sigTst2'],

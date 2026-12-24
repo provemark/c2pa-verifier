@@ -494,7 +494,7 @@ it('AC11: a store with more than one manifest is measured like any other, its in
     }
 })->group('SPEC-013');
 
-it('AC12: the oracle\'s own fixtures are a third drift alarm, and a CAWG identity assertion is refused until it is validated', function (): void {
+it('AC12: the oracle\'s own fixtures are a third drift alarm, and a CAWG identity assertion is validated, not refused', function (): void {
     $full = TrustSettings::fromJson((string) file_get_contents(dirname(__DIR__, 2).'/Fixtures/trust/full.settings.json'));
     $verify = static function (string $name) use ($full): VerificationReport {
         $path = glob(dirname(__DIR__, 2)."/Fixtures/c2pa-rs/{$name}.*")[0] ?? throw new RuntimeException("no file for {$name}");
@@ -519,14 +519,16 @@ it('AC12: the oracle\'s own fixtures are a third drift alarm, and a CAWG identit
         $expired = in_array('signingCredential.expired', spec013Failures($report), true);
         expect($expired)->toBe(in_array($name, SPEC013_RS_TSA_NOT_CONFIGURED, true), $name);   // expired at now: their DigiCert TSAs reach no anchor in `full` (SPEC-017 AC10)
     }
-    // the CAWG file: the manifest is fine, the identity assertion is not looked at — so not Trusted
+    // the CAWG file: the manifest is fine and its signer trusted; its X.509 identity is validated (SPEC-096, step 646;
+    // refused until then) but reaches no "cawg" anchor in `full` — so Valid, not Trusted, as c2patool says
     $cawg = $verify('C_with_CAWG_data');
-    $errors = array_values(array_filter($cawg->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::GeneralError));
+    $untrusted = array_values(array_filter($cawg->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::CawgX509CredentialUntrusted));
     expect($cawg->store?->active->assertions)->toHaveKey('cawg.identity')
-        ->and($errors)->toHaveCount(1)
-        ->and($errors[0]->url)->toEndWith('/c2pa.assertions/cawg.identity')
-        ->and($errors[0]->explanation)->toContain('cawg.identity')
-        ->and(in_array('signingCredential.trusted', array_map(static fn (ValidationStatus $s): string => $s->code->value, $cawg->result->statuses), true))->toBeTrue();
+        ->and(array_filter($cawg->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::GeneralError))->toBe([])
+        ->and($untrusted)->toHaveCount(1)
+        ->and($untrusted[0]->url)->toEndWith('/c2pa.assertions/cawg.identity')
+        ->and(in_array('signingCredential.trusted', array_map(static fn (ValidationStatus $s): string => $s->code->value, $cawg->result->statuses), true))->toBeTrue()
+        ->and($cawg->result->state->value)->toBe('Valid');
 })->group('SPEC-013');
 
 it('AC13: the writers corpus is a fourth drift alarm — c2patool\'s state unless stricter by name', function (): void {
