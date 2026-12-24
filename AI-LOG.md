@@ -13297,3 +13297,10 @@ README are where the disclosure lives.
 - Produced: SPEC-095 amendment 9 (AC12, AC13, References, Traceability); `tests/Unit/Cawg/CawgVersionTest.php`; "CAWG 1.4" in the explanations and doc comments of `src/Cawg/`, `src/Report/StatusCode.php`, `src/Trust/TrustAnchorSet.php`; test titles and comments; `docs/comparison.md`, `docs/milestones.md`; `notes/step-638-cawg-1.4-pinned.md`, `NOTES.md`.
 - Measured: AC13 red before the texts changed; AC12 red through three mutations of the url and of one explanation; corpus before/after (worktree with `vendor/` copied, 8,956 runs a side, one clock): identical with the version masked, 43 CAWG files differ only in it; `composer check` (2,106 passed). / Reasoned: that the 1.4 rules for the ICA equal 1.2's (step 637), so no check changes.
 - Decided by Maurice: pin CAWG 1.4 (2026-12-23); build 638.
+
+## 2026-12-24 — Step 639: the expected_* fields ignored (SPEC-095 amendment 10)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 638", "leg de volgende stap uit", then "ja, bouw 639".
+- Produced: SPEC-095 amendment 10 (AC8, AC13, AC14, Out of scope, Traceability); `src/Cawg/IdentityRefusal.php` without the refusal; `bin/make-ica-variants.php` with `ica-expected-fields.png`, all ICA fixtures and their `c2patool` 0.29.1 answers made again; tests in `IdentityRefusalTest`, `IcaCredentialTest`, `IcaEndToEndTest`, `CawgVersionTest`; `CHANGELOG.md`, `docs/comparison.md`, `docs/milestones.md`; `notes/step-639-expected-fields-ignored.md`, `NOTES.md`.
+- Measured: red before the change (nine refusal cases, the end-to-end test); a mutation dropping the fields from the binding fails the guard; `c2patool` 0.29.1 on the new file (`Trusted`); corpus before/after (worktree with `vendor/` copied, 8,964 runs a side, one clock): only the new file differs, and at 2026-12-24 it moves `Invalid` → `Trusted`/`Valid`; a throw-away test for empty containers in the binding; `composer check` (2,116 passed), `bin/api-check.php`. / Reasoned: that "ignore" leaves the bytes in the binding (§8.1.5.3).
+- Decided by Maurice: build 639 as explained.

@@ -407,3 +407,15 @@ it('AC6, AC8: the c2pa-rs images give the codes of this step, Invalid on them, t
             ->and($general)->toBe([], $name);
     }
 })->group('SPEC-095');
+
+it('AC14 (amendment 10): an ignored expected_* field still counts in the binding: in signer_payload alone it is signer_payload.mismatch (§8.1.5.3)', function (string $field): void {
+    $payload = spec095IcaPayload();
+    $payload[$field] = ['alg' => 'sha256', 'hash' => new CborBytes(str_repeat("\x07", 32))];
+    $both = spec095IcaWith(spec095IcaCredential(), 'credentialSubject.c2paAsset.'.$field, ['alg' => 'sha256', 'hash' => base64_encode(str_repeat("\x07", 32))]);
+    $other = spec095IcaWith(spec095IcaCredential(), 'credentialSubject.c2paAsset.'.$field, ['alg' => 'sha256', 'hash' => base64_encode(str_repeat("\x08", 32))]);
+
+    expect(spec095IcaCodes(spec095IcaCose($both), $payload))->toBe([])
+        ->and(spec095IcaCodes(spec095IcaCose(spec095IcaCredential()), $payload))->toBe(['cawg.ica.signer_payload.mismatch'])
+        ->and(spec095IcaCodes(spec095IcaCose($other), $payload))->toBe(['cawg.ica.signer_payload.mismatch'])
+        ->and(spec095IcaCodesOf($both))->toBe(['cawg.ica.signer_payload.mismatch']);   // in c2paAsset alone
+})->with(['expected_partial_claim', 'expected_claim_generator', 'expected_countersigners'])->group('SPEC-095');

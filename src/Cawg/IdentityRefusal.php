@@ -19,9 +19,6 @@ final class IdentityRefusal
 {
     public const SIG_TYPE = 'cawg.identity_claims_aggregation';
 
-    /** §7.1.1–§7.1.3: fields that MUST be validated when present, and are not here yet. */
-    public const EXPECTED_FIELDS = ['expected_partial_claim', 'expected_claim_generator', 'expected_countersigners'];
-
     /** Why the identity assertion $data of $manifest stays refused, as a phrase after "the assertion X …"; null when it does not. */
     public static function reason(Manifest $manifest, mixed $data): ?string
     {
@@ -34,12 +31,8 @@ final class IdentityRefusal
             // a sig_type comes from the file: printable ASCII only in the explanation
             return sprintf('has the sig_type %s, whose credential this verifier does not validate yet (CAWG 1.4 §8)', self::printable($assertion->sigType));
         }
-        $payload = is_array($data) && is_array($data['signer_payload'] ?? null) ? $data['signer_payload'] : [];
-        foreach (self::EXPECTED_FIELDS as $field) {
-            if (array_key_exists($field, $payload)) {
-                return sprintf('carries %s, which this verifier does not validate yet (CAWG 1.2 §7.1.1–§7.1.3)', $field);
-            }
-        }
+        // the expected_* fields of 1.2 are not refused: 1.4 §5.2 says a validator MUST ignore them (amendment 10);
+        // their bytes still count in the binding of signer_payload to the credential (§8.1.5.3)
         $own = sprintf('self#jumbf=/c2pa/%s/', $manifest->label);
         foreach ($assertion->referencedAssertions as $reference) {
             $absolute = $manifest->absoluteUri($reference->url);

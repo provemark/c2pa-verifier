@@ -146,11 +146,10 @@ it('AC8 (amendment 5): what is not validated here keeps the refusal, its reason 
     'an envelope that does not parse' => ['cawg-identity/validation_method/malformed_cbor.jpg', 'does not parse'],
 ])->group('SPEC-095');
 
-it('AC8 (amendment 5): an expected_* field keeps the refusal (CAWG 1.2 §7.1.1–§7.1.3)', function (string $field): void {
-    $data = spec095RefusalData([$field => ['alg' => 'sha256', 'hash' => new CborBytes(str_repeat("\1", 32))]]);
-
-    expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toContain($field);
-})->with(['expected_partial_claim', 'expected_claim_generator', 'expected_countersigners'])->group('SPEC-095');
+it('AC14 (amendment 10): an expected_* field is ignored, whatever it holds, not refused (CAWG 1.4 §5.2)', function (string $field, mixed $value): void {
+    expect(IdentityRefusal::reason(spec095RefusalManifest(), spec095RefusalData()))->toBeNull()
+        ->and(IdentityRefusal::reason(spec095RefusalManifest(), spec095RefusalData([$field => $value])))->toBeNull();
+})->with(['expected_partial_claim', 'expected_claim_generator', 'expected_countersigners'])->with(['a hash map' => [['alg' => 'sha256', 'hash' => new CborBytes(str_repeat("\1", 32))]], 'text' => ['anything'], 'null' => [null]])->group('SPEC-095');
 
 it('AC8 (amendment 5): a reference to another identity assertion keeps the refusal (CAWG 1.4 §5.1.1)', function (string $url): void {
     $data = spec095RefusalData([], [['url' => $url, 'hash' => new CborBytes(str_repeat("\1", 32))]]);

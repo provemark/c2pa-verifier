@@ -57,8 +57,14 @@ verdict and now name what is wrong with it.
 - **The refusal of an identity assertion is narrower.** `general.error`
   stays, its reason named, only for what is not validated here yet: the
   `cawg.x509.cose` credential and any other `sig_type`, a `sigTst2`, a
-  `credentialStatus`, the `expected_*` fields, and references to other
-  manifests or other identity assertions. Each needs its own spec.
+  `credentialStatus`, and references to other manifests or other identity
+  assertions. Each needs its own spec.
+- **CAWG Identity Assertion 1.4 is the version followed** (SPEC-095
+  amendment 9); the rules for the identity claims aggregation credential
+  are the same as in 1.2, and explanations name 1.4.
+- **The `expected_*` fields of an identity assertion are ignored**, as CAWG
+  1.4 §5.2 asks, where they were refused (SPEC-095 amendment 10). They still
+  count in the binding of `signer_payload` to the credential.
 - **Where this verifier and `c2patool` 0.29.1 differ** (`docs/comparison.md`):
   an issuer not listed keeps the state at `Valid` here (`c2patool`:
   `Trusted`, informational); every `c2pa-rs` identity image is

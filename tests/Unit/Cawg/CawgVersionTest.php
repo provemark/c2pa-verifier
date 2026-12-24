@@ -10,7 +10,7 @@ use Provemark\C2paVerifier\Verifier\Verifier;
 /*
  * SPEC-095 amendment 9 (step 638): CAWG Identity Assertion 1.4 is the version followed. AC12: the url of every
  * cawg.* status is a JUMBF URI reference to the identity assertion (1.4 §7.2). AC13: every explanation that names a
- * CAWG version names 1.4, except the refusal of an expected_* field, whose sections 1.4 no longer has.
+ * CAWG version names 1.4 (amendment 10 took away the one exception, the refusal of an expected_* field).
  */
 
 /**
@@ -53,9 +53,9 @@ it('AC12 (amendment 9): the url of every cawg.* status is a JUMBF URI reference 
         ->and(array_map(static fn (ValidationStatus $s): string => $s->code->value.' '.$s->url, $wrong))->toBe([]);
 })->group('SPEC-095');
 
-it('AC13 (amendment 9): every explanation that names a CAWG version names 1.4, the expected_* refusal aside', function (): void {
+it('AC13 (amendment 9): every explanation that names a CAWG version names 1.4', function (): void {
     $named = array_values(array_filter(spec095VersionStatuses(), static fn (ValidationStatus $s): bool => preg_match('/CAWG (Identity Assertion )?\d+\.\d+/', $s->explanation) === 1));
-    $other = array_values(array_filter($named, static fn (ValidationStatus $s): bool => ! str_contains($s->explanation, 'CAWG 1.4') && ! str_contains($s->explanation, 'carries expected_')));
+    $other = array_values(array_filter($named, static fn (ValidationStatus $s): bool => ! str_contains($s->explanation, 'CAWG 1.4')));
 
     expect(count($named))->toBeGreaterThan(30)
         ->and(array_map(static fn (ValidationStatus $s): string => $s->code->value.': '.$s->explanation, $other))->toBe([]);

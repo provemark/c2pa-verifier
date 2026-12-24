@@ -16,6 +16,8 @@ declare(strict_types=1);
  *   ica-ed25519-pixel.png  ica-ed25519.png with one pixel byte changed: the data hash breaks
  *   ica-ed25519-credential-signature.png  the credential's signature with one bit flipped, the C2PA claim sound
  *   ica-did-web.png        PNG, the issuer did:web:example.org (RFC 2606), Ed25519, its DID document beside it
+ *   ica-expected-fields.png  PNG, Ed25519, signer_payload and c2paAsset carrying the three expected_* fields of
+ *                          1.2, which 1.4 §5.2 says to ignore (step 639, SPEC-095 amendment 10)
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
@@ -277,7 +279,7 @@ function icCrc(string $file): string
  *
  * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
  */
-function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false): string
+function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false, bool $expectedFields = false): string
 {
     [$manifest, $store] = icManifest($file);
     $payload = null;
@@ -315,6 +317,15 @@ function icReplace(string $file, array $issuer, string $key, bool $breakCredenti
         $jsonReference['alg'] = $binding->alg;
     }
     $asset = ['referenced_assertions' => [$jsonReference], 'sig_type' => 'cawg.identity_claims_aggregation'];
+    if ($expectedFields) {
+        // CAWG 1.2 §6.1.1–§6.1.3 shapes; what they hold is never read (1.4 §5.2: ignored), so throw-away values.
+        // No empty list or map: in PHP both decode to [], and the binding then cannot tell them apart (step 639 note)
+        $hash = str_repeat("\x5a", 32);
+        $map = ['alg' => 'sha256', 'hash' => new CborBytes($hash)];
+        $signerPayload += ['expected_partial_claim' => $map, 'expected_claim_generator' => $map, 'expected_countersigners' => [['partial_signer_payload' => ['referenced_assertions' => [$reference], 'sig_type' => 'cawg.x509.cose'], 'expected_credentials' => $map]]];
+        $jsonMap = ['alg' => 'sha256', 'hash' => base64_encode($hash)];
+        $asset += ['expected_partial_claim' => $jsonMap, 'expected_claim_generator' => $jsonMap, 'expected_countersigners' => [['partial_signer_payload' => ['referenced_assertions' => [$jsonReference], 'sig_type' => 'cawg.x509.cose'], 'expected_credentials' => $jsonMap]]];
+    }
     $identity = icIdentity($signerPayload, icCredential($issuer, $asset, $breakCredential), $contentLength - 8);
 
     $description = substr($payload, 0, $descLength);
@@ -382,6 +393,7 @@ file_put_contents("{$dir}/ica-ed25519.png", $png);
 file_put_contents("{$dir}/ica-ed25519-pixel.png", pngPixelChanged($png));
 file_put_contents("{$dir}/ica-ed25519-credential-signature.png", icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key, true));
 file_put_contents("{$dir}/ica-did-web.png", icReplace((string) file_get_contents("{$keys}/p.png"), $web, $key));
+file_put_contents("{$dir}/ica-expected-fields.png", icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key, false, true));
 file_put_contents("{$dir}/ica-did-web.did.json", json_encode($webDocument, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
 icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.jpg', "{$keys}/p.jpg");
 file_put_contents("{$dir}/ica-es256.jpg", icReplace((string) file_get_contents("{$keys}/p.jpg"), $es256, $key));
@@ -395,7 +407,7 @@ foreach (['ica-unlisted' => $base, 'ica-listed' => $listed] as $name => $setting
 }
 
 // ---- the oracle ----
-foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png'] as $name) {
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png'] as $name) {
     foreach (['ica-unlisted', 'ica-listed'] as $settings) {
         $lines = [];
         exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);

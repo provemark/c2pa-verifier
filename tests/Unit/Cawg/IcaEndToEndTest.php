@@ -113,6 +113,17 @@ it('amendment 6: c2patool 0.29.1 on the same files, the differences by name', fu
         ->and($pixel['success'])->toContain('cawg.ica.credential_valid');
 })->group('SPEC-095');
 
+it('AC14 (amendment 10): a credential whose signer_payload carries the three expected_* fields is credential_valid, the file Trusted', function (): void {
+    $report = spec095E2eReport('ica-expected-fields.png', 'listed');
+    $refusals = array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code->value === 'general.error');
+
+    expect($report->result->state->value)->toBe('Trusted')
+        ->and(spec095E2eCodes($report))->toContain('cawg.ica.credential_valid cawg.identity')
+        ->and(spec095E2eFailures($report))->toBe([])
+        ->and($refusals)->toBe([])
+        ->and(spec095E2eReport('ica-expected-fields.png', 'unlisted')->result->state->value)->toBe('Valid');
+})->group('SPEC-095');
+
 it('amendment 6: the fixtures hold no private key', function (): void {
     foreach (glob(Corpus::fixtures().'/'.SPEC095_E2E.'*') ?: [] as $path) {
         $bytes = (string) file_get_contents($path);

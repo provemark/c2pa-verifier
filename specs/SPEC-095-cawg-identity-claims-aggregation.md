@@ -117,7 +117,8 @@ an assertion that uses it keeps today's refusal, `general.error`)
 - `sig_type` `cawg.x509.cose` (§8.2) and any other `sig_type`.
 - A time-stamp inside the credential's COSE_Sign1 (`sigTst2`, §8.1.5.2.5).
 - Revocation (`credentialStatus`, §8.1.5.2.7). It needs the network.
-- The three `expected_*` fields (§6.1, §7.1.1–§7.1.3).
+- The three `expected_*` fields (§6.1, §7.1.1–§7.1.3). Removed in CAWG
+  1.3; ignored since amendment 10 (AC14).
 - References to assertions in ingredient manifests, and identity assertions
   that reference other identity assertions (§5.1.1).
 - A trusted *issuer of aggregators* (the second list in §8.1.5.1).
@@ -193,7 +194,8 @@ No key is ever stored.
   - Given a `cawg.x509.cose` assertion (`C_with_CAWG_data.jpg`), an unknown
     `sig_type` (`invalid_sig_type`), and ICA credentials with `sigTst2`
     (`valid_time_stamp`, `invalid_time_stamp`, `valid_from_after_time_stamp`),
-    with `credentialStatus`, or with an `expected_*` field
+    or with `credentialStatus` (an `expected_*` field no longer: AC14,
+    amendment 10)
   - When it is verified
   - Then `Invalid` with today's `general.error` and an explanation naming
     what is not validated here
@@ -226,8 +228,20 @@ No key is ever stored.
 - **AC13 — the version named** (amendment 9)
   - Given any CAWG fixture
   - When it is verified
-  - Then every explanation that names a CAWG version names 1.4, except the
-    refusal of an `expected_*` field, whose sections 1.4 no longer has
+  - Then every explanation that names a CAWG version names 1.4 (the
+    exception for the refusal of an `expected_*` field went with that
+    refusal, amendment 10)
+
+- **AC14 — the `expected_*` fields are ignored** (1.4 §5.2; amendment 10)
+  - Given an ICA credential that passes every check, whose `signer_payload`
+    carries `expected_partial_claim`, `expected_claim_generator` and
+    `expected_countersigners`, its `c2paAsset` carrying the same
+  - When it is verified
+  - Then the fields are not refused and their content is not read: with its
+    issuer listed, `Trusted` and `cawg.ica.credential_valid`
+  - And when the `c2paAsset` lacks one of those fields, it is still
+    `cawg.ica.signer_payload.mismatch` (§8.1.5.3: the binding covers the
+    whole `signer_payload`)
 
 ## References
 
@@ -652,6 +666,26 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
      X.509 signer without trust no longer rejected, the interim trust date,
      the network-traffic code) belong to specs still to be written.
 
+10. **2026-12-24, step 639, the `expected_*` fields ignored** (AC8, AC13,
+    AC14; decided by Maurice van Loon, 2026-12-24, "ja, bouw 639").
+    - **CAWG 1.4 §5.2** ("Historical fields"): `expected_partial_claim`,
+      `expected_claim_generator` and `expected_countersigners` were removed
+      in 1.3, and "Validators and other consumers MUST ignore these fields if
+      they are encountered". Their sections (§6.1, §7.1.1–§7.1.3) and their
+      five `cawg.identity.*` codes are gone. Amendment 5 refused them,
+      following 1.2; that refusal goes.
+    - **Ignored means not read, not left out:** no type or content of theirs
+      is checked, any CBOR value will do within the envelope's bounds. Their
+      bytes stay in `signer_payload`, which §8.1.5.3 binds as a whole to the
+      credential's `c2paAsset`: a field in one and not the other is
+      `cawg.ica.signer_payload.mismatch`, as any other difference is.
+    - **AC14's file:** `bin/make-ica-variants.php` adds
+      `ica-expected-fields.png`, an Ed25519 `did:jwk` credential whose
+      `signer_payload` and `c2paAsset` carry all three fields. `c2patool`
+      0.29.1's answer is kept beside the others.
+    - **No other verdict moves:** no fixture before this step carries the
+      fields.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -663,9 +697,10 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC5 (amendments 3 and 8) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (amendments 2, 3, 4 and 6; every code of the list, each made once; the `c2pa-rs` images carry `signer_payload.mismatch` beside their own code, amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
 | AC7 (amendment 1)    | `tests/Unit/Cawg/IdentityEnvelopeTest.php` / group SPEC-095 (since step 621) | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityAssertion.php`, `src/Verifier/Verifier.php` |
-| AC8 (amendment 5)    | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
+| AC8 (amendments 5 and 10) | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
 | AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11 (amendment 6)   | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
 | AC12 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Verifier/Verifier.php` |
 | AC13 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/` |
+| AC14 (amendment 10)  | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `bin/make-ica-variants.php` |
