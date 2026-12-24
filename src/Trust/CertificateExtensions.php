@@ -24,6 +24,8 @@ final readonly class CertificateExtensions
 
     private const OID_SUBJECT_ALT_NAME = '2.5.29.17';
 
+    private const OID_CERTIFICATE_POLICIES = '2.5.29.32';
+
     private const OID_EMAIL_ADDRESS = '1.2.840.113549.1.9.1';
 
     private const OID_RSASSA_PSS = '1.2.840.113549.1.1.10';
@@ -300,6 +302,43 @@ final readonly class CertificateExtensions
         }
 
         return array_slice($urls, 0, self::MAX_OCSP_URLS);
+    }
+
+    /**
+     * The policy identifiers of a certificatePolicies extension (RFC 5280 §4.2.1.4), in order; null when there is
+     * none. An extension that is empty, appears twice or does not read throws, so that it can never grant trust
+     * (SPEC-096 AC6; c2pa-rs 0.92 refuses the same).
+     *
+     * @param  list<array{oid: string, critical: bool, value: string}>  $extensions  as $this->extensions holds them
+     * @return list<string>|null
+     *
+     * @throws TrustException
+     */
+    public static function policiesOf(array $extensions): ?array
+    {
+        $policies = null;
+        foreach ($extensions as $extension) {
+            if ($extension['oid'] !== self::OID_CERTIFICATE_POLICIES) {
+                continue;
+            }
+            if ($policies !== null) {
+                throw new TrustException('the certificate carries certificatePolicies twice (RFC 5280 §4.2)');
+            }
+            try {
+                // certificatePolicies ::= SEQUENCE SIZE (1..MAX) OF PolicyInformation { policyIdentifier OID, qualifiers OPTIONAL }
+                $policies = [];
+                foreach ((new DerReader)->read($extension['value'])->sequence() as $information) {
+                    $policies[] = $information->element(0)->oid();
+                }
+            } catch (Asn1Exception $e) {
+                throw new TrustException('the certificatePolicies extension could not be read: '.$e->getMessage());
+            }
+            if ($policies === []) {
+                throw new TrustException('the certificatePolicies extension is empty, where RFC 5280 §4.2.1.4 asks for at least one policy');
+            }
+        }
+
+        return $policies;
     }
 
     /** @return list<string> the OIDs of critical extensions this verifier does not understand */

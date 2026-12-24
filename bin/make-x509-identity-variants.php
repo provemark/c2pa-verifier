@@ -22,6 +22,10 @@ declare(strict_types=1);
  *   x509-no-aki.png      the named actor's certificate has no AuthorityKeyIdentifier (C2PA §14.5 profile)
  *   x509-expired.png     the named actor's certificate was valid from 2020-01-01 to 2021-01-01
  *   x509-es256-pixel.png x509-es256.png with one pixel byte changed: the C2PA data hash breaks
+ * For the interim S/MIME model (step 647, CAWG 1.4 §8.2.4.1), signed by c2patool as the first three:
+ *   x509-smime.png          the named actor's EKU is emailProtection, with the certificate policy
+ *                           Sponsor-validated Multipurpose (2.23.140.1.5.3.2), one of the six §8.2.4.1 accepts
+ *   x509-smime-mailbox.png  the same with Mailbox-validated Multipurpose (2.23.140.1.5.1.2), which it does not
  *
  * Usage: php bin/make-x509-identity-variants.php <scratch-dir> <c2patool-0.29.1>
  * The keys live in a scratch directory for the run and are deleted before it ends. Tooling, not the verification
@@ -226,7 +230,9 @@ file_put_contents("{$keys}/ext.cnf", "[req]\ndistinguished_name=dn\n[dn]\n"
     ."[root]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n"
     ."[leaf]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=emailProtection\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
     ."[actor]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=1.3.6.1.5.5.7.3.36\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
-    ."[actor-noaki]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=1.3.6.1.5.5.7.3.36\nsubjectKeyIdentifier=hash\n");
+    ."[actor-noaki]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=1.3.6.1.5.5.7.3.36\nsubjectKeyIdentifier=hash\n"
+    ."[actor-smime]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=emailProtection\ncertificatePolicies=2.23.140.1.5.3.2\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
+    ."[actor-mailbox]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=emailProtection\ncertificatePolicies=2.23.140.1.5.1.2\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n");
 xiCert($keys, 'c2pa-root', 'Throw-away Root (x509 identity, C2PA)', 'root', null, '0E');
 xiCert($keys, 'c2pa-int', 'Throw-away Intermediate (x509 identity, C2PA)', 'ca', 'c2pa-root', '1E');
 xiCert($keys, 'signer', 'Signer (x509 identity)', 'leaf', 'c2pa-int', '2E');
@@ -236,6 +242,8 @@ xiCert($keys, 'actor-p256', 'Named Actor (x509 identity, P-256)', 'actor', 'cawg
 xiCert($keys, 'actor-ed25519', 'Named Actor (x509 identity, Ed25519)', 'actor', 'cawg-int', '3F', 'ed25519');
 xiCert($keys, 'actor-email', 'Named Actor (x509 identity, emailProtection)', 'leaf', 'cawg-int', '4F');
 xiCert($keys, 'actor-noaki', 'Named Actor (x509 identity, no AKI)', 'actor-noaki', 'cawg-int', '5F');
+xiCert($keys, 'actor-smime', 'Named Actor (x509 identity, SMIME sponsor-validated)', 'actor-smime', 'cawg-int', '7F');
+xiCert($keys, 'actor-mailbox', 'Named Actor (x509 identity, SMIME mailbox-validated)', 'actor-mailbox', 'cawg-int', '8F');
 xiCert($keys, 'actor-expired', 'Named Actor (x509 identity, expired)', 'actor', 'cawg-int', '6F', 'p256', ['20200101000000Z', '20210101000000Z']);
 $c2paRoot = xiRead("{$keys}/c2pa-root.pem");
 $cawgRoot = xiRead("{$keys}/cawg-root.pem");
@@ -250,6 +258,8 @@ $files = [
     'x509-email.png' => ['fixture-unsigned.png', 'actor-email', 'es256'],
     'x509-no-aki.png' => ['fixture-unsigned.png', 'actor-noaki', 'es256'],
     'x509-expired.png' => ['fixture-unsigned.png', 'actor-expired', 'es256'],
+    'x509-smime.png' => ['fixture-unsigned.png', 'actor-smime', 'es256'],
+    'x509-smime-mailbox.png' => ['fixture-unsigned.png', 'actor-mailbox', 'es256'],
 ];
 foreach ($files as $name => [$source, $actor, $alg]) {
     xiSign($keys, $tool, "{$root}/tests/Fixtures/{$source}", "{$dir}/{$name}", $actor, $alg);

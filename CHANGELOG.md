@@ -52,6 +52,14 @@ verdict and now name what is wrong with it.
   and `bin/make-ica-variants.php`, which makes files that pass at run time
   and keeps no key.
 
+- **CAWG's interim S/MIME trust model** (SPEC-096 AC6, step 647): until
+  31 December 2027 23:59:59 UTC, or for an identity a trusted time stamp
+  places on or before that moment, an X.509 identity whose certificate has
+  the EKU emailProtection and one of the six S/MIME certificate policies of
+  CAWG 1.4 §8.2.4.1 (organization-, sponsor- or individual-validated) is
+  trusted under a `"cawg"` anchor too. A Mailbox-validated or legacy policy,
+  no policy, or a certificatePolicies extension that is empty, doubled or
+  unreadable is `cawg.x509.credential.untrusted`, the reason named.
 - **CAWG's X.509 identity is validated** (SPEC-096, step 646): an identity
   assertion signed with an X.509 certificate is no longer refused. Its
   certificate must follow the C2PA certificate profile with the EKU

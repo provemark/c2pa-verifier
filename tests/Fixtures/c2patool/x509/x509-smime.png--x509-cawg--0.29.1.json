@@ -1,0 +1,170 @@
+{
+  "active_manifest": "urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563",
+  "manifests": {
+    "urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563": {
+      "assertions": [
+        {
+          "created": true,
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.created",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"
+              }
+            ]
+          },
+          "label": "c2pa.actions.v2"
+        },
+        {
+          "data": {
+            "signature_info": {
+              "alg": "Es256",
+              "cert_serial_number": "127",
+              "common_name": "Named Actor (x509 identity, SMIME sponsor-validated)",
+              "issuer": "C2PA Verifier throw-away hierarchy"
+            },
+            "signer_payload": {
+              "referenced_assertions": [
+                {
+                  "hash": [
+                    150,
+                    181,
+                    196,
+                    171,
+                    137,
+                    122,
+                    170,
+                    23,
+                    248,
+                    126,
+                    162,
+                    117,
+                    43,
+                    50,
+                    18,
+                    75,
+                    99,
+                    102,
+                    85,
+                    34,
+                    152,
+                    165,
+                    146,
+                    0,
+                    35,
+                    233,
+                    119,
+                    86,
+                    89,
+                    233,
+                    141,
+                    99
+                  ],
+                  "url": "self#jumbf=c2pa.assertions/c2pa.hash.data"
+                }
+              ],
+              "role": [
+                "cawg.creator"
+              ],
+              "sig_type": "cawg.x509.cose"
+            }
+          },
+          "label": "cawg.identity"
+        }
+      ],
+      "claim_generator_info": [
+        {
+          "name": "c2pa-verifier x509 identity probes",
+          "org.contentauth.c2pa_rs": "0.92.8",
+          "version": "1"
+        }
+      ],
+      "claim_version": 2,
+      "instance_id": "xmp.iid:25d90486-ed09-49ac-acce-3875b2293dd3",
+      "label": "urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563",
+      "signature_info": {
+        "alg": "Es256",
+        "cert_serial_number": "46",
+        "common_name": "Signer (x509 identity)",
+        "issuer": "C2PA Verifier throw-away hierarchy"
+      },
+      "thumbnail": {
+        "format": "image/jpeg",
+        "identifier": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.assertions/c2pa.thumbnail.claim"
+      },
+      "title": "x509-smime.png"
+    }
+  },
+  "validation_results": {
+    "activeManifest": {
+      "failure": [],
+      "informational": [
+        {
+          "code": "signingCredential.ocsp.skipped",
+          "explanation": "OCSP fetching skipped",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.signature"
+        }
+      ],
+      "success": [
+        {
+          "code": "signingCredential.trusted",
+          "explanation": "signing certificate trusted, found in [system_anchors] trust anchors",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.insideValidity",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.validated",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.signature"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.actions.v2",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.assertions/c2pa.actions.v2"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.thumbnail.claim",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.assertions/c2pa.thumbnail.claim"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.hash.data",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.assertions/c2pa.hash.data"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/cawg.identity",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.assertions/cawg.identity"
+        },
+        {
+          "code": "assertion.dataHash.match",
+          "explanation": "data hash valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.assertions/c2pa.hash.data"
+        },
+        {
+          "code": "cawg.x509.credential.trusted",
+          "explanation": "signing certificate trusted, found in [] trust anchors",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.assertions/cawg.identity"
+        },
+        {
+          "code": "cawg.x509.signature.validated",
+          "explanation": "X.509 identity assertion signature validated",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.assertions/cawg.identity"
+        },
+        {
+          "code": "cawg.identity.well-formed",
+          "explanation": "CAWG X.509 identity signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:17d71535-0610-49a2-830d-7c591e68a563/c2pa.assertions/cawg.identity"
+        }
+      ]
+    },
+    "specVersion": "2.4.0",
+    "trustListUri": "system_anchors"
+  },
+  "validation_state": "Trusted"
+}
