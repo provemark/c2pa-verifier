@@ -1,0 +1,307 @@
+# SPEC-096: The identity of the signer — a CAWG identity assertion with an X.509 certificate
+
+| Field      | Value                                             |
+|------------|---------------------------------------------------|
+| Status     | draft                                             |
+| Author     | Maurice van Loon                                  |
+| Approved   | —                                                 |
+| Supersedes | —                                                 |
+
+> Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
+> `implemented` (Traceability filled). No implementation code while `draft`.
+> Only the Traceability section of an `approved` spec may change without a new
+> approval; everything else needs a proposed amendment.
+
+## Problem
+
+A CAWG identity assertion names an actor (a person or an organisation) and
+binds them to a list of assertions in a C2PA manifest. It does so with one of
+two credentials. The identity claims aggregation credential is validated
+since SPEC-095. The other is `cawg.x509.cose`: the named actor signs the
+assertion's `signer_payload` with their own X.509 certificate, as a C2PA
+claim generator signs a claim (CAWG Identity Assertion 1.4 §8.2, pinned by
+SPEC-095 amendment 9).
+
+This verifier refuses every `cawg.x509.cose` assertion today
+(`general.error`, SPEC-095 AC8): the file is `Invalid` whatever the
+assertion holds. It is the CAWG credential `c2pa-rs` writes in its own
+examples (`C_with_CAWG_data.jpg`, seven of its `validation_method` images),
+and the one CAWG 1.4 §8.2.4.1 opens to S/MIME certificates of news
+publishers until 31 December 2027.
+
+What goes wrong without it: a sound identity assertion cannot be told from a
+broken one, and a verifier that would accept it without these checks would
+call a forged identity valid.
+
+## Scope
+
+**In scope** (CAWG Identity Assertion 1.4)
+
+- **The assertion** with `signer_payload.sig_type` `cawg.x509.cose` (§8.2),
+  its envelope as SPEC-095 AC7 and amendment 12 check it, in the active
+  manifest and every manifest the graph reaches, an `__n` instance included.
+- **The COSE signature** (§8.2.1, §8.2.2.1): a `COSE_Sign1` whose payload is
+  `signer_payload` in CBOR core deterministic encoding (RFC 8949 §4.2.1),
+  detached or attached as C2PA §13.2 allows for a claim; the algorithm on the
+  allowed or deprecated list of C2PA §13.2, else
+  `cawg.x509.algorithm.unsupported`; the signature checked with the end-entity
+  certificate of `x5chain`, `cawg.x509.signature.validated` or
+  `cawg.x509.signature.mismatch`. The certificate profile of C2PA §14.5
+  (SPEC-015 and its amendments) applies to the named actor's certificate.
+- **Trust** (§8.2.2.1, §8.2.4): a chain from the certificate to an anchor of
+  a `"cawg"` entry in the trust settings (SPEC-031), with the EKU
+  `id-kp-documentSigning` (1.3.6.1.5.5.7.3.36), and the entry's `notBefore` /
+  `notAfter` if it has them; `cawg.x509.credential.trusted` or
+  `cawg.x509.credential.untrusted`.
+- **The interim trust model** (§8.2.4.1): until 31 December 2027 23:59:59
+  UTC, or for an assertion a trusted time stamp places on or before that
+  moment, a certificate with `id-kp-emailProtection` and one of the six
+  S/MIME certificate policies of §8.2.4.1 is accepted too, under a `"cawg"`
+  anchor. The lists §8.2.4.1 names (Mozilla's S/MIME roots, IPTC's) are the
+  caller's to give as `"cawg"` anchors; nothing is fetched.
+- **Time** (§8.2.2.2): a `sigTst2` header in the identity assertion's
+  `COSE_Sign1`, one token, validated as SPEC-016/SPEC-017 validate the claim's
+  (TSA trust, imprint over the `COSE_Sign1` signature, validity), with the
+  `cawg.x509.time_stamp.*` codes, every fault informational and the time
+  stamp then ignored; otherwise the C2PA manifest's own trusted time stamp
+  (§8.2.2.2.1, the time-stamp mapping; SPEC-064 for a time-stamp assertion); otherwise the validation time:
+  `cawg.x509.signature.inside_validity` or `.outside_validity`. A `sigTst`
+  (v1) is never accepted (§8.2.1, §8.2.2.2).
+- **Revocation** (§8.2.2.3): OCSP responses stapled in the identity
+  assertion's `rVals`, and those of certificate status assertions in the
+  store, judged as SPEC-030 judges the claim signer's:
+  `cawg.x509.ocsp.not_revoked`, `cawg.identity.credential_revoked`,
+  `cawg.x509.ocsp.unknown`; none found: `cawg.x509.ocsp.skipped`, since this
+  verifier never queries a responder.
+- **The outcome** (§7.2, §9.3.1): `cawg.identity.trusted` for a sound
+  assertion from a trusted certificate, `cawg.identity.well-formed` for a
+  sound one without that trust; never either beside a failure of the
+  assertion. A manifest that failed is not interpreted (§9.4.6, as SPEC-095
+  amendment 6).
+- **The status codes** of §7.2 and §8.2.2.4 this needs, with the `url` of
+  SPEC-095 AC12: a contract change (new `StatusCode` cases).
+
+**Out of scope** (each needs its own spec or amendment)
+
+- Querying an OCSP responder or fetching any list (§8.2.2.3.2): never.
+- `cawg.x509.time_of_signing.*` (§8.2.2.2.3, the `iat` header): a MAY;
+  proposed for later.
+- `cawg.identity.sig_type.unknown` (§7.1) for a `sig_type` that is neither
+  credential: today `general.error` only; `c2patool` 0.29.1 reports the code
+  and keeps `Valid`. A separate, small amendment of SPEC-095.
+- The named actor in the report beyond codes and explanations, and the
+  logo of §8.2.3: the later spec for the identity in the report.
+
+## Behavior
+
+- **AC1 — a sound assertion from a trusted certificate**
+  - Given a file made at run time whose identity assertion is signed by a
+    throw-away certificate with `id-kp-documentSigning` under a `"cawg"`
+    anchor
+  - When it is verified with those settings
+  - Then `cawg.x509.signature.validated`, `cawg.x509.credential.trusted`,
+    `cawg.identity.trusted`, and the file's state as its C2PA validation
+    gives it
+
+- **AC2 — the same without the anchor** *(open question 1, decided)*
+  - Given AC1's file
+  - When it is verified without a `"cawg"` anchor
+  - Then `cawg.x509.credential.untrusted` and `cawg.identity.well-formed`,
+    and a `Trusted` file is `Valid`
+
+- **AC3 — a broken signature** *(error path)*
+  - Given AC1's file with one bit of the identity signature flipped, and one
+    whose `signer_payload` was changed after signing
+  - When it is verified
+  - Then `Invalid` with `cawg.x509.signature.mismatch`, and no
+    `cawg.identity.trusted` or `.well-formed`
+
+- **AC4 — an algorithm not allowed** *(error path)*
+  - Given `x509_algorithm_unsupported.jpg`
+  - When it is verified
+  - Then `Invalid` with `cawg.x509.algorithm.unsupported`
+
+- **AC5 — the certificate's profile and EKU** *(error path)*
+  - Given run-time files whose certificate has no `documentSigning` EKU,
+    breaks the profile of C2PA §14.5, or is outside its validity at the
+    validation time without a time stamp
+  - When it is verified
+  - Then `cawg.x509.credential.untrusted` (EKU, profile) or
+    `cawg.x509.signature.outside_validity` (time), each as its own case
+
+- **AC6 — the interim S/MIME model**
+  - Given a certificate with `id-kp-emailProtection` and one of §8.2.4.1's
+    policies under a `"cawg"` anchor, and one with a Mailbox-validated policy
+  - When it is verified before and after 31 December 2027 23:59:59 UTC, with
+    and without a trusted time stamp before that moment
+  - Then trusted only before that moment or with such a time stamp, and only
+    with an accepted policy
+
+- **AC7 — the time stamp** *(error path)*
+  - Given run-time files with a sound `sigTst2`, one with two tokens, one
+    whose imprint does not match, one from a TSA without trust, and one with
+    a `sigTst` (v1)
+  - When it is verified
+  - Then `cawg.x509.time_stamp.trusted` and `.validated` for the sound one,
+    and for the others the informational code of §8.2.2.2.2 (`.malformed`,
+    `.mismatch`, `.untrusted`), the time stamp ignored, the validity judged
+    at the validation time
+
+- **AC8 — revocation** *(error path)*
+  - Given run-time files with a stapled OCSP response `good`, `revoked`
+    before the time stamp, `unknown`, and none
+  - When it is verified
+  - Then `cawg.x509.ocsp.not_revoked`; `Invalid` with
+    `cawg.identity.credential_revoked`; `cawg.x509.ocsp.unknown`;
+    `cawg.x509.ocsp.skipped`
+
+- **AC9 — `c2pa-rs`'s images** *(error path)*
+  - Given `C_with_CAWG_data.jpg` and the seven `cawg.x509.cose` images of
+    `tests/Fixtures/cawg-identity/validation_method/`
+  - When they are verified without a `"cawg"` anchor
+  - Then their envelope codes as today (SPEC-095 AC7), and each failure of
+    the assertion makes the file `Invalid` *(open question 5, decided)*
+
+- **AC10 — a manifest that failed is not interpreted** (§9.4.6)
+  - Given AC1's file with one pixel byte changed
+  - When it is verified
+  - Then the C2PA failure, and no `cawg.identity.trusted` or `.well-formed`
+
+- **AC11 — bounds** *(error path)*
+  - Given an identity `COSE_Sign1` over the bounds the claim's has
+    (SPEC-008's `COSE_Sign1`, SPEC-014's chain, SPEC-047's `x5chain`), or an
+    `rVals` over SPEC-030's
+  - When it is verified
+  - Then `Invalid` without parsing past the bound
+
+## References
+
+- Specification: CAWG Identity Assertion 1.4 (DIF ratified 2026-12-09)
+  §5.2, §7.1, §7.2, §8.2, §8.2.1, §8.2.2.1–§8.2.2.4, §8.2.4, §8.2.4.1,
+  §9.3.1, §9.4.6; C2PA 2.5 §13.2 (algorithms), §14.5 (certificate profile),
+  §15.7–§15.9 (signature, time stamp, revocation of a claim, which §8.2.2
+  adapts); RFC 8949 §4.2.1; RFC 9052; RFC 3161; RFC 6960.
+- Oracle: `c2patool` 0.29.1. `c2pa-rs` 0.92.1 cites CAWG 1.3 for these codes
+  (`identity/x509/x509_status_remap.rs`); 1.4 changed only the untrusted
+  outcome and the interim date.
+- **Measured (2026-12-24)**, `c2patool` 0.29.1, no trust settings, active
+  manifest, `cawg.*` codes:
+
+  | file | state | codes |
+  |---|---|---|
+  | `C_with_CAWG_data.jpg` | `Valid` | `x509.signature.validated`, `identity.well-formed`; failure `x509.credential.untrusted` |
+  | `duplicate_assertion_reference.jpg` | `Valid` | the same, and failure `identity.assertion.duplicate` |
+  | `extra_assertion_claim_v1.jpg` | `Valid` | the same, and failure `identity.assertion.mismatch` |
+  | `extra_field.jpg` | `Valid` | `signature.validated`, `well-formed`; failure `credential.untrusted` |
+  | `no_hard_binding.jpg` | `Valid` | the same, and failure `identity.hard_binding_missing` |
+  | `pad1_invalid.jpg`, `pad2_invalid.jpg` | `Valid` | the same, and failure `identity.pad.invalid` |
+  | `x509_algorithm_unsupported.jpg` | `Valid` | failure `x509.algorithm.unsupported` |
+  | `invalid_sig_type.jpg` | `Valid` | failure `identity.sig_type.unknown` |
+  | `malformed_cbor.jpg` | `Invalid` | (`assertion.required.missing`) |
+
+  So `c2patool` never lowers the state for a `cawg.x509.cose` failure, and
+  gives `well-formed` beside an envelope failure; for an ICA failure it does
+  lower it (SPEC-095). This verifier today: every one of them `Invalid`
+  (`general.error`).
+- `c2pa-rs` 0.92.1 (read): the X.509 codes come from remapping the C2PA codes
+  of its shared COSE check (`x509_status_remap.rs`), including
+  `cawg.x509.credential.invalid` for a certificate profile violation, a code
+  CAWG 1.3 and 1.4 do not define.
+- Reasoned: that the C2PA machinery for a claim signature (chain, profile,
+  RFC 3161, OCSP) can serve the identity signature with the substitutions of
+  §8.2.1, since §8.2.2 is written as an adaptation of C2PA §15.7–§15.9.
+
+## API sketch
+
+No new public class. New `StatusCode` cases (the contract grows; gathered
+into the next minor with SPEC-095's; SPEC-025 amendment):
+
+```php
+// Provemark\C2paVerifier\Report\StatusCode
+case CawgIdentityTrusted = 'cawg.identity.trusted';
+case CawgIdentityWellFormed = 'cawg.identity.well-formed';
+case CawgIdentityCredentialRevoked = 'cawg.identity.credential_revoked';
+case CawgX509AlgorithmUnsupported = 'cawg.x509.algorithm.unsupported';
+case CawgX509CredentialTrusted = 'cawg.x509.credential.trusted';
+case CawgX509CredentialUntrusted = 'cawg.x509.credential.untrusted';
+case CawgX509SignatureValidated = 'cawg.x509.signature.validated';
+case CawgX509SignatureMismatch = 'cawg.x509.signature.mismatch';
+case CawgX509SignatureInsideValidity = 'cawg.x509.signature.inside_validity';
+case CawgX509SignatureOutsideValidity = 'cawg.x509.signature.outside_validity';
+// and the cawg.x509.time_stamp.* (7) and cawg.x509.ocsp.* (4) codes of §8.2.2.4
+```
+
+Internally a `Cawg\X509IdentityCheck`, beside `IcaCredentialCheck`, reusing
+the claim signature's chain, profile, time-stamp and OCSP checks.
+
+## Open questions
+
+1. **A certificate without a chain to a `"cawg"` anchor** (decided by
+   Maurice, 2026-12-24: the proposal). 1.4
+   §8.2.2.1: the validator issues `cawg.x509.credential.untrusted`, a failure
+   code, which "does not, on its own, reject the identity assertion"; the
+   outcome is `well-formed`. Proposal: as an ICA issuer not listed (SPEC-095
+   amendment 4) and a C2PA signer not trusted (C2PA §13.3): the code is
+   reported as a failure, and a file that would be `Trusted` is `Valid`.
+   `c2patool` 0.29.1: the same code, state unchanged.
+2. **`cawg.x509.credential.invalid`** (non-blocker). `c2pa-rs` issues it for
+   a certificate that breaks the profile; 1.4 does not define it, and gives
+   `credential.untrusted` for any chain that "cannot be verified".
+   Proposal: issue only the codes of 1.4; a profile violation is
+   `credential.untrusted`, its explanation naming the rule; the difference in
+   `docs/comparison.md`.
+3. **Revocation without the network** (non-blocker). Proposal: stapled and
+   store OCSP responses only; none found is `cawg.x509.ocsp.skipped`
+   (informational), as §8.2.2.3.2 allows ("this query is optional").
+4. **The interim S/MIME model** (non-blocker). Proposal: as 1.4 writes it,
+   the cut-off 31 December 2027 23:59:59 UTC against the validation time or a
+   trusted time stamp, and the six policies only; the anchors are the
+   caller's `"cawg"` entries.
+5. **A failure of a `cawg.x509.cose` assertion and the state** (decided by
+   Maurice, 2026-12-24: the proposal).
+   `c2patool` 0.29.1 keeps `Valid` for every one (measured above), where for
+   an ICA failure it gives `Invalid`. 1.4 calls them failure codes and says
+   such an assertion "MUST be rejected" (§8.2.2.1, mismatch, algorithm,
+   outside validity). Proposal: `Invalid`, as for the ICA (SPEC-095 AC6):
+   treating the two credentials alike, and following the text, since no
+   reason for `c2pa-rs`'s difference was found in its code; recorded in
+   `docs/comparison.md`.
+6. **Which bytes are signed** (non-blocker). §8.2.1: `signer_payload` in
+   core deterministic encoding. Proposal: verify over the bytes of
+   `signer_payload` exactly as the assertion holds them, and treat bytes that
+   are not core deterministic as `cawg.identity.cbor.invalid`; to measure
+   first on `c2pa-rs`'s images.
+7. **`cawg.identity.well-formed` beside an envelope failure** (non-blocker).
+   `c2patool` gives both; 1.4 defines `well-formed` as "validated".
+   Proposal: never beside a failure of the assertion.
+
+## Build order (proposed, each its own step)
+
+1. The status codes and the run-time file maker (a throw-away CA, a
+   `documentSigning` signer, nothing kept), with `c2patool`'s answers.
+2. The signature and the algorithm (AC3, AC4), with the refusal lifted for
+   assertions that use none of what is not yet built.
+3. Trust, EKU and profile (AC1, AC2, AC5), the outcome codes, §9.4.6 (AC10).
+4. The interim S/MIME model (AC6).
+5. `sigTst2` and the time-stamp mapping (AC7).
+6. Revocation (AC8).
+7. `c2pa-rs`'s images, bounds, the comparison and the closing measurement
+   (AC9, AC11).
+
+## Traceability
+
+Filled when status becomes `implemented`.
+
+| Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
+|----------------------|-----------------------------|----------------------|
+| AC1                  | —                           | —                    |
+| AC2                  | —                           | —                    |
+| AC3                  | —                           | —                    |
+| AC4                  | —                           | —                    |
+| AC5                  | —                           | —                    |
+| AC6                  | —                           | —                    |
+| AC7                  | —                           | —                    |
+| AC8                  | —                           | —                    |
+| AC9                  | —                           | —                    |
+| AC10                 | —                           | —                    |
+| AC11                 | —                           | —                    |

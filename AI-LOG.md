@@ -13318,3 +13318,10 @@ README are where the disclosure lives.
 - Produced: SPEC-095 amendment 12 (AC7); `src/Cawg/IdentityAssertion.php` (empty `sig_type`, `role`, `pad2` refused); `bin/make-ica-variants.php` with `ica-empty-role.png`, all ICA fixtures and `c2patool` 0.29.1 answers made again; tests in `IdentityEnvelopeTest`, `IcaEndToEndTest`; `CHANGELOG.md`, `docs/comparison.md`; `notes/step-641-cddl-minimums.md`, `NOTES.md`.
 - Measured: `max-tstr-length` in the C2PA 2.5 specification's HTML (120 uses, no value); red before the change; four mutations caught; the test against `c2patool`'s answer for `no_hard_binding.jpg` caught a first version that made an empty `referenced_assertions` `cbor.invalid`; `c2patool` 0.29.1 on the new file (`Trusted`); corpus before/after (8,980 runs a side, no state moves); `composer check` (2,125 passed). / Reasoned: that `c2pa-rs`'s `hard_binding_missing` for an empty list is a deliberate choice (its own test file), so followed.
 - Decided by Maurice: build 641; push it.
+
+## 2026-12-24 — Step 642: SPEC-096 (the X.509 identity) as a draft
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "leg de volgende stap uit", then "ja, doe 642".
+- Produced: `specs/SPEC-096-cawg-x509-identity.md` (draft), a row in `docs/milestones.md`, `notes/step-642-spec-096-draft.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1 on `C_with_CAWG_data.jpg` and the nine `validation_method` images, no settings (state and `cawg.*` codes); this verifier's answers on three of them. / Reasoned: from CAWG 1.4 §7.2, §8.2, §9.3.1 and `c2pa-rs` 0.92.1 `x509_status_remap.rs`: the scope, the criteria and seven open questions.
+- Decided by Maurice: write the draft; open questions 1 and 5 as proposed (an untrusted X.509 signer keeps a file at `Valid`; a failure of the assertion makes it `Invalid`, where `c2patool` keeps `Valid`); push. Approval of the spec and the other questions still his.
