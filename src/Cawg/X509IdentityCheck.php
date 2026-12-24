@@ -11,6 +11,9 @@ use Provemark\C2paVerifier\Cose\CoseSign1;
 use Provemark\C2paVerifier\Cose\SignatureVerifier;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
+use Provemark\C2paVerifier\Timestamp\TimestampCheck;
+use Provemark\C2paVerifier\Timestamp\TimestampException;
+use Provemark\C2paVerifier\Timestamp\TimestampHeader;
 use Provemark\C2paVerifier\Trust\Certificate;
 use Provemark\C2paVerifier\Trust\CertificateExtensions;
 use Provemark\C2paVerifier\Trust\CertificateProfileCheck;
@@ -59,6 +62,7 @@ final readonly class X509IdentityCheck
         private SignatureVerifier $signatures = new SignatureVerifier,
         private ChainCheck $chains = new ChainCheck,
         private CertificateProfileCheck $profile = new CertificateProfileCheck,
+        private TimestampCheck $timestamps = new TimestampCheck,
     ) {}
 
     /**
@@ -85,8 +89,12 @@ final readonly class X509IdentityCheck
         if ($chain === []) {
             return $statuses;   // the signature check said so
         }
-        $time = $manifestTime ?? $at ?? time();
-        $statuses = [...$statuses, $this->trust($chain, $settings, $url, $label, $time, $at ?? time(), $manifestTime), ...self::validity($chain, $url, $label, $time, $manifestTime !== null)];
+        // the identity's own time stamp first, else the manifest's (§8.2.2.2), else the validation time
+        [$stampStatuses, $ownTime] = $this->timeStamp($cose, $settings, $url, $label);
+        $stamped = $ownTime ?? $manifestTime;
+        $time = $stamped ?? $at ?? time();
+        $source = $ownTime !== null ? "the identity's own trusted time stamp" : ($manifestTime !== null ? "the manifest's trusted time stamp" : null);
+        $statuses = [...$statuses, ...$stampStatuses, $this->trust($chain, $settings, $url, $label, $time, $at ?? time(), $stamped), ...self::validity($chain, $url, $label, $time, $source)];
 
         if ($envelopeFailed || $manifestFailed) {
             return $statuses;
@@ -205,6 +213,65 @@ final readonly class X509IdentityCheck
     }
 
     /**
+     * The identity's own time stamp (CAWG 1.4 §8.2.2.2): a sigTst2 header in either bucket, one token, judged as the
+     * claim's is (SPEC-017: the CMS signature, the imprint over the identity's signature, the TSA's validity and
+     * its chain to a TSA anchor), its codes renamed cawg.x509.time_stamp.*, all informational. Its time counts only
+     * when it is trusted and validated; otherwise neither of those two codes is given and the stamp is ignored. A
+     * v1 sigTst is never valid (§8.2.1, §8.2.2.2): malformed, beside whatever sigTst2 gives.
+     *
+     * @return array{0: list<ValidationStatus>, 1: int|null} the codes and the trusted time, if any
+     */
+    private function timeStamp(CoseSign1 $cose, ?TrustSettings $settings, string $url, string $label): array
+    {
+        $malformed = static fn (string $why): ValidationStatus => new ValidationStatus(StatusCode::CawgX509TimeStampMalformed, $url, sprintf('the time stamp of %s is ignored: %s', $label, $why));
+        $statuses = [];
+        if (array_key_exists('sigTst', $cose->protected) || array_key_exists('sigTst', $cose->unprotected)) {
+            $statuses[] = $malformed('it carries a v1 time stamp (sigTst), which an identity assertion must not (CAWG 1.4 §8.2.1) and a validator holds invalid (§8.2.2.2)');
+        }
+        $buckets = array_values(array_filter([$cose->protected, $cose->unprotected], static fn (array $bucket): bool => array_key_exists('sigTst2', $bucket)));
+        if ($buckets === []) {
+            return [$statuses, null];
+        }
+        if (count($buckets) === 2) {
+            return [[...$statuses, $malformed('sigTst2 is in both the protected and the unprotected header')], null];
+        }
+        try {
+            $header = TimestampHeader::fromUnprotected(['sigTst2' => $buckets[0]['sigTst2']]);
+        } catch (TimestampException $e) {
+            return [[...$statuses, $malformed($e->getMessage())], null];
+        }
+        if ($header === null) {
+            return [$statuses, null];
+        }
+        if (count($header->tokens) > 1) {
+            return [[...$statuses, $malformed(sprintf('its sigTst2 header carries %d tokens, where CAWG 1.4 §8.2.2.2.1 expects one', count($header->tokens)))], null];
+        }
+        $result = $this->timestamps->checkHeader($header, $cose, '', $settings, $url);
+        $trusted = $result->trustedTime();
+        $judged = [];
+        foreach ($result->statuses as $status) {
+            $code = match ($status->code) {
+                StatusCode::TimeStampTrusted => StatusCode::CawgX509TimeStampTrusted,
+                StatusCode::TimeStampValidated => StatusCode::CawgX509TimeStampValidated,
+                StatusCode::TimeStampMismatch => StatusCode::CawgX509TimeStampMismatch,
+                StatusCode::TimeStampUntrusted => StatusCode::CawgX509TimeStampUntrusted,
+                StatusCode::TimeStampOutsideValidity => StatusCode::CawgX509TimeStampOutsideValidity,
+                default => StatusCode::CawgX509TimeStampMalformed,
+            };
+            // trusted and validated only together, for a time stamp that counts (§8.2.2.2.2)
+            if ($trusted === null && in_array($code, [StatusCode::CawgX509TimeStampTrusted, StatusCode::CawgX509TimeStampValidated], true)) {
+                continue;
+            }
+            $judged[] = new ValidationStatus($code, $url, sprintf('the time stamp of %s%s: %s', $label, $trusted === null ? ' is ignored' : '', $status->explanation));
+        }
+        if ($trusted === null && $judged === []) {
+            $judged[] = new ValidationStatus(StatusCode::CawgX509TimeStampUntrusted, $url, sprintf('the time stamp of %s is ignored: its TSA is not trusted, as trust is not verified (CAWG 1.4 §8.2.2.2.2)', $label));
+        }
+
+        return [[...$statuses, ...$judged], $trusted];
+    }
+
+    /**
      * Why the interim model of §8.2.4.1 does not admit $leaf, which has emailProtection; null when it does: validated
      * on or before 31 December 2027 23:59:59 UTC or a trusted time stamp on or before it, and one of the six S/MIME
      * policies. A certificatePolicies extension that is empty, doubled or unreadable admits nothing (as c2pa-rs).
@@ -238,7 +305,7 @@ final readonly class X509IdentityCheck
      * @param  non-empty-list<Certificate>  $chain
      * @return list<ValidationStatus>
      */
-    private static function validity(array $chain, string $url, string $label, int $at, bool $stamped): array
+    private static function validity(array $chain, string $url, string $label, int $at, ?string $source): array
     {
         foreach ($chain as $certificate) {
             if ($at < $certificate->validFrom || $at > $certificate->validTo) {
@@ -248,20 +315,20 @@ final readonly class X509IdentityCheck
                     $label,
                     $at < $certificate->validFrom ? 'not yet valid' : 'expired',
                     gmdate('Y-m-d\TH:i:s\Z', $at),
-                    $stamped ? "the manifest's trusted time stamp" : 'the validation time, no trusted time stamp',
+                    $source ?? 'the validation time, no trusted time stamp',
                     gmdate('Y-m-d\TH:i:s\Z', $certificate->validFrom),
                     gmdate('Y-m-d\TH:i:s\Z', $certificate->validTo),
                 ))];
             }
         }
 
-        return $stamped ? [] : [new ValidationStatus(StatusCode::CawgX509SignatureInsideValidity, $url, sprintf('no trusted time stamp, and every certificate in the x5chain of %s is valid at the validation time %s', $label, gmdate('Y-m-d\TH:i:s\Z', $at)))];
+        return $source !== null ? [] : [new ValidationStatus(StatusCode::CawgX509SignatureInsideValidity, $url, sprintf('no trusted time stamp, and every certificate in the x5chain of %s is valid at the validation time %s', $label, gmdate('Y-m-d\TH:i:s\Z', $at)))];
     }
 
     /**
      * What this verifier does not validate yet in an X.509 identity's COSE_Sign1, as a phrase; null when nothing:
-     * a time stamp of its own (sigTst2, or the v1 sigTst) and revocation values (rVals), in either bucket. A
-     * COSE_Sign1 that does not read is null: the signature check reports it, as a failure.
+     * revocation values (rVals), in either bucket. Its own time stamp is validated since step 648. A COSE_Sign1
+     * that does not read is null: the signature check reports it, as a failure.
      */
     public static function unvalidated(string $signature): ?string
     {
@@ -270,7 +337,7 @@ final readonly class X509IdentityCheck
         } catch (CoseException) {
             return null;
         }
-        foreach (['sigTst2' => 'a time stamp of its own (sigTst2)', 'sigTst' => 'a v1 time stamp (sigTst)', 'rVals' => 'revocation values (rVals)'] as $header => $phrase) {
+        foreach (['rVals' => 'revocation values (rVals)'] as $header => $phrase) {
             if (array_key_exists($header, $cose->otherHeaders)) {
                 return $phrase;
             }

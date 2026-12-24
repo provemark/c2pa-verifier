@@ -26,6 +26,20 @@ declare(strict_types=1);
  *   x509-smime.png          the named actor's EKU is emailProtection, with the certificate policy
  *                           Sponsor-validated Multipurpose (2.23.140.1.5.3.2), one of the six §8.2.4.1 accepts
  *   x509-smime-mailbox.png  the same with Mailbox-validated Multipurpose (2.23.140.1.5.1.2), which it does not
+ * For the identity's own time stamp (step 648, CAWG 1.4 §8.2.2.2): c2patool 0.29.1 writes none (its CAWG signer
+ * drops tsa_url), so a token from a throw-away TSA (`openssl ts -reply`, P-256, EKU timeStamping) over the
+ * identity's signature (the sigTst2 countersignature of C2PA §10.3.2.5) is put in the identity's unprotected
+ * header afterwards. The room comes from pad1 (CAWG 1.4 §5.2) and then from the pad of the claim signature's
+ * unprotected header (c2pa-rs reserves both): the manifest store keeps its length, so the hard binding, the
+ * identity's references and its signature stay as they were; the boxes' lengths and the identity's hash in the
+ * claim are made right and the claim is signed again, as for the altered files above:
+ *   x509-tst.png          x509-es256.png's actor, a sound sigTst2 (one token, the TSA certificate in it)
+ *   x509-tst-short.png    an actor whose certificate ended two minutes after signing, a sound sigTst2 from
+ *                         inside that time
+ *   x509-tst-two.png      two tokens in sigTst2 (without certificates, for room)
+ *   x509-tst-imprint.png  one token over other bytes than the signature
+ *   x509-tst-v1.png       the sound token under the v1 header sigTst
+ * x509-cawg-tsa.settings.json is x509-cawg with the TSA root as a "tsa" entry (x509-tsa-root.pem).
  *
  * Usage: php bin/make-x509-identity-variants.php <scratch-dir> <c2patool-0.29.1>
  * The keys live in a scratch directory for the run and are deleted before it ends. Tooling, not the verification
@@ -49,6 +63,7 @@ use Provemark\C2paVerifier\Jumbf\JumbfParser;
 use Provemark\C2paVerifier\Jumbf\Superbox;
 use Provemark\C2paVerifier\Manifest\Manifest;
 use Provemark\C2paVerifier\Manifest\ManifestStore;
+use Provemark\C2paVerifier\Timestamp\TimestampCheck;
 
 /** @var list<string> $argv */
 $argv = $_SERVER['argv'];
@@ -91,15 +106,16 @@ function xiSh(string ...$parts): string
  * A key (P-256 or Ed25519) and its certificate, self-signed or issued by $issuer; the key also as PKCS#8.
  *
  * @param  array{0: string, 1: string}|null  $dates  notBefore and notAfter as YYYYMMDDHHMMSSZ; null = from now, ten years
+ * @param  string|null  $subject  the whole subject; null = the throw-away hierarchy's names with $cn
  */
-function xiCert(string $keys, string $name, string $cn, string $section, ?string $issuer, string $serial, string $curve = 'p256', ?array $dates = null): void
+function xiCert(string $keys, string $name, string $cn, string $section, ?string $issuer, string $serial, string $curve = 'p256', ?array $dates = null, ?string $subject = null): void
 {
     if ($curve === 'ed25519') {
         xiRun(xiSh('openssl', 'genpkey', '-algorithm', 'ed25519', '-out', "{$keys}/{$name}.key"));
     } else {
         xiRun(xiSh('openssl', 'ecparam', '-genkey', '-name', 'prime256v1', '-noout', '-out', "{$keys}/{$name}.key"));
     }
-    $subject = "/O=C2PA Verifier throw-away hierarchy/OU=FOR TESTING ONLY/CN={$cn}";
+    $subject ??= "/O=C2PA Verifier throw-away hierarchy/OU=FOR TESTING ONLY/CN={$cn}";
     if ($issuer === null) {
         xiRun(xiSh('openssl', 'req', '-x509', '-new', '-key', "{$keys}/{$name}.key", '-subj', $subject, '-days', '3650', '-set_serial', '0x'.$serial, '-config', "{$keys}/ext.cnf", '-extensions', $section, '-out', "{$keys}/{$name}.pem"));
     } else {
@@ -215,6 +231,162 @@ function xiAlter(string $file, Closure $alter, string $key): string
     return xiCrc($file);
 }
 
+function xiBstr(string $b): string
+{
+    $n = strlen($b);
+
+    return match (true) {
+        $n < 24 => chr(0x40 + $n).$b,
+        $n < 256 => "\x58".chr($n).$b,
+        default => "\x59".pack('n', $n).$b,
+    };
+}
+
+/** The big-endian 16-bit number at $at */
+function xiU16(string $bytes, int $at): int
+{
+    return (ord($bytes[$at]) << 8) | ord($bytes[$at + 1]);
+}
+
+/** The longest run of zeros whose byte string, head included, takes at most $room bytes */
+function xiPadLength(int $room): int
+{
+    for ($n = $room; $n >= 0; $n--) {
+        if (strlen(xiBstr(str_repeat("\x00", $n))) <= $room) {
+            return $n;
+        }
+    }
+    throw new RuntimeException("no byte string fits in {$room} bytes");
+}
+
+/** $bytes with the big-endian 32-bit box length at $at changed by $by */
+function xiLength(string $bytes, int $at, int $by): string
+{
+    return substr($bytes, 0, $at).pack('N', bU32($bytes, $at) + $by).substr($bytes, $at + 4);
+}
+
+/**
+ * The signed PNG $file with its identity assertion's content changed by $alter, which may make it longer: the
+ * pad of the claim signature's unprotected header shrinks by as much, so the manifest store keeps its length. The
+ * lengths of the identity's boxes, the assertion store and the signature's boxes are made right, the identity's
+ * hash in the claim recomputed and the claim signed again (ES256) with the C2PA signer's $key.
+ *
+ * @param  Closure(string): string  $alter  the assertion's superbox content in, the altered content out
+ */
+function xiGrow(string $file, Closure $alter, string $key): string
+{
+    [$manifest, $store] = xiManifest($file);
+    $identity = null;
+    foreach ($manifest->assertionStore->children as $child) {
+        if ($child instanceof Superbox && $child->description->label === 'cawg.identity') {
+            $identity = $child;
+        }
+    }
+    $signature = null;
+    foreach ($manifest->box->children as $child) {
+        if ($child instanceof Superbox && $child->description->label === 'c2pa.signature') {
+            $signature = $child;
+        }
+    }
+    if ($identity === null || $signature === null || $signature->offset < $identity->offset) {
+        throw new RuntimeException('no cawg.identity before a c2pa.signature');
+    }
+    $payload = substr($store, $identity->offset + 8, $identity->length - 8);
+    $newPayload = $alter($payload);
+    $grown = strlen($newPayload) - strlen($payload);
+
+    // the claim signature's pad gives the room, from the back of the store forward so the offsets hold
+    $cborAt = $signature->offset + 8 + bU32($store, $signature->offset + 8);
+    $padAt = strpos($store, "\x63pad\x59", $cborAt);
+    if ($padAt === false || $padAt > $signature->offset + $signature->length) {
+        throw new RuntimeException('no pad of two-byte length in the claim signature');
+    }
+    $padLength = xiU16($store, $padAt + 5);
+    $n = xiPadLength(3 + $padLength - $grown);
+    if (strlen(xiBstr(str_repeat("\x00", $n))) !== 3 + $padLength - $grown) {
+        throw new RuntimeException(sprintf('the claim signature\'s pad (%d bytes) cannot give %d bytes exactly', $padLength, $grown));
+    }
+    $store = substr($store, 0, $padAt + 4).xiBstr(str_repeat("\x00", $n)).substr($store, $padAt + 7 + $padLength);
+    $store = xiLength(xiLength($store, $cborAt, -$grown), $signature->offset, -$grown);
+    // the identity: its content, its cbor box (after the description box), itself, the assertion store
+    $store = substr($store, 0, $identity->offset + 8).$newPayload.substr($store, $identity->offset + $identity->length);
+    $store = xiLength($store, $identity->offset + 8 + bU32($store, $identity->offset + 8), $grown);
+    $store = xiLength(xiLength($store, $identity->offset, $grown), $manifest->assertionStore->offset, $grown);
+    // the hash over the content as it now stands, its cbor box's length included
+    xiSwap($store, hash('sha256', $payload, true), hash('sha256', substr($store, $identity->offset + 8, $identity->length - 8 + $grown), true));
+    $file = pngWithStore($file, $store);
+
+    [$manifest] = xiManifest($file);
+    $claimSignature = $manifest->signatureBytes();
+    if (substr($claimSignature, -66, 2) !== "\x58\x40") {
+        throw new RuntimeException('the claim\'s COSE_Sign1 does not end in a 64-byte signature');
+    }
+    file_put_contents(dirname($key).'/tbs', CoseSign1::fromBytes($claimSignature)->sigStructure($manifest->claimBytes()));
+    xiRun(xiSh('openssl', 'dgst', '-sha256', '-sign', $key, '-out', dirname($key).'/sig', dirname($key).'/tbs'));
+    xiSwap($file, substr($claimSignature, -64), xiRs(xiRead(dirname($key).'/sig'), 32));
+
+    return xiCrc($file);
+}
+
+/**
+ * The identity's COSE_Sign1 inside an assertion's content: [offset of its bytes, its bytes]
+ *
+ * @return array{0: int, 1: string}
+ */
+function xiIdentityCose(string $payload): array
+{
+    $at = strpos($payload, "\x69signature\x59");
+    if ($at === false) {
+        throw new RuntimeException('no signature of two-byte length in the identity');
+    }
+    $start = $at + 13;
+
+    return [$start, substr($payload, $start, xiU16($payload, $at + 11))];
+}
+
+/** What a sigTst2 token covers for the identity's COSE_Sign1 in $payload (C2PA §10.3.2.5, as the verifier reads it) */
+function xiCountersigned(string $payload): string
+{
+    return TimestampCheck::countersignedBytes(CoseSign1::fromBytes(xiIdentityCose($payload)[1]), 'sigTst2', '');
+}
+
+/** An RFC 3161 TimeStampToken (DER) from the throw-away TSA over the SHA-256 of $data, now; with its certificate or without */
+function xiToken(string $keys, string $data, bool $withCert): string
+{
+    xiRun(xiSh('openssl', 'ts', '-query', '-digest', hash('sha256', $data), '-sha256', ...[...($withCert ? ['-cert'] : []), '-no_nonce', '-out', "{$keys}/q.tsq"]));
+    xiRun(xiSh('openssl', 'ts', '-reply', '-config', "{$keys}/tsa.cnf", '-queryfile', "{$keys}/q.tsq", '-signer', "{$keys}/tsa.pem", '-inkey', "{$keys}/tsa.key", '-token_out', '-out', "{$keys}/tok.der"));
+
+    return xiRead("{$keys}/tok.der");
+}
+
+/**
+ * $payload with the identity's empty unprotected header replaced by $header (CBOR of a map), and pad1 shorter by
+ * as much, so that the content keeps its length (CAWG 1.4 §5.2: pad1 is there to be replaced).
+ */
+function xiWithHeader(string $payload, string $header): string
+{
+    [$start, $cose] = xiIdentityCose($payload);
+    // d2 84, the protected bstr, the unprotected map, nil, the 64-byte signature (58 40 …)
+    $protectedLength = xiU16($cose, 3);
+    $unprotectedAt = 5 + $protectedLength;
+    if (! str_starts_with($cose, "\xd2\x84\x59") || substr($cose, $unprotectedAt, 4) !== "\xa0\xf6\x58\x40" || strlen($cose) !== $unprotectedAt + 68) {
+        throw new RuntimeException('the identity\'s COSE_Sign1 is not d2 84, a protected header, {}, nil and a 64-byte signature');
+    }
+    $newCose = substr($cose, 0, $unprotectedAt).$header.substr($cose, $unprotectedAt + 1);
+    $grown = strlen($newCose) - strlen($cose);
+    $padAt = strpos($payload, "\x64pad1\x59", $start + strlen($cose));
+    if ($padAt === false) {
+        throw new RuntimeException('no pad1 of two-byte length after the signature');
+    }
+    $padLength = xiU16($payload, $padAt + 6);
+    // what the new pad1, its head included, may take; what does not fit grows the content (xiGrow)
+    $n = xiPadLength(max(1, 3 + $padLength - $grown));
+
+    return substr($payload, 0, $start - 2).pack('n', strlen($newCose)).$newCose
+        .substr($payload, $start + strlen($cose), $padAt + 5 - $start - strlen($cose)).xiBstr(str_repeat("\x00", $n))
+        .substr($payload, $padAt + 8 + $padLength);
+}
+
 $root = dirname(__DIR__);
 $dir = $root.'/tests/Fixtures/x509';
 $oracles = $root.'/tests/Fixtures/c2patool/x509';
@@ -231,6 +403,7 @@ file_put_contents("{$keys}/ext.cnf", "[req]\ndistinguished_name=dn\n[dn]\n"
     ."[leaf]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=emailProtection\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
     ."[actor]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=1.3.6.1.5.5.7.3.36\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
     ."[actor-noaki]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=1.3.6.1.5.5.7.3.36\nsubjectKeyIdentifier=hash\n"
+    ."[tsa]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,timeStamping\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
     ."[actor-smime]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=emailProtection\ncertificatePolicies=2.23.140.1.5.3.2\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
     ."[actor-mailbox]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=emailProtection\ncertificatePolicies=2.23.140.1.5.1.2\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n");
 xiCert($keys, 'c2pa-root', 'Throw-away Root (x509 identity, C2PA)', 'root', null, '0E');
@@ -244,11 +417,20 @@ xiCert($keys, 'actor-email', 'Named Actor (x509 identity, emailProtection)', 'le
 xiCert($keys, 'actor-noaki', 'Named Actor (x509 identity, no AKI)', 'actor-noaki', 'cawg-int', '5F');
 xiCert($keys, 'actor-smime', 'Named Actor (x509 identity, SMIME sponsor-validated)', 'actor-smime', 'cawg-int', '7F');
 xiCert($keys, 'actor-mailbox', 'Named Actor (x509 identity, SMIME mailbox-validated)', 'actor-mailbox', 'cawg-int', '8F');
+$shortEnds = time() + 120;
+xiCert($keys, 'actor-short', 'Named Actor (x509 identity, short-lived)', 'actor', 'cawg-int', '9F', 'p256', [gmdate('YmdHis\Z', time() - 86400), gmdate('YmdHis\Z', $shortEnds)]);
+// short names: a token names its TSA and the TSA's issuer more than once, and it must fit in pad1
+xiCert($keys, 'tsa-root', '', 'root', null, '0D', subject: '/OU=TEST ONLY/CN=TSA Root');
+xiCert($keys, 'tsa', '', 'tsa', 'tsa-root', '1D', subject: '/OU=TEST ONLY/CN=TSA');
+file_put_contents("{$keys}/tsa.cnf", "[tsa]\ndefault_tsa = t\n[t]\nserial = {$keys}/tsa-serial\ncrypto_device = builtin\nsigner_digest = sha256\ndefault_policy = 1.3.6.1.4.1.99999.10\ndigests = sha256\naccuracy = secs:1\ness_cert_id_alg = sha256\ness_cert_id_chain = no\n");
+file_put_contents("{$keys}/tsa-serial", "01\n");
 xiCert($keys, 'actor-expired', 'Named Actor (x509 identity, expired)', 'actor', 'cawg-int', '6F', 'p256', ['20200101000000Z', '20210101000000Z']);
 $c2paRoot = xiRead("{$keys}/c2pa-root.pem");
 $cawgRoot = xiRead("{$keys}/cawg-root.pem");
 file_put_contents("{$dir}/x509-c2pa-root.pem", $c2paRoot);
 file_put_contents("{$dir}/x509-cawg-root.pem", $cawgRoot);
+$tsaRoot = xiRead("{$keys}/tsa-root.pem");
+file_put_contents("{$dir}/x509-tsa-root.pem", $tsaRoot);
 
 // ---- the files ----
 $files = [
@@ -261,6 +443,7 @@ $files = [
     'x509-smime.png' => ['fixture-unsigned.png', 'actor-smime', 'es256'],
     'x509-smime-mailbox.png' => ['fixture-unsigned.png', 'actor-mailbox', 'es256'],
 ];
+xiSign($keys, $tool, "{$root}/tests/Fixtures/fixture-unsigned.png", "{$keys}/short.png", 'actor-short', 'es256');
 foreach ($files as $name => [$source, $actor, $alg]) {
     xiSign($keys, $tool, "{$root}/tests/Fixtures/{$source}", "{$dir}/{$name}", $actor, $alg);
 }
@@ -284,6 +467,31 @@ file_put_contents("{$dir}/x509-es256-payload.png", xiAlter($sound, static functi
 file_put_contents("{$dir}/x509-es256-pixel.png", pngPixelChanged($sound));
 $files += ['x509-es256-signature.png' => [], 'x509-es256-payload.png' => [], 'x509-es256-pixel.png' => []];
 
+// ---- the identity's own time stamp (step 648) ----
+/** @param string $key the header's name as CBOR text */
+$sigTst = static function (string $key, string $tokens): string {
+    return "\xa1".$key."\xa1\x69tstTokens".$tokens;
+};
+$entry = static fn (string $token): string => "\xa1\x63val".xiBstr($token);
+/** @param Closure(string): string $header the header's CBOR for the countersigned bytes */
+$stamp = static function (string $file, Closure $header) use ($keys): string {
+    return xiGrow($file, static function (string $payload) use ($header): string {
+        $made = $header(xiCountersigned($payload));
+        assert(is_string($made));
+
+        return xiWithHeader($payload, $made);
+    }, "{$keys}/signer.key");
+};
+file_put_contents("{$dir}/x509-tst.png", $stamp($sound, static fn (string $tbs): string => $sigTst("\x67sigTst2", "\x81".$entry(xiToken($keys, $tbs, true)))));
+file_put_contents("{$dir}/x509-tst-short.png", $stamp(xiRead("{$keys}/short.png"), static fn (string $tbs): string => $sigTst("\x67sigTst2", "\x81".$entry(xiToken($keys, $tbs, true)))));
+file_put_contents("{$dir}/x509-tst-two.png", $stamp($sound, static fn (string $tbs): string => $sigTst("\x67sigTst2", "\x82".$entry(xiToken($keys, $tbs, false)).$entry(xiToken($keys, $tbs, false)))));
+file_put_contents("{$dir}/x509-tst-imprint.png", $stamp($sound, static fn (string $tbs): string => $sigTst("\x67sigTst2", "\x81".$entry(xiToken($keys, $tbs.'other', true)))));
+file_put_contents("{$dir}/x509-tst-v1.png", $stamp($sound, static fn (string $tbs): string => $sigTst("\x66sigTst", "\x81".$entry(xiToken($keys, $tbs, true)))));
+$files += ['x509-tst.png' => [], 'x509-tst-short.png' => [], 'x509-tst-two.png' => [], 'x509-tst-imprint.png' => [], 'x509-tst-v1.png' => []];
+while (time() <= $shortEnds + 1) {
+    sleep(1);   // the short-lived actor's certificate has ended before any file is judged
+}
+
 // ---- the settings ----
 $none = ['verify' => ['verify_trust' => true], 'trust' => ['trust_anchors' => $c2paRoot, 'trust_config' => xiRead($root.'/tests/Fixtures/trust/store.cfg')]];
 $cawg = $none;
@@ -292,7 +500,9 @@ $crossed = $none;
 $crossed['trust']['trust_anchors'] = $c2paRoot.$cawgRoot;
 $cawgEmail = $none;
 $cawgEmail['trust']['anchors'] = [['trust_kind' => 'cawg', 'trust_anchors' => $cawgRoot, 'trust_config' => "1.3.6.1.5.5.7.3.4\n"]];
-$allSettings = ['x509-none' => $none, 'x509-cawg' => $cawg, 'x509-crossed' => $crossed, 'x509-cawg-email' => $cawgEmail];
+$cawgTsa = $cawg;
+$cawgTsa['trust']['anchors'][] = ['trust_kind' => 'tsa', 'trust_anchors' => $tsaRoot];
+$allSettings = ['x509-none' => $none, 'x509-cawg' => $cawg, 'x509-crossed' => $crossed, 'x509-cawg-email' => $cawgEmail, 'x509-cawg-tsa' => $cawgTsa];
 foreach ($allSettings as $name => $settings) {
     file_put_contents("{$dir}/{$name}.settings.json", json_encode($settings, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
 }

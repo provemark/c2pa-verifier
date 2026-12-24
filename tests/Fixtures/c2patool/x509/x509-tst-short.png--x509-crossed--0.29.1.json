@@ -1,0 +1,193 @@
+{
+  "active_manifest": "urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6",
+  "manifests": {
+    "urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6": {
+      "assertions": [
+        {
+          "created": true,
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.created",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"
+              }
+            ]
+          },
+          "label": "c2pa.actions.v2"
+        },
+        {
+          "data": {
+            "signature_info": {
+              "alg": "Es256",
+              "cert_serial_number": "159",
+              "common_name": "Named Actor (x509 identity, short-lived)",
+              "issuer": "C2PA Verifier throw-away hierarchy"
+            },
+            "signer_payload": {
+              "referenced_assertions": [
+                {
+                  "hash": [
+                    93,
+                    189,
+                    15,
+                    191,
+                    24,
+                    219,
+                    16,
+                    158,
+                    242,
+                    11,
+                    195,
+                    144,
+                    79,
+                    15,
+                    63,
+                    161,
+                    220,
+                    198,
+                    151,
+                    153,
+                    254,
+                    240,
+                    218,
+                    6,
+                    84,
+                    45,
+                    142,
+                    241,
+                    139,
+                    204,
+                    78,
+                    73
+                  ],
+                  "url": "self#jumbf=c2pa.assertions/c2pa.hash.data"
+                }
+              ],
+              "role": [
+                "cawg.creator"
+              ],
+              "sig_type": "cawg.x509.cose"
+            }
+          },
+          "label": "cawg.identity"
+        }
+      ],
+      "claim_generator_info": [
+        {
+          "name": "c2pa-verifier x509 identity probes",
+          "org.contentauth.c2pa_rs": "0.92.8",
+          "version": "1"
+        }
+      ],
+      "claim_version": 2,
+      "instance_id": "xmp.iid:85e18bbe-34fa-4e63-b397-1355569fb6e2",
+      "label": "urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6",
+      "signature_info": {
+        "alg": "Es256",
+        "cert_serial_number": "46",
+        "common_name": "Signer (x509 identity)",
+        "issuer": "C2PA Verifier throw-away hierarchy"
+      },
+      "thumbnail": {
+        "format": "image/jpeg",
+        "identifier": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/c2pa.thumbnail.claim"
+      },
+      "title": "short.png"
+    }
+  },
+  "validation_results": {
+    "activeManifest": {
+      "failure": [
+        {
+          "code": "cawg.x509.credential.untrusted",
+          "explanation": "signing certificate untrusted",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/cawg.identity"
+        },
+        {
+          "code": "cawg.x509.signature.outside_validity",
+          "explanation": "certificate expired",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/cawg.identity"
+        }
+      ],
+      "informational": [
+        {
+          "code": "signingCredential.ocsp.skipped",
+          "explanation": "OCSP fetching skipped",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.signature"
+        },
+        {
+          "code": "cawg.x509.time_stamp.untrusted",
+          "explanation": "timestamp cert untrusted: TSA",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/cawg.identity"
+        }
+      ],
+      "success": [
+        {
+          "code": "signingCredential.trusted",
+          "explanation": "signing certificate trusted, found in [system_anchors] trust anchors",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.insideValidity",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.validated",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.signature"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.actions.v2",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/c2pa.actions.v2"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.thumbnail.claim",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/c2pa.thumbnail.claim"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.hash.data",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/c2pa.hash.data"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/cawg.identity",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/cawg.identity"
+        },
+        {
+          "code": "assertion.dataHash.match",
+          "explanation": "data hash valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/c2pa.hash.data"
+        },
+        {
+          "code": "cawg.x509.signature.validated",
+          "explanation": "X.509 identity assertion signature validated",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/cawg.identity"
+        },
+        {
+          "code": "cawg.identity.well-formed",
+          "explanation": "CAWG X.509 identity signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/cawg.identity"
+        }
+      ]
+    },
+    "specVersion": "2.4.0",
+    "trustListUri": "system_anchors"
+  },
+  "validation_state": "Valid",
+  "validation_status": [
+    {
+      "code": "cawg.x509.credential.untrusted",
+      "explanation": "signing certificate untrusted",
+      "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/cawg.identity"
+    },
+    {
+      "code": "cawg.x509.signature.outside_validity",
+      "explanation": "certificate expired",
+      "url": "self#jumbf=/c2pa/urn:c2pa:cf74c5fa-e838-4eb8-bed3-a4d4e45cb6d6/c2pa.assertions/cawg.identity"
+    }
+  ]
+}

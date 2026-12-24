@@ -22,13 +22,30 @@ script ended; only the two roots are here. The identity references
 | `x509-expired.png` | P-256, valid 2020-01-01 to 2021-01-01 | `Valid` (`.signature.outside_validity`, `.credential.untrusted`) | `Valid` (`.signature.outside_validity`) |
 | `x509-es256-pixel.png` | `x509-es256.png`, one pixel byte changed | `Invalid` (`assertion.dataHash.mismatch`) | `Invalid` |
 | `x509-smime.png` | P-256, EKU emailProtection, policy Sponsor-validated Multipurpose (2.23.140.1.5.3.2) | `Valid` (`cawg.x509.credential.untrusted`) | `Trusted` (the interim model, CAWG 1.4 §8.2.4.1; step 647) |
+| `x509-tst.png` | P-256, ES256, a sound `sigTst2` from a throw-away TSA (step 648) | `Valid` (`.time_stamp.untrusted`) | `Trusted` (`.time_stamp.untrusted`); with `x509-cawg-tsa` `Trusted` (`.time_stamp.trusted`, `.validated`) |
+| `x509-tst-short.png` | P-256, a certificate that ended two minutes after signing, a sound `sigTst2` from inside that time | `Valid` (`.signature.outside_validity`, `.time_stamp.untrusted`) | `Valid` (the same); with `x509-cawg-tsa` `Trusted` |
+| `x509-tst-two.png` | `x509-tst.png`'s identity with two tokens in `sigTst2` | `Valid` (`.time_stamp.malformed`) | `Trusted` (`.time_stamp.malformed`), also with `x509-cawg-tsa` |
+| `x509-tst-imprint.png` | one token over other bytes than the signature | `Valid` (`.time_stamp.mismatch`) | `Trusted` (`.time_stamp.mismatch`), also with `x509-cawg-tsa` |
+| `x509-tst-v1.png` | the sound token under the v1 header `sigTst` | `Valid` (`.time_stamp.malformed`) | `Trusted` (`.time_stamp.malformed`), also with `x509-cawg-tsa` |
 | `x509-smime-mailbox.png` | P-256, EKU emailProtection, policy Mailbox-validated Multipurpose (2.23.140.1.5.1.2) | `Valid` (`cawg.x509.credential.untrusted`) | `Valid` (the same: not one of the six policies) |
 
 `x509-crossed.settings.json` has both roots as legacy `trust_anchors` and no
 `"cawg"` entry: `c2patool` does not take a C2PA anchor for the identity
 either (`Valid`, `credential.untrusted`). `x509-cawg-email.settings.json`
 gives the `"cawg"` entry `trust_config` emailProtection, which `c2patool`
-does not apply to the identity (step 646). `c2patool` gives
+does not apply to the identity (step 646). `x509-cawg-tsa.settings.json` is
+`x509-cawg` with `x509-tsa-root.pem` as a `"tsa"` entry (step 648).
+
+`c2patool` 0.29.1 writes no time stamp into the identity (its CAWG signer
+drops `tsa_url`), so the five `x509-tst*` files get theirs afterwards: a
+token from a throw-away TSA (`openssl ts -reply`, P-256, EKU timeStamping,
+short names so that it fits) over the identity's signature, in its
+unprotected header. The room comes from `pad1` and then from the `pad` of
+the claim signature's unprotected header, so the manifest store keeps its
+length and the hard binding, the identity's references and its signature
+stay as they were; the boxes' lengths and the identity's hash in the claim
+are made right and the claim is signed again. `c2patool` validates each
+token as the table says. `c2patool` gives
 `cawg.identity.well-formed` beside every identity failure above.
 
 The two altered files (step 645) are `x509-es256.png` altered afterwards at the same

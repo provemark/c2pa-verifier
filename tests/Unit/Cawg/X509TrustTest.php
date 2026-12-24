@@ -179,10 +179,8 @@ function spec096TrustCose(string $unprotected): string
     return "\xd2\x84\x59".pack('n', strlen($protected)).$protected.$unprotected."\xf6\x41\x00";
 }
 
-it('the refusal stays for an X.509 identity with a time stamp or revocation values of its own, named', function (): void {
-    expect(X509IdentityCheck::unvalidated(spec096TrustCose("\xa1\x67sigTst2\xa0")))->toContain('sigTst2')
-        ->and(X509IdentityCheck::unvalidated(spec096TrustCose("\xa1\x65rVals\xa0")))->toContain('rVals')
-        ->and(X509IdentityCheck::unvalidated(spec096TrustCose("\xa1\x66sigTst\xa0")))->toContain('sigTst')
+it('the refusal stays for an X.509 identity with revocation values of its own, named (its own time stamp: step 648)', function (): void {
+    expect(X509IdentityCheck::unvalidated(spec096TrustCose("\xa1\x65rVals\xa0")))->toContain('rVals')
         ->and(X509IdentityCheck::unvalidated(spec096TrustCose("\xa0")))->toBeNull()
         // what does not read is the signature check's to report (a mismatch, a failure), not a refusal
         ->and(X509IdentityCheck::unvalidated('not cbor'))->toBeNull();

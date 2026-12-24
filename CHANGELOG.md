@@ -52,6 +52,15 @@ verdict and now name what is wrong with it.
   and `bin/make-ica-variants.php`, which makes files that pass at run time
   and keeps no key.
 
+- **CAWG's X.509 identity's own time stamp** (SPEC-096 AC7, step 648): a
+  `sigTst2` in the identity's COSE signature is validated as the claim's is
+  (CAWG 1.4 §8.2.2.2): one token, over the identity's signature, from a TSA
+  that reaches a TSA anchor. Then `cawg.x509.time_stamp.trusted` and
+  `.validated`, and its time is the one the certificates and the interim
+  model are judged at. Two tokens or a v1 `sigTst` are `.malformed`, another
+  imprint `.mismatch`, a TSA without trust `.untrusted`: informational, and
+  the stamp is ignored (the manifest's time stamp, else the validation time,
+  counts instead). Such an identity is no longer refused.
 - **CAWG's interim S/MIME trust model** (SPEC-096 AC6, step 647): until
   31 December 2027 23:59:59 UTC, or for an identity a trusted time stamp
   places on or before that moment, an X.509 identity whose certificate has
@@ -71,9 +80,9 @@ verdict and now name what is wrong with it.
   valid at the manifest's trusted time stamp, else now
   (`cawg.x509.signature.outside_validity` is a failure). A sound identity
   gets `cawg.identity.trusted` or `cawg.identity.well-formed`; neither beside
-  a failure of the identity or of the C2PA validation. An identity with a
-  time stamp (`sigTst2`, `sigTst`) or revocation values (`rVals`) of its own
-  is still refused, until those are checked.
+  a failure of the identity or of the C2PA validation. An identity with
+  revocation values (`rVals`) of its own is still refused, until those are
+  checked (its own time stamp: step 648).
 - **The signature of CAWG's X.509 identity is checked** (SPEC-096 AC3,
   AC4, step 645): an identity assertion whose `sig_type` is
   `cawg.x509.cose` gets `cawg.x509.signature.validated`, or
