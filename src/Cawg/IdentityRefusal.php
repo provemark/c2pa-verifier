@@ -46,10 +46,7 @@ final class IdentityRefusal
             }
         }
         if ($assertion->sigType === X509IdentityCheck::SIG_TYPE) {
-            // SPEC-096: an X.509 identity, lifted where nothing in its signature waits for a later step
-            $unvalidated = X509IdentityCheck::unvalidated($assertion->signature);
-
-            return $unvalidated === null ? null : sprintf('carries an X.509 signature with %s, which this verifier does not validate yet', $unvalidated);
+            return null;   // SPEC-096: an X.509 identity is validated in full since step 649 (its rVals)
         }
         $unvalidated = IcaCredentialCheck::unvalidated($assertion->signature);
 

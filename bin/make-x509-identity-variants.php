@@ -40,6 +40,18 @@ declare(strict_types=1);
  *   x509-tst-imprint.png  one token over other bytes than the signature
  *   x509-tst-v1.png       the sound token under the v1 header sigTst
  * x509-cawg-tsa.settings.json is x509-cawg with the TSA root as a "tsa" entry (x509-tsa-root.pem).
+ * For revocation (step 649, CAWG 1.4 §8.2.2.3): OCSP responses from `openssl ocsp`, signed by the issuer itself,
+ * without certificates, stapled in the identity's unprotected rVals header ({"ocspVals": [bstr]}) beside the
+ * sound sigTst2 of x509-tst.png, put in as the time stamp is:
+ *   x509-ocsp-good.png             the named actor good
+ *   x509-ocsp-revoked.png          the named actor revoked (keyCompromise) a second before the time stamp
+ *   x509-ocsp-unknown.png          the responder does not know the named actor (its serial absent from its index)
+ *   x509-ocsp-nostamp.png          the named actor good, without a time stamp of the identity's own
+ *   x509-ocsp-revoked-nostamp.png  the named actor revoked, without a time stamp of the identity's own
+ *   x509-ocsp-ca.png               the intermediate revoked (keyCompromise) by the root, without a time stamp
+ *   x509-ocsp-later.png            the named actor revoked (keyCompromise) a day after the time stamp
+ *   x509-ocsp-removed.png          the named actor revoked with the reason removeFromCRL, a reinstatement
+ * x509-ocsp-good.der is the good response alone, for a certificate-status assertion in a test.
  *
  * Usage: php bin/make-x509-identity-variants.php <scratch-dir> <c2patool-0.29.1>
  * The keys live in a scratch directory for the run and are deleted before it ends. Tooling, not the verification
@@ -387,6 +399,16 @@ function xiWithHeader(string $payload, string $header): string
         .substr($payload, $padAt + 8 + $padLength);
 }
 
+/** An OCSP response about $cert from its issuer $issuer, signed by it; $index is the responder's database */
+function xiOcsp(string $keys, string $cert, string $issuer, string $index): string
+{
+    file_put_contents("{$keys}/index.txt", $index);
+    xiRun(xiSh('openssl', 'ocsp', '-issuer', "{$keys}/{$issuer}.pem", '-cert', "{$keys}/{$cert}.pem", '-reqout', "{$keys}/req.der", '-no_nonce'));
+    xiRun(xiSh('openssl', 'ocsp', '-index', "{$keys}/index.txt", '-CA', "{$keys}/{$issuer}.pem", '-rsigner', "{$keys}/{$issuer}.pem", '-rkey', "{$keys}/{$issuer}.key", '-reqin', "{$keys}/req.der", '-respout', "{$keys}/resp.der", '-ndays', '3650', '-resp_no_certs'));
+
+    return xiRead("{$keys}/resp.der");
+}
+
 $root = dirname(__DIR__);
 $dir = $root.'/tests/Fixtures/x509';
 $oracles = $root.'/tests/Fixtures/c2patool/x509';
@@ -488,6 +510,32 @@ file_put_contents("{$dir}/x509-tst-two.png", $stamp($sound, static fn (string $t
 file_put_contents("{$dir}/x509-tst-imprint.png", $stamp($sound, static fn (string $tbs): string => $sigTst("\x67sigTst2", "\x81".$entry(xiToken($keys, $tbs.'other', true)))));
 file_put_contents("{$dir}/x509-tst-v1.png", $stamp($sound, static fn (string $tbs): string => $sigTst("\x66sigTst", "\x81".$entry(xiToken($keys, $tbs, true)))));
 $files += ['x509-tst.png' => [], 'x509-tst-short.png' => [], 'x509-tst-two.png' => [], 'x509-tst-imprint.png' => [], 'x509-tst-v1.png' => []];
+
+// ---- revocation (step 649) ----
+$expires = gmdate('ymdHis\Z', time() + 3650 * 86400);
+$dn = '/O=C2PA Verifier throw-away hierarchy';
+$revokedAt = gmdate('ymdHis\Z', time() - 1);
+$ocsp = [
+    'good' => xiOcsp($keys, 'actor-p256', 'cawg-int', "V\t{$expires}\t\t2F\tunknown\t{$dn}\n"),
+    'revoked' => xiOcsp($keys, 'actor-p256', 'cawg-int', "R\t{$expires}\t{$revokedAt},keyCompromise\t2F\tunknown\t{$dn}\n"),
+    'unknown' => xiOcsp($keys, 'actor-p256', 'cawg-int', "V\t{$expires}\t\t2E\tunknown\t{$dn}\n"),
+    'later' => xiOcsp($keys, 'actor-p256', 'cawg-int', "R\t{$expires}\t".gmdate('ymdHis\Z', time() + 86400).",keyCompromise\t2F\tunknown\t{$dn}\n"),
+    'removed' => xiOcsp($keys, 'actor-p256', 'cawg-int', "R\t{$expires}\t{$revokedAt},removeFromCRL\t2F\tunknown\t{$dn}\n"),
+    'ca' => xiOcsp($keys, 'cawg-int', 'cawg-root', "R\t{$expires}\t{$revokedAt},keyCompromise\t1F\tunknown\t{$dn}\n"),
+];
+file_put_contents("{$dir}/x509-ocsp-good.der", $ocsp['good']);
+$rVals = static fn (string $der): string => "\x65rVals\xa1\x68ocspVals\x81".xiBstr($der);
+$stamped = static fn (string $der): Closure => static fn (string $tbs): string => "\xa2\x67sigTst2\xa1\x69tstTokens\x81".$entry(xiToken($keys, $tbs, true)).$rVals($der);
+$bare = static fn (string $der): Closure => static fn (string $tbs): string => "\xa1".$rVals($der);
+file_put_contents("{$dir}/x509-ocsp-good.png", $stamp($sound, $stamped($ocsp['good'])));
+file_put_contents("{$dir}/x509-ocsp-revoked.png", $stamp($sound, $stamped($ocsp['revoked'])));
+file_put_contents("{$dir}/x509-ocsp-unknown.png", $stamp($sound, $stamped($ocsp['unknown'])));
+file_put_contents("{$dir}/x509-ocsp-nostamp.png", $stamp($sound, $bare($ocsp['good'])));
+file_put_contents("{$dir}/x509-ocsp-revoked-nostamp.png", $stamp($sound, $bare($ocsp['revoked'])));
+file_put_contents("{$dir}/x509-ocsp-ca.png", $stamp($sound, $bare($ocsp['ca'])));
+file_put_contents("{$dir}/x509-ocsp-later.png", $stamp($sound, $stamped($ocsp['later'])));
+file_put_contents("{$dir}/x509-ocsp-removed.png", $stamp($sound, $stamped($ocsp['removed'])));
+$files += ['x509-ocsp-later.png' => [], 'x509-ocsp-removed.png' => [], 'x509-ocsp-good.png' => [], 'x509-ocsp-revoked.png' => [], 'x509-ocsp-unknown.png' => [], 'x509-ocsp-nostamp.png' => [], 'x509-ocsp-revoked-nostamp.png' => [], 'x509-ocsp-ca.png' => []];
 while (time() <= $shortEnds + 1) {
     sleep(1);   // the short-lived actor's certificate has ended before any file is judged
 }

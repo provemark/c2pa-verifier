@@ -90,7 +90,7 @@ final readonly class OcspCheck
         9 => 'privilegeWithdrawn', 10 => 'aACompromise',
     ];
 
-    private const REASON_REMOVE_FROM_CRL = 8;
+    public const REASON_REMOVE_FROM_CRL = 8;
 
     public function __construct(
         private DerReader $reader = new DerReader,
@@ -246,6 +246,41 @@ final readonly class OcspCheck
         $status = $this->statusOf($best, $leaf, $time, $url, $skipped, $bestFrom);
 
         return [[$status], $this->evidence($pool, $url, $readings, $bestAt, $status->code)];
+    }
+
+    /**
+     * The stored responses about $leaf from $issuer's responder, read and verified but not judged: stapled in
+     * $unprotected's rVals, then those of certificate-status assertions ($extra, at most DEFAULT_MAX_RESPONSES of
+     * them), each with the url of the assertion that held it, null for a stapled one; and why each other response
+     * could not be used. For a judge with its own rules, such as CAWG 1.4 §8.2.2.3.1 for an X.509 identity
+     * (SPEC-096 AC8); the claim signer's are stored()'s.
+     *
+     * @param  array<int|string, mixed>  $unprotected
+     * @param  list<array{0: string, 1: string}>  $extra
+     * @return array{0: list<array{status: string, revokedAt: int|null, reason: int|null, reasonName: string, thisUpdate: int, nextUpdate: int|null, responder: string, producedAt: int, from: string|null}>, 1: list<string>}
+     */
+    public function readings(array $unprotected, Certificate $leaf, Certificate $issuer, array $extra = []): array
+    {
+        $stapled = $this->responseBytes($unprotected);
+        $reasons = is_string($stapled) ? [$stapled] : [];
+        $pool = [...array_map(static fn (string $der): array => [$der, null], is_string($stapled) ? [] : $stapled), ...array_slice($extra, 0, self::DEFAULT_MAX_RESPONSES)];
+        $found = [];
+        foreach ($pool as $i => [$der, $from]) {
+            if (strlen($der) > self::DEFAULT_MAX_RESPONSE_BYTES) {
+                $reasons[] = sprintf('response %d is %d bytes, over the limit of %d', $i, strlen($der), self::DEFAULT_MAX_RESPONSE_BYTES);
+
+                continue;
+            }
+            $single = $this->usable($der, $leaf, $issuer, $i);
+            if (is_string($single)) {
+                $reasons[] = $single;
+
+                continue;
+            }
+            $found[] = $single + ['reasonName' => self::reasonName($single['reason'], 'unspecified'), 'from' => $from];
+        }
+
+        return [$found, $reasons];
     }
 
     /**

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Provemark\C2paVerifier\Cawg\X509IdentityCheck;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationState;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
@@ -64,6 +63,7 @@ it('AC7: a sound sigTst2 from a trusted TSA is trusted and validated; the certif
     expect(spec096TstCodes($report))->toBe([
         'cawg.identity.trusted',
         'cawg.x509.credential.trusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.validated',
         'cawg.x509.time_stamp.trusted',
         'cawg.x509.time_stamp.validated',
@@ -78,6 +78,7 @@ it('AC7: the time stamp keeps a certificate that has since ended valid; without 
     expect(spec096TstCodes($stamped))->toBe([
         'cawg.identity.trusted',
         'cawg.x509.credential.trusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.validated',
         'cawg.x509.time_stamp.trusted',
         'cawg.x509.time_stamp.validated',
@@ -124,6 +125,7 @@ it('AC7: two tokens, a v1 sigTst and another imprint are informational, each nam
     expect(spec096TstCodes($report))->toBe([
         'cawg.identity.trusted',
         'cawg.x509.credential.trusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.inside_validity',
         'cawg.x509.signature.validated',
         $code->value,
@@ -135,18 +137,10 @@ it('AC7: two tokens, a v1 sigTst and another imprint are informational, each nam
     ['x509-tst-imprint.png', StatusCode::CawgX509TimeStampMismatch, 'imprint'],
 ])->group('SPEC-096');
 
-it('the refusal is lifted for an identity with its own time stamp; it stays for revocation values (rVals), a later step', function (): void {
+it('the refusal is lifted for an identity with its own time stamp', function (): void {
     foreach (['x509-tst.png', 'x509-tst-two.png', 'x509-tst-v1.png', 'x509-tst-imprint.png'] as $file) {
-        expect(spec096TstCodes(spec096TstReport($file, 'cawg-tsa')))->not->toContain('general.error');
+        expect(spec096TstCodes(spec096TstReport($file, 'cawg-tsa')))->not->toContain('general.error')->toContain('cawg.identity.trusted');
     }
-    $pem = (string) file_get_contents(Corpus::fixtures().'/x509/x509-cawg-root.pem');
-    $der = (string) base64_decode((string) preg_replace('/-----[^-]+-----|\s/', '', $pem));
-    $protected = "\xa2\x01\x26\x18\x21\x59".pack('n', strlen($der)).$der;
-    $cose = static fn (string $unprotected): string => "\xd2\x84\x59".pack('n', strlen($protected)).$protected.$unprotected."\xf6\x41\x00";
-
-    expect(X509IdentityCheck::unvalidated($cose("\xa1\x67sigTst2\xa0")))->toBeNull()
-        ->and(X509IdentityCheck::unvalidated($cose("\xa1\x66sigTst\xa0")))->toBeNull()
-        ->and(X509IdentityCheck::unvalidated($cose("\xa1\x65rVals\xa0")))->toContain('rVals');
 })->group('SPEC-096');
 
 function spec096TstStatusUrl(VerificationReport $report, StatusCode $code): string

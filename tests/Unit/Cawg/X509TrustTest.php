@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Provemark\C2paVerifier\Cawg\X509IdentityCheck;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationState;
 use Provemark\C2paVerifier\Report\ValidationStatus;
@@ -57,6 +56,7 @@ it('AC1: a sound identity under the "cawg" anchor is trusted, and the file Trust
     expect(spec096TrustCodes($report))->toBe([
         'cawg.identity.trusted',
         'cawg.x509.credential.trusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.inside_validity',
         'cawg.x509.signature.validated',
     ])->and($report->result->state)->toBe(ValidationState::Trusted)
@@ -69,6 +69,7 @@ it('AC2 and decision 1: without a "cawg" anchor the identity is well-formed, cre
     expect(spec096TrustCodes($report))->toBe([
         'cawg.identity.well-formed',
         'cawg.x509.credential.untrusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.inside_validity',
         'cawg.x509.signature.validated',
     ])->and(spec096TrustStatus($report, StatusCode::CawgX509CredentialUntrusted)->code->isFailure())->toBeTrue()
@@ -94,6 +95,7 @@ it('AC5: an EKU other than documentSigning is untrusted, and a "cawg" entry\'s t
     expect(spec096TrustCodes($report))->toBe([
         'cawg.identity.well-formed',
         'cawg.x509.credential.untrusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.inside_validity',
         'cawg.x509.signature.validated',
     ])->and(spec096TrustStatus($report, StatusCode::CawgX509CredentialUntrusted)->explanation)->toContain('1.3.6.1.5.5.7.3.36')
@@ -106,6 +108,7 @@ it('AC5 and decision 2: a certificate that breaks the C2PA profile is credential
     expect(spec096TrustCodes($report))->toBe([
         'cawg.identity.well-formed',
         'cawg.x509.credential.untrusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.inside_validity',
         'cawg.x509.signature.validated',
     ])->and(spec096TrustStatus($report, StatusCode::CawgX509CredentialUntrusted)->explanation)->toContain('AuthorityKeyIdentifier')
@@ -167,21 +170,4 @@ it('AC9: c2pa-rs\'s own example with an X.509 identity is Valid now, well-formed
     expect($report->result->state)->toBe(ValidationState::Valid)
         ->and(spec096TrustCodes($report))->toContain('cawg.identity.well-formed')
         ->and(spec096TrustCodes($report))->not->toContain('general.error');
-})->group('SPEC-096');
-
-/** A COSE_Sign1 with ES256, the public CAWG test root as its x5chain, and $unprotected (CBOR of a map) */
-function spec096TrustCose(string $unprotected): string
-{
-    $pem = (string) file_get_contents(Corpus::fixtures().'/x509/x509-cawg-root.pem');
-    $der = (string) base64_decode((string) preg_replace('/-----[^-]+-----|\s/', '', $pem));
-    $protected = "\xa2\x01\x26\x18\x21\x59".pack('n', strlen($der)).$der;   // {1: -7, 33: h'…'}
-
-    return "\xd2\x84\x59".pack('n', strlen($protected)).$protected.$unprotected."\xf6\x41\x00";
-}
-
-it('the refusal stays for an X.509 identity with revocation values of its own, named (its own time stamp: step 648)', function (): void {
-    expect(X509IdentityCheck::unvalidated(spec096TrustCose("\xa1\x65rVals\xa0")))->toContain('rVals')
-        ->and(X509IdentityCheck::unvalidated(spec096TrustCose("\xa0")))->toBeNull()
-        // what does not read is the signature check's to report (a mismatch, a failure), not a refusal
-        ->and(X509IdentityCheck::unvalidated('not cbor'))->toBeNull();
 })->group('SPEC-096');

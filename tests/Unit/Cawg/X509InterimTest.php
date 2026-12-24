@@ -100,6 +100,7 @@ it('AC6: emailProtection with an accepted S/MIME policy is trusted under a "cawg
     expect(spec096InterimCodes($report))->toBe([
         'cawg.identity.trusted',
         'cawg.x509.credential.trusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.inside_validity',
         'cawg.x509.signature.validated',
     ])->and($report->result->state)->toBe(ValidationState::Trusted)
@@ -113,6 +114,7 @@ it('AC6: after 31 December 2027 23:59:59 UTC without a trusted time stamp it is 
     expect(spec096InterimCodes($report))->toBe([
         'cawg.identity.well-formed',
         'cawg.x509.credential.untrusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.inside_validity',
         'cawg.x509.signature.validated',
     ])->and(spec096InterimExplanation($report, StatusCode::CawgX509CredentialUntrusted))->toContain(SPEC096_INTERIM_LAST)
@@ -125,6 +127,7 @@ it('AC6: a Mailbox-validated policy is not one of the six: untrusted, the policy
     expect(spec096InterimCodes($report))->toBe([
         'cawg.identity.well-formed',
         'cawg.x509.credential.untrusted',
+        'cawg.x509.ocsp.skipped',
         'cawg.x509.signature.inside_validity',
         'cawg.x509.signature.validated',
     ])->and(spec096InterimExplanation($report, StatusCode::CawgX509CredentialUntrusted))->toContain('2.23.140.1.5.1.2')

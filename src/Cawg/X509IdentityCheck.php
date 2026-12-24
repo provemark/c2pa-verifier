@@ -18,6 +18,7 @@ use Provemark\C2paVerifier\Trust\Certificate;
 use Provemark\C2paVerifier\Trust\CertificateExtensions;
 use Provemark\C2paVerifier\Trust\CertificateProfileCheck;
 use Provemark\C2paVerifier\Trust\ChainCheck;
+use Provemark\C2paVerifier\Trust\OcspCheck;
 use Provemark\C2paVerifier\Trust\TrustAnchorSet;
 use Provemark\C2paVerifier\Trust\TrustException;
 use Provemark\C2paVerifier\Trust\TrustSettings;
@@ -37,7 +38,13 @@ use Provemark\C2paVerifier\Trust\TrustSettings;
  * x5chain must be valid at the manifest's trusted time stamp, else now: cawg.x509.signature.outside_validity, a
  * failure; without a trusted time stamp, cawg.x509.signature.inside_validity (§8.2.2.2, §8.2.2.4). The outcome
  * (§7.2, §9.3.1): cawg.identity.trusted or .well-formed, never beside a failure of the assertion (decision 7) and
- * never when the C2PA validation failed (§9.4.6). The identity's own time stamp and revocation are later steps.
+ * never when the C2PA validation failed (§9.4.6). The identity's own time stamp counts first (§8.2.2.2, step 648).
+ *
+ * Revocation (SPEC-096 AC8; §8.2.2.3), from OCSP responses stapled in the identity's rVals header or held by
+ * certificate-status assertions, never from a responder (decision 3): a CA of the chain revoked rejects the
+ * assertion with cawg.x509.credential.untrusted; the named actor revoked is cawg.identity.credential_revoked, good
+ * under the identity's attested time cawg.x509.ocsp.not_revoked, unknown cawg.x509.ocsp.unknown, and whatever
+ * establishes neither cawg.x509.ocsp.skipped, the online check of §8.2.2.3.2 not made.
  *
  * @internal SPEC-025: not part of the public API. It may change, move or be removed in any release; the
  * contract is the classes named in the README.
@@ -63,6 +70,7 @@ final readonly class X509IdentityCheck
         private ChainCheck $chains = new ChainCheck,
         private CertificateProfileCheck $profile = new CertificateProfileCheck,
         private TimestampCheck $timestamps = new TimestampCheck,
+        private OcspCheck $ocsp = new OcspCheck,
     ) {}
 
     /**
@@ -72,9 +80,11 @@ final readonly class X509IdentityCheck
      * @param  int|null  $manifestTime  the time of the C2PA manifest's trusted time stamp, if any (§8.2.2.2)
      * @param  bool  $envelopeFailed  whether the envelope check found a failure (decision 7)
      * @param  bool  $manifestFailed  whether the C2PA validation failed (§9.4.6)
+     * @param  list<array{0: string, 1: string}>  $extra  the store's certificate-status responses, each with the url of
+     *                                                    its assertion (OcspCheck::assertionResponses, §8.2.2.3)
      * @return list<ValidationStatus>
      */
-    public function check(string $url, string $label, ?string $signerPayload, string $signature, ?TrustSettings $settings = null, ?int $at = null, ?int $manifestTime = null, bool $envelopeFailed = false, bool $manifestFailed = false): array
+    public function check(string $url, string $label, ?string $signerPayload, string $signature, ?TrustSettings $settings = null, ?int $at = null, ?int $manifestTime = null, bool $envelopeFailed = false, bool $manifestFailed = false, array $extra = []): array
     {
         $statuses = $this->signature($url, $label, $signerPayload, $signature);
         if (in_array($statuses[0]->code, [StatusCode::CawgX509AlgorithmUnsupported], true) || ! self::readable($signature)) {
@@ -94,9 +104,14 @@ final readonly class X509IdentityCheck
         $stamped = $ownTime ?? $manifestTime;
         $time = $stamped ?? $at ?? time();
         $source = $ownTime !== null ? "the identity's own trusted time stamp" : ($manifestTime !== null ? "the manifest's trusted time stamp" : null);
-        $statuses = [...$statuses, ...$stampStatuses, $this->trust($chain, $settings, $url, $label, $time, $at ?? time(), $stamped), ...self::validity($chain, $url, $label, $time, $source)];
+        $rVals = self::rVals($cose);
+        [$trust, $issuer, $anchored, $rejected] = $this->trust($chain, $settings, $url, $label, $time, $at ?? time(), $stamped, $rVals);
+        $statuses = [
+            ...$statuses, ...$stampStatuses, $trust, ...self::validity($chain, $url, $label, $time, $source),
+            ...$this->revocation($chain, $trust->code === StatusCode::CawgX509CredentialTrusted, $issuer, $anchored, $rVals, $extra, $stamped, $at ?? time(), $url, $label),
+        ];
 
-        if ($envelopeFailed || $manifestFailed) {
+        if ($envelopeFailed || $manifestFailed || $rejected) {
             return $statuses;
         }
         foreach ($statuses as $status) {
@@ -164,9 +179,13 @@ final readonly class X509IdentityCheck
      * @param  non-empty-list<Certificate>  $chain
      * @param  int  $at  the time the chain is judged at: the manifest's trusted time, else the validation time
      * @param  int  $validation  the validation time
-     * @param  int|null  $stamped  the manifest's trusted time stamp, if any
+     * @param  int|null  $stamped  the trusted time stamp, if any
+     * @param  array<string, mixed>  $rVals  the identity's rVals header, for a response about a CA (§8.2.2.3)
+     * @return array{0: ValidationStatus, 1: Certificate|null, 2: bool, 3: bool} the status; for a trusted certificate
+     *                                                                           the issuer the walk verified and whether a trust anchor binds it; whether
+     *                                                                           a revoked CA rejects the assertion
      */
-    private function trust(array $chain, ?TrustSettings $settings, string $url, string $label, int $at, int $validation, ?int $stamped): ValidationStatus
+    private function trust(array $chain, ?TrustSettings $settings, string $url, string $label, int $at, int $validation, ?int $stamped, array $rVals): array
     {
         $eku = self::EKU_DOCUMENT_SIGNING;
         $interim = null;   // why the interim model does not apply, when the leaf asks for it
@@ -182,7 +201,7 @@ final readonly class X509IdentityCheck
             static fn (ValidationStatus $s): bool => $s->code !== StatusCode::SigningCredentialExpired,
         ));
         if ($faults !== []) {
-            return new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf(
+            return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf(
                 'the certificate of %s is untrusted: it does not follow the certificate profile of C2PA §14.5 with the EKU %s (%s; CAWG 1.4 §%s): %s%s',
                 $label,
                 $eku === self::EKU_DOCUMENT_SIGNING ? 'id-kp-documentSigning' : 'id-kp-emailProtection',
@@ -190,7 +209,7 @@ final readonly class X509IdentityCheck
                 $eku === self::EKU_DOCUMENT_SIGNING ? '8.2.4' : '8.2.4.1',
                 implode('; ', array_map(static fn (ValidationStatus $s): string => (string) preg_replace('/^signing certificate invalid: /', '', $s->explanation ?? ''), $faults)),
                 $interim === null ? '' : '; the interim model of §8.2.4.1 does not apply: '.$interim,
-            ));
+            )), null, false, false];
         }
         $through = $eku === self::EKU_EMAIL_PROTECTION
             ? sprintf(' (under the interim S/MIME model of CAWG 1.4 §8.2.4.1: emailProtection with the policy %s, %s)', implode(', ', array_intersect(CertificateExtensions::policiesOf($chain[0]->x509->extensions) ?? [], self::SMIME_POLICIES)), $validation <= self::INTERIM_LAST ? 'validated on or before '.gmdate('Y-m-d\TH:i:s\Z', self::INTERIM_LAST) : 'a trusted time stamp of '.gmdate('Y-m-d\TH:i:s\Z', (int) $stamped))
@@ -203,13 +222,138 @@ final readonly class X509IdentityCheck
             }
         }
         if ($sets === []) {
-            return new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted: no "cawg" trust anchor is configured (CAWG 1.4 §8.2.4); a C2PA anchor never anchors an identity', $label));
+            return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted: no "cawg" trust anchor is configured (CAWG 1.4 §8.2.4); a C2PA anchor never anchors an identity', $label)), null, false, false];
         }
-        $walk = $this->chains->walk($chain, new TrustSettings([], [], [], true, $sets), $url, $at)[0][0];
+        $anchorSettings = new TrustSettings([], [], [], true, $sets);
+        [[$walk], $anchor, $issuer] = $this->chains->walk($chain, $anchorSettings, $url, $at);
+        if ($walk->code !== StatusCode::SigningCredentialTrusted) {
+            return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted under the "cawg" trust anchors: %s', $label, (string) preg_replace('/^signing certificate untrusted: /', '', $walk->explanation ?? ''))), null, false, false];
+        }
+        // a CA of the path revoked at the trusted time, else now, by a stapled response rejects the assertion
+        // (§8.2.2.3): the same walk, now offered the identity's rVals (SPEC-066's reading of a response about a CA)
+        if ($rVals !== []) {
+            [[$again]] = $this->chains->walk($chain, $anchorSettings, $url, $at, $rVals);
+            if ($again->code !== StatusCode::SigningCredentialTrusted) {
+                return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the identity in %s is rejected: a CA certificate of its chain is revoked (CAWG 1.4 §8.2.2.3): %s', $label, (string) preg_replace('/^signing certificate untrusted: /', '', $again->explanation ?? ''))), null, false, true];
+            }
+        }
 
-        return $walk->code === StatusCode::SigningCredentialTrusted
-            ? new ValidationStatus(StatusCode::CawgX509CredentialTrusted, $url, sprintf('the certificate of %s is trusted%s: %s', $label, $through, (string) preg_replace('/^signing certificate trusted: /', '', $walk->explanation ?? '')))
-            : new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted under the "cawg" trust anchors: %s', $label, (string) preg_replace('/^signing certificate untrusted: /', '', $walk->explanation ?? '')));
+        return [
+            new ValidationStatus(StatusCode::CawgX509CredentialTrusted, $url, sprintf('the certificate of %s is trusted%s: %s', $label, $through, (string) preg_replace('/^signing certificate trusted: /', '', $walk->explanation ?? ''))),
+            $issuer,
+            $anchor !== null && $anchor->depth >= 1,
+            false,
+        ];
+    }
+
+    /**
+     * The named actor's revocation (§8.2.2.3, §8.2.2.3.1), from the stored responses about it, read against the
+     * issuer the walk verified for a trusted certificate, else x5chain's second (as SPEC-030 reads a signer's). A
+     * revoked one, not removeFromCRL, with its revocation at or before the attested time (else the validation time),
+     * rejects the assertion whatever order the responses come in and however old it is: a revocation stands once
+     * made, as SPEC-030 holds for a signer, where §8.2.2.3.1 also asks it to be current (failing closed). Then a
+     * good one (or removeFromCRL) needs the attested time: no earlier than thisUpdate is the validation time, and the
+     * attested time before nextUpdate (or producedAt + 24 hours). An issuer that only
+     * its signature on the actor proves gives no good (SPEC-030 amendment 6). Otherwise skipped, beside unknown when
+     * a response said so: the online query of §8.2.2.3.2 is not made.
+     *
+     * @param  non-empty-list<Certificate>  $chain
+     * @param  array<string, mixed>  $rVals
+     * @param  list<array{0: string, 1: string}>  $extra
+     * @return non-empty-list<ValidationStatus>
+     */
+    private function revocation(array $chain, bool $trusted, ?Certificate $verified, bool $anchored, array $rVals, array $extra, ?int $stamped, int $now, string $url, string $label): array
+    {
+        $when = static fn (?int $t): string => $t === null ? 'an unknown time' : gmdate('Y-m-d\TH:i:s\Z', $t);
+        $skipped = static fn (string $why): ValidationStatus => new ValidationStatus(StatusCode::CawgX509OcspSkipped, $url, sprintf(
+            'the revocation of the certificate of %s is not established: %s; this verifier asks no OCSP responder (CAWG 1.4 §8.2.2.3.2)', $label, $why,
+        ));
+        if ($rVals === [] && $extra === []) {
+            return [$skipped('no OCSP response is stapled in its rVals header or held by a certificate-status assertion')];
+        }
+        $issuer = $trusted ? $verified : ($chain[1] ?? null);
+        if ($issuer === null) {
+            return [$skipped($trusted
+                ? 'the chain walk verified no issuer for it, so no response can be matched to it'
+                : sprintf('its issuer is not in the x5chain (%d certificate(s)), so no response can be matched to it', count($chain)))];
+        }
+        [$found, $reasons] = $this->ocsp->readings($rVals, $chain[0], $issuer, $extra);
+        $judged = $stamped ?? $now;
+        $at = $stamped === null ? 'the validation time '.$when($now).', without a trusted time stamp' : 'the trusted time stamp '.$when($stamped);
+        $end = self::responseEnd(...);
+        $from = self::responseFrom(...);
+        // §8.2.2.3.1: the validation time no earlier than thisUpdate, the attested time before the response ends
+        $current = static fn (int $thisUpdate, int $ends): bool => $stamped !== null && $now >= $thisUpdate && $stamped < $ends;
+        foreach ($found as $r) {
+            if ($r['status'] !== 'revoked' || $r['reason'] === OcspCheck::REASON_REMOVE_FROM_CRL) {
+                continue;
+            }
+            if ($r['revokedAt'] !== null && $r['revokedAt'] > $judged) {
+                $reasons[] = sprintf('a response %s revokes it at %s, after %s', $from($r), $when($r['revokedAt']), $at);
+
+                continue;
+            }
+
+            return [new ValidationStatus(StatusCode::CawgIdentityCredentialRevoked, $url, sprintf(
+                'the certificate %s (serial %s) of %s was revoked at %s (%s), as %s answered on %s in a response %s, judged at %s (CAWG 1.4 §8.2.2.3)',
+                $chain[0]->subjectCn(), $chain[0]->serialDecimal, $label, $when($r['revokedAt']), $r['reasonName'], $r['responder'], $when($r['producedAt']), $from($r), $at,
+            ))];
+        }
+        $unknown = null;
+        foreach ($found as $r) {
+            $good = $r['status'] === 'good' || ($r['status'] === 'revoked' && $r['reason'] === OcspCheck::REASON_REMOVE_FROM_CRL);
+            if ($r['status'] === 'unknown') {
+                $unknown ??= new ValidationStatus(StatusCode::CawgX509OcspUnknown, $url, sprintf('%s does not know the status of %s (serial %s) of %s, in a response %s', $r['responder'], $chain[0]->subjectCn(), $chain[0]->serialDecimal, $label, $from($r)));
+                $reasons[] = sprintf('a response %s answers unknown', $from($r));
+            } elseif ($good && $stamped === null) {
+                $reasons[] = sprintf('a %s response %s establishes it only under a trusted time stamp of the identity assertion (CAWG 1.4 §8.2.2.3.1)', $r['status'] === 'good' ? 'good' : 'removeFromCRL', $from($r));
+            } elseif ($good && ! $current($r['thisUpdate'], $end($r))) {
+                $reasons[] = sprintf('a good response %s, valid from %s to %s, is not current for the validation time %s and %s (CAWG 1.4 §8.2.2.3.1)', $from($r), $when($r['thisUpdate']), $when($end($r)), $when($now), $at);
+            } elseif ($good && $trusted && ! $anchored) {
+                $reasons[] = sprintf('a good response %s comes from an issuer proven only by its signature on the certificate, not by a trust anchor', $from($r));
+            } elseif ($good) {
+                return [new ValidationStatus(StatusCode::CawgX509OcspNotRevoked, $url, sprintf(
+                    '%s answered %s for %s (serial %s) of %s on %s, valid from %s to %s, in a response %s; not revoked at %s (CAWG 1.4 §8.2.2.3.1)',
+                    $r['responder'], $r['status'] === 'good' ? 'good' : 'removeFromCRL', $chain[0]->subjectCn(), $chain[0]->serialDecimal, $label, $when($r['producedAt']), $when($r['thisUpdate']), $when($end($r)), $from($r), $at,
+                ))];
+            }
+        }
+        $skip = $skipped($reasons === [] ? 'no response was found' : implode('; ', $reasons));
+
+        return $unknown === null ? [$skip] : [$unknown, $skip];
+    }
+
+    /**
+     * When a response stops being current: its nextUpdate, else 24 hours after its producedAt (C2PA 2.4 §15.9.1)
+     *
+     * @param  array{nextUpdate: int|null, producedAt: int}  $response
+     */
+    private static function responseEnd(array $response): int
+    {
+        return $response['nextUpdate'] ?? $response['producedAt'] + 86400;
+    }
+
+    /** @param  array{from: string|null}  $response */
+    private static function responseFrom(array $response): string
+    {
+        return $response['from'] === null ? 'stapled in its rVals header' : 'held by '.$response['from'];
+    }
+
+    /**
+     * The identity's rVals header as a header map of its own, from the unprotected bucket, else the protected one;
+     * empty when neither has one.
+     *
+     * @return array<string, mixed>
+     */
+    private static function rVals(CoseSign1 $cose): array
+    {
+        foreach ([$cose->unprotected, $cose->protected] as $bucket) {
+            if (array_key_exists('rVals', $bucket)) {
+                return ['rVals' => $bucket['rVals']];
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -323,27 +467,6 @@ final readonly class X509IdentityCheck
         }
 
         return $source !== null ? [] : [new ValidationStatus(StatusCode::CawgX509SignatureInsideValidity, $url, sprintf('no trusted time stamp, and every certificate in the x5chain of %s is valid at the validation time %s', $label, gmdate('Y-m-d\TH:i:s\Z', $at)))];
-    }
-
-    /**
-     * What this verifier does not validate yet in an X.509 identity's COSE_Sign1, as a phrase; null when nothing:
-     * revocation values (rVals), in either bucket. Its own time stamp is validated since step 648. A COSE_Sign1
-     * that does not read is null: the signature check reports it, as a failure.
-     */
-    public static function unvalidated(string $signature): ?string
-    {
-        try {
-            $cose = CoseSign1::fromBytes($signature);
-        } catch (CoseException) {
-            return null;
-        }
-        foreach (['rVals' => 'revocation values (rVals)'] as $header => $phrase) {
-            if (array_key_exists($header, $cose->otherHeaders)) {
-                return $phrase;
-            }
-        }
-
-        return null;
     }
 
     /**

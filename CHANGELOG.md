@@ -52,6 +52,21 @@ verdict and now name what is wrong with it.
   and `bin/make-ica-variants.php`, which makes files that pass at run time
   and keeps no key.
 
+- **The revocation of CAWG's X.509 identity** (SPEC-096 AC8, step 649):
+  the OCSP responses stapled in the identity's own `rVals` header, and those
+  of the store's certificate-status assertions, are read about the named
+  actor's certificate (CAWG 1.4 §8.2.2.3); no responder is ever asked. A
+  revocation at or before the identity's trusted time stamp (else the
+  validation time) is `cawg.identity.credential_revoked`, a failure that
+  makes the file `Invalid`; a good answer (or removeFromCRL) is
+  `cawg.x509.ocsp.not_revoked` only under the identity's trusted time stamp
+  and while the response is current, as §8.2.2.3.1 asks; an unknown one is
+  `cawg.x509.ocsp.unknown`; whatever settles neither is
+  `cawg.x509.ocsp.skipped`, which every X.509 identity now carries when
+  nothing is stapled. A stapled response that revokes a CA of the chain
+  rejects the identity with `cawg.x509.credential.untrusted`, without an
+  outcome. An identity with `rVals` is no longer refused: no part of an
+  X.509 identity's signature is refused any more.
 - **CAWG's X.509 identity's own time stamp** (SPEC-096 AC7, step 648): a
   `sigTst2` in the identity's COSE signature is validated as the claim's is
   (CAWG 1.4 §8.2.2.2): one token, over the identity's signature, from a TSA
@@ -81,8 +96,8 @@ verdict and now name what is wrong with it.
   (`cawg.x509.signature.outside_validity` is a failure). A sound identity
   gets `cawg.identity.trusted` or `cawg.identity.well-formed`; neither beside
   a failure of the identity or of the C2PA validation. An identity with
-  revocation values (`rVals`) of its own is still refused, until those are
-  checked (its own time stamp: step 648).
+  revocation values (`rVals`) of its own was still refused, until those were
+  checked (its own time stamp: step 648; `rVals`: step 649).
 - **The signature of CAWG's X.509 identity is checked** (SPEC-096 AC3,
   AC4, step 645): an identity assertion whose `sig_type` is
   `cawg.x509.cose` gets `cawg.x509.signature.validated`, or

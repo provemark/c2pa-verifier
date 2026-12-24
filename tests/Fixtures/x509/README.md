@@ -27,6 +27,14 @@ script ended; only the two roots are here. The identity references
 | `x509-tst-two.png` | `x509-tst.png`'s identity with two tokens in `sigTst2` | `Valid` (`.time_stamp.malformed`) | `Trusted` (`.time_stamp.malformed`), also with `x509-cawg-tsa` |
 | `x509-tst-imprint.png` | one token over other bytes than the signature | `Valid` (`.time_stamp.mismatch`) | `Trusted` (`.time_stamp.mismatch`), also with `x509-cawg-tsa` |
 | `x509-tst-v1.png` | the sound token under the v1 header `sigTst` | `Valid` (`.time_stamp.malformed`) | `Trusted` (`.time_stamp.malformed`), also with `x509-cawg-tsa` |
+| `x509-ocsp-good.png` | `x509-tst.png`'s identity and token, a stapled OCSP response: good (step 649) | `Valid` | `Trusted`, also with `x509-cawg-tsa` |
+| `x509-ocsp-revoked.png` | the same, revoked (keyCompromise) a second before the time stamp | `Valid` | `Trusted`, also with `x509-cawg-tsa` |
+| `x509-ocsp-unknown.png` | the same, unknown (the responder's index lacks the serial) | `Valid` | `Trusted`, also with `x509-cawg-tsa` |
+| `x509-ocsp-later.png` | the same, revoked a day after the time stamp | `Valid` | `Trusted`, also with `x509-cawg-tsa` |
+| `x509-ocsp-removed.png` | the same, revoked with the reason removeFromCRL | `Valid` | `Trusted`, also with `x509-cawg-tsa` |
+| `x509-ocsp-nostamp.png` | `x509-es256.png`'s identity, a stapled good response, no time stamp | `Valid` | `Trusted` |
+| `x509-ocsp-revoked-nostamp.png` | the same, revoked | `Valid` | `Trusted` |
+| `x509-ocsp-ca.png` | the same, a stapled response revoking the intermediate (from the root) | `Valid` | `Trusted` |
 | `x509-smime-mailbox.png` | P-256, EKU emailProtection, policy Mailbox-validated Multipurpose (2.23.140.1.5.1.2) | `Valid` (`cawg.x509.credential.untrusted`) | `Valid` (the same: not one of the six policies) |
 
 `x509-crossed.settings.json` has both roots as legacy `trust_anchors` and no
@@ -45,7 +53,16 @@ the claim signature's unprotected header, so the manifest store keeps its
 length and the hard binding, the identity's references and its signature
 stay as they were; the boxes' lengths and the identity's hash in the claim
 are made right and the claim is signed again. `c2patool` validates each
-token as the table says. `c2patool` gives
+token as the table says.
+
+The eight `x509-ocsp*` files staple OCSP responses (`openssl ocsp`, signed
+by the issuer itself, without certificates, valid for ten years) in the
+identity's unprotected `rVals` header (`{"ocspVals": [bstr]}`), put in the
+same way, beside `x509-tst.png`'s token where the table says so.
+`c2patool` 0.29.1 checks no revocation of the identity: every one of them
+is `Trusted` under `x509-cawg`, the revoked ones included, and no
+`cawg.x509.ocsp.*` code is given. `x509-ocsp-good.der` is the good response
+alone, which a test offers as a certificate-status assertion's. `c2patool` gives
 `cawg.identity.well-formed` beside every identity failure above.
 
 The two altered files (step 645) are `x509-es256.png` altered afterwards at the same

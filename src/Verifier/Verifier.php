@@ -293,6 +293,7 @@ final readonly class Verifier
                             $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                             $result->state === ValidationState::Invalid,   // the C2PA validation, before any CAWG code (§9.4.6)
+                            OcspCheck::assertionResponses($manifestStore),   // AC8: certificate-status assertions (§8.2.2.3)
                         ));
                     }
                     // lifted only where the credential is validated in full (SPEC-095 amendment 5); else kept, its reason named
