@@ -52,6 +52,15 @@ verdict and now name what is wrong with it.
   and `bin/make-ica-variants.php`, which makes files that pass at run time
   and keeps no key.
 
+- **The status codes of CAWG's X.509 identity** (SPEC-096, step 644):
+  `cawg.identity.trusted`, `.well-formed` and `.credential_revoked` (CAWG
+  1.4 §7.2) and the seventeen `cawg.x509.*` codes of §8.2.2.4 this
+  verifier will issue, each with the kind 1.4 gives it. Not issued yet: an
+  identity assertion signed with an X.509 certificate is still refused.
+  Left out: `cawg.x509.time_of_signing.*` (a MAY), `cawg.x509.ocsp.inaccessible`
+  (no responder is ever queried) and `c2pa-rs`'s `cawg.x509.credential.invalid`,
+  which CAWG does not define. The contract gains 20 symbols.
+
 ### Changed
 
 - **The refusal of an identity assertion is narrower.** `general.error`

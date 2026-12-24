@@ -13332,3 +13332,10 @@ README are where the disclosure lives.
 - Produced: `specs/SPEC-096-cawg-x509-identity.md` (status approved, a status line under each question), `docs/milestones.md`, `notes/step-643-spec-096-approved.md`, `NOTES.md`.
 - Measured: `php bin/spec-check.php` (it asked for a status line under each question of an approved spec). / Reasoned: nothing new.
 - Decided by Maurice: SPEC-096 approved; open questions 2, 3, 4, 6 and 7 as proposed (1 and 5 in step 642).
+
+## 2026-12-24 — Step 644: SPEC-096 build 1, the X.509 identity's status codes and run-time files
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 643 en bouw 644".
+- Produced: `src/Report/StatusCode.php` (twenty codes), `tests/Fixtures/api/public-surface.txt`; `bin/make-x509-identity-variants.php`; `tests/Fixtures/x509/` (three files, two roots, two settings, README) and `tests/Fixtures/c2patool/x509/`; `tests/Unit/Cawg/X509StatusCodeTest.php`, `X509FixturesTest.php`; counts and kind loops in `ApiSurfaceTest`, `CertificateProfileCheckTest`, `DataHashCheckTest`, `HashedUriCheckTest`, `ReportTest`; `CHANGELOG.md`; `notes/step-644-x509-codes-and-files.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1 writes a `cawg.x509.cose` identity from its `cawg_x509_signer` setting (probe, then the script); its answers on the three files under both settings; this verifier's refusal on them; red before green (21 of 22, 11 of 11); one mutation caught; `composer check` (2,158 passed). / Reasoned: the kinds from CAWG 1.4 §7.2 and §8.2.2.4; which codes to leave out from SPEC-096's scope and decision 2.
+- Decided by Maurice: push 643; build 644.

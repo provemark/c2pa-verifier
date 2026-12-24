@@ -1,0 +1,23 @@
+# CAWG identity assertions signed with an X.509 certificate (step 644)
+
+Made by `bin/make-x509-identity-variants.php` with `c2patool` 0.29.1, which
+writes the `cawg.x509.cose` identity assertion itself (its
+`cawg_x509_signer` setting; CAWG Identity Assertion 1.4 §8.2). Two
+throw-away hierarchies, root ← intermediate ← leaf: one for the C2PA claim
+signer (P-256, EKU emailProtection), one for the named actor (EKU
+id-kp-documentSigning, 1.3.6.1.5.5.7.3.36). The keys were deleted when the
+script ended; only the two roots are here. The identity references
+`c2pa.actions.v2` and the hard binding, with the role `cawg.creator`.
+
+| file | named actor | `c2patool` 0.29.1, `x509-none` | `x509-cawg` |
+|---|---|---|---|
+| `x509-es256.png` | P-256, ES256 | `Valid` (`cawg.x509.credential.untrusted`) | `Trusted` |
+| `x509-es256.jpg` | P-256, ES256 | `Valid` (`cawg.x509.credential.untrusted`) | `Trusted` |
+| `x509-ed25519.png` | Ed25519 | `Valid` (`cawg.x509.credential.untrusted`) | `Trusted` |
+
+`x509-none.settings.json` anchors the C2PA root only;
+`x509-cawg.settings.json` adds a `"cawg"` entry with the CAWG root. Under
+both, `c2patool` gives `cawg.identity.well-formed` and never
+`cawg.identity.trusted`. The certificates' validity starts on the day the
+files were made, so a validation time before that makes every file
+`Invalid`. The answers are in `../c2patool/x509/`.

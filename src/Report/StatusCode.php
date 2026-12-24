@@ -142,6 +142,28 @@ enum StatusCode: string
     case CawgIcaSignerPayloadMismatch = 'cawg.ica.signer_payload.mismatch';
     case CawgIcaVerifiedIdentitiesMissing = 'cawg.ica.verified_identities.missing';
     case CawgIcaVerifiedIdentitiesInvalid = 'cawg.ica.verified_identities.invalid';
+    // SPEC-096: the identity's outcome and revocation (CAWG Identity Assertion 1.4 §7.2)
+    case CawgIdentityTrusted = 'cawg.identity.trusted';
+    case CawgIdentityWellFormed = 'cawg.identity.well-formed';
+    case CawgIdentityCredentialRevoked = 'cawg.identity.credential_revoked';
+    // SPEC-096: the cawg.x509.cose credential (§8.2.2.4); time_of_signing.* and ocsp.inaccessible left out on purpose
+    case CawgX509AlgorithmUnsupported = 'cawg.x509.algorithm.unsupported';
+    case CawgX509CredentialTrusted = 'cawg.x509.credential.trusted';
+    case CawgX509CredentialUntrusted = 'cawg.x509.credential.untrusted';
+    case CawgX509SignatureValidated = 'cawg.x509.signature.validated';
+    case CawgX509SignatureMismatch = 'cawg.x509.signature.mismatch';
+    case CawgX509SignatureInsideValidity = 'cawg.x509.signature.inside_validity';
+    case CawgX509SignatureOutsideValidity = 'cawg.x509.signature.outside_validity';
+    case CawgX509TimeStampTrusted = 'cawg.x509.time_stamp.trusted';
+    case CawgX509TimeStampValidated = 'cawg.x509.time_stamp.validated';
+    case CawgX509TimeStampMalformed = 'cawg.x509.time_stamp.malformed';
+    case CawgX509TimeStampMismatch = 'cawg.x509.time_stamp.mismatch';
+    case CawgX509TimeStampUntrusted = 'cawg.x509.time_stamp.untrusted';
+    case CawgX509TimeStampOutsideValidity = 'cawg.x509.time_stamp.outside_validity';
+    case CawgX509TimeStampCredentialInvalid = 'cawg.x509.time_stamp.credential_invalid';
+    case CawgX509OcspNotRevoked = 'cawg.x509.ocsp.not_revoked';
+    case CawgX509OcspSkipped = 'cawg.x509.ocsp.skipped';
+    case CawgX509OcspUnknown = 'cawg.x509.ocsp.unknown';
     case GeneralError = 'general.error';
 
     public function isSuccess(): bool
@@ -152,6 +174,9 @@ enum StatusCode: string
             || $this === self::AssertionAlternativeContentRepresentationMatch   // SPEC-065
             || $this === self::AssertionMultiAssetHashMatch   // SPEC-094
             || $this === self::CawgIcaCredentialValid   // SPEC-095 amendment 4 (CAWG 1.4 §8.1.5.5)
+            || $this === self::CawgIdentityTrusted || $this === self::CawgIdentityWellFormed   // SPEC-096 (CAWG 1.4 §7.2)
+            || $this === self::CawgX509CredentialTrusted || $this === self::CawgX509SignatureValidated || $this === self::CawgX509SignatureInsideValidity
+            || $this === self::CawgX509TimeStampTrusted || $this === self::CawgX509TimeStampValidated || $this === self::CawgX509OcspNotRevoked   // SPEC-096 (§8.2.2.4)
             || $this === self::SigningCredentialOcspNotRevoked;   // SPEC-030 — and its explanation says how little that proves
     }
 
@@ -168,7 +193,11 @@ enum StatusCode: string
             // unsigned, so failing a file over one would let an attacker deny any valid asset
             // by editing a byte no signature covers.
             || $this === self::SigningCredentialOcspSkipped || $this === self::SigningCredentialOcspUnknown
-            || $this === self::SigningCredentialOcspInaccessible;   // SPEC-086: an unanswered query, as c2pa-rs records it
+            || $this === self::SigningCredentialOcspInaccessible   // SPEC-086: an unanswered query, as c2pa-rs records it
+            // SPEC-096: the identity's time stamp and revocation, informational as CAWG 1.4 §8.2.2.4 names them
+            || $this === self::CawgX509TimeStampMalformed || $this === self::CawgX509TimeStampMismatch || $this === self::CawgX509TimeStampUntrusted
+            || $this === self::CawgX509TimeStampOutsideValidity || $this === self::CawgX509TimeStampCredentialInvalid
+            || $this === self::CawgX509OcspSkipped || $this === self::CawgX509OcspUnknown;
     }
 
     public function isFailure(): bool
