@@ -7,6 +7,7 @@ namespace Provemark\C2paVerifier\Verifier;
 use Provemark\C2paVerifier\Cawg\IcaCredentialCheck;
 use Provemark\C2paVerifier\Cawg\IdentityEnvelopeCheck;
 use Provemark\C2paVerifier\Cawg\IdentityRefusal;
+use Provemark\C2paVerifier\Cawg\X509IdentityCheck;
 use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Container\AviManifestStoreExtractor;
 use Provemark\C2paVerifier\Container\ContainerException;
@@ -277,6 +278,17 @@ final readonly class Verifier
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                             $result->state === ValidationState::Invalid,   // the C2PA validation, before any CAWG code (amendment 6)
                             $settings === null ? [] : $settings->didDocuments,   // given, never fetched (amendment 8)
+                        ));
+                    }
+                    // an X.509 credential: its signature (SPEC-096 AC3, AC4); trust, time and revocation are later steps,
+                    // so the refusal below stays for it
+                    $x509 = X509IdentityCheck::signatureOf($data);
+                    if ($x509 !== null) {
+                        array_push($refusals, ...(new X509IdentityCheck)->check(
+                            sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label),
+                            (string) $label,
+                            X509IdentityCheck::signerPayloadBytes(self::cborContent($manifest->assertions[$label]->box)),   // as held (decision 6)
+                            $x509,
                         ));
                     }
                     // lifted only where the credential is validated in full (SPEC-095 amendment 5); else kept, its reason named

@@ -13339,3 +13339,10 @@ README are where the disclosure lives.
 - Produced: `src/Report/StatusCode.php` (twenty codes), `tests/Fixtures/api/public-surface.txt`; `bin/make-x509-identity-variants.php`; `tests/Fixtures/x509/` (three files, two roots, two settings, README) and `tests/Fixtures/c2patool/x509/`; `tests/Unit/Cawg/X509StatusCodeTest.php`, `X509FixturesTest.php`; counts and kind loops in `ApiSurfaceTest`, `CertificateProfileCheckTest`, `DataHashCheckTest`, `HashedUriCheckTest`, `ReportTest`; `CHANGELOG.md`; `notes/step-644-x509-codes-and-files.md`, `NOTES.md`.
 - Measured: `c2patool` 0.29.1 writes a `cawg.x509.cose` identity from its `cawg_x509_signer` setting (probe, then the script); its answers on the three files under both settings; this verifier's refusal on them; red before green (21 of 22, 11 of 11); one mutation caught; `composer check` (2,158 passed). / Reasoned: the kinds from CAWG 1.4 §7.2 and §8.2.2.4; which codes to leave out from SPEC-096's scope and decision 2.
 - Decided by Maurice: push 643; build 644.
+
+## 2026-12-24 — Step 645: SPEC-096 build 2, the X.509 identity's signature and algorithm
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 644 en bouw 645".
+- Produced: `src/Cawg/X509IdentityCheck.php`, `src/Verifier/Verifier.php` (the check wired beside the ICA one); `bin/make-x509-identity-variants.php` (two altered files, all files made again) and `tests/Fixtures/x509/`, `tests/Fixtures/c2patool/x509/`; `tests/Unit/Cawg/X509SignatureTest.php`, `X509FixturesTest.php`; `CHANGELOG.md`, `docs/comparison.md`; `notes/step-645-x509-signature.md`, `NOTES.md`.
+- Measured: the identity signature over `signer_payload` as held, on 11 files (a probe in scratch); `c2patool` 0.29.1 on the two altered files (`mismatch`, `Valid`); red before green (15 of 18); four mutations caught; corpus before/after (9,010 runs a side, 13 files gain codes, no state moves); `composer check` (2,176 passed). / Reasoned: a COSE_Sign1 that cannot be read, has no chain or whose payload bytes cannot be found is a mismatch, since §8.2.2.1 names no other code and the assertion must not pass.
+- Decided by Maurice: push 644; build 645.

@@ -12,6 +12,11 @@ declare(strict_types=1);
  *   x509-es256.png    PNG, the named actor signs with ES256
  *   x509-es256.jpg    JPEG, the same
  *   x509-ed25519.png  PNG, the named actor signs with Ed25519
+ * Altered afterwards (step 645), each at the same length, the assertion's hash recomputed in the claim, the claim
+ * signed again with the C2PA signer's key and a PNG's caBX CRC recomputed, so that only the identity is wrong:
+ *   x509-es256-signature.png  x509-es256.png with one bit of the identity's COSE signature flipped
+ *   x509-es256-payload.png    x509-es256.png with signer_payload changed after signing (role cawg.creator to
+ *                             cawg.sponsor, the same length)
  *
  * Usage: php bin/make-x509-identity-variants.php <scratch-dir> <c2patool-0.29.1>
  * The keys live in a scratch directory for the run and are deleted before it ends. Tooling, not the verification
@@ -22,6 +27,17 @@ declare(strict_types=1);
  *   manifest anchor) and x509-cawg.settings.json (the same, and a "cawg" entry with the CAWG root)
  *   tests/Fixtures/c2patool/x509/<file>--<settings>--0.29.1.json
  */
+
+require __DIR__.'/../vendor/autoload.php';
+require __DIR__.'/variant-helpers.php';
+
+use Provemark\C2paVerifier\Container\JpegManifestStoreExtractor;
+use Provemark\C2paVerifier\Container\PngManifestStoreExtractor;
+use Provemark\C2paVerifier\Cose\CoseSign1;
+use Provemark\C2paVerifier\Jumbf\JumbfParser;
+use Provemark\C2paVerifier\Jumbf\Superbox;
+use Provemark\C2paVerifier\Manifest\Manifest;
+use Provemark\C2paVerifier\Manifest\ManifestStore;
 
 /** @var list<string> $argv */
 $argv = $_SERVER['argv'];
@@ -105,6 +121,84 @@ function xiSign(string $keys, string $tool, string $source, string $out, string 
     xiRun(xiSh($tool, $source, '-m', "{$keys}/m.json", '--settings', "{$keys}/sign.json", '-o', $out, '-f'));
 }
 
+/** @return array{0: Manifest, 1: string} the active manifest and the store's bytes */
+function xiManifest(string $file): array
+{
+    $stream = fopen('php://memory', 'w+b');
+    assert($stream !== false);
+    fwrite($stream, $file);
+    rewind($stream);
+    $store = str_starts_with($file, "\x89PNG") ? (new PngManifestStoreExtractor)->extract($stream) : (new JpegManifestStoreExtractor)->extract($stream);
+    fclose($stream);
+    if ($store === null) {
+        throw new RuntimeException('no manifest store');
+    }
+
+    return [ManifestStore::fromTree((new JumbfParser)->parse($store->bytes))->active, $store->bytes];
+}
+
+function xiSwap(string &$bytes, string $old, string $new): void
+{
+    if (strlen($old) !== strlen($new) || substr_count($bytes, $old) !== 1) {
+        throw new RuntimeException(sprintf('expected one occurrence of %d bytes, to be replaced at the same length', strlen($old)));
+    }
+    $bytes = str_replace($old, $new, $bytes);
+}
+
+function xiCrc(string $file): string
+{
+    return str_starts_with($file, "\x89PNG") ? pngWithStore($file, substr($file, 41, bU32($file, 33))) : $file;
+}
+
+/** A DER ECDSA signature as R || S of $n bytes each (RFC 9053 §2.1). */
+function xiRs(string $der, int $n): string
+{
+    $p = 2;
+    $out = '';
+    for ($i = 0; $i < 2; $i++) {
+        $length = ord($der[$p + 1]);
+        $out .= str_pad(ltrim(substr($der, $p + 2, $length), "\x00"), $n, "\x00", STR_PAD_LEFT);
+        $p += 2 + $length;
+    }
+
+    return $out;
+}
+
+/**
+ * The signed $file with its identity assertion's content changed by $alter at the same length, the assertion's
+ * hash recomputed in the claim and the claim signed again (ES256) with the C2PA signer's $key.
+ *
+ * @param  Closure(string): string  $alter  the assertion's superbox content in, the altered content out
+ */
+function xiAlter(string $file, Closure $alter, string $key): string
+{
+    [$manifest, $store] = xiManifest($file);
+    $payload = null;
+    foreach ($manifest->assertionStore->children as $child) {
+        if ($child instanceof Superbox && $child->description->label === 'cawg.identity') {
+            $payload = substr($store, $child->offset + 8, $child->length - 8);
+        }
+    }
+    if ($payload === null) {
+        throw new RuntimeException('no cawg.identity assertion');
+    }
+    $newPayload = $alter($payload);
+    xiSwap($file, $payload, $newPayload);
+    xiSwap($file, hash('sha256', $payload, true), hash('sha256', $newPayload, true));
+    $file = xiCrc($file);
+
+    [$manifest] = xiManifest($file);
+    $signature = $manifest->signatureBytes();
+    if (substr($signature, -66, 2) !== "\x58\x40") {
+        throw new RuntimeException('the claim\'s COSE_Sign1 does not end in a 64-byte signature');
+    }
+    file_put_contents(dirname($key).'/tbs', CoseSign1::fromBytes($signature)->sigStructure($manifest->claimBytes()));
+    xiRun(xiSh('openssl', 'dgst', '-sha256', '-sign', $key, '-out', dirname($key).'/sig', dirname($key).'/tbs'));
+    xiSwap($file, substr($signature, -64), xiRs(xiRead(dirname($key).'/sig'), 32));
+
+    return xiCrc($file);
+}
+
 $root = dirname(__DIR__);
 $dir = $root.'/tests/Fixtures/x509';
 $oracles = $root.'/tests/Fixtures/c2patool/x509';
@@ -141,6 +235,24 @@ $files = [
 foreach ($files as $name => [$source, $actor, $alg]) {
     xiSign($keys, $tool, "{$root}/tests/Fixtures/{$source}", "{$dir}/{$name}", $actor, $alg);
 }
+$sound = xiRead("{$dir}/x509-es256.png");
+file_put_contents("{$dir}/x509-es256-signature.png", xiAlter($sound, static function (string $payload): string {
+    // the identity's own COSE signature: the 64 bytes of R || S that end its COSE_Sign1, directly before the
+    // key pad1 (the map is signer_payload, signature, pad1, pad2, as c2patool writes it); one bit of S flipped
+    $end = strpos($payload, "\x64pad1");
+    if ($end === false || substr($payload, $end - 66, 2) !== "\x58\x40") {
+        throw new RuntimeException('the identity\'s COSE_Sign1 does not end in a 64-byte signature before pad1');
+    }
+    $payload[$end - 1] = chr(ord($payload[$end - 1]) ^ 0x01);
+
+    return $payload;
+}, "{$keys}/signer.key"));
+file_put_contents("{$dir}/x509-es256-payload.png", xiAlter($sound, static function (string $payload): string {
+    xiSwap($payload, 'cawg.creator', 'cawg.sponsor');
+
+    return $payload;
+}, "{$keys}/signer.key"));
+$files += ['x509-es256-signature.png' => [], 'x509-es256-payload.png' => []];
 
 // ---- the settings ----
 $none = ['verify' => ['verify_trust' => true], 'trust' => ['trust_anchors' => $c2paRoot, 'trust_config' => xiRead($root.'/tests/Fixtures/trust/store.cfg')]];

@@ -69,7 +69,7 @@ it('c2patool calls each file Valid without it: the X.509 credential untrusted, t
     ]]);
 })->with(SPEC096_FILES)->group('SPEC-096');
 
-it('this verifier still refuses each, naming the sig_type, under both settings (SPEC-095 AC8, until SPEC-096 is built)', function (string $file): void {
+it('this verifier still refuses each, naming the sig_type, under both settings, without trust or outcome codes (SPEC-095 AC8, until SPEC-096 is built)', function (string $file): void {
     foreach (['cawg', 'none'] as $settings) {
         $report = spec096FixtureReport($file, $settings);
         $refusals = array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::GeneralError));
@@ -77,7 +77,8 @@ it('this verifier still refuses each, naming the sig_type, under both settings (
         expect($report->result->state)->toBe(ValidationState::Invalid)
             ->and($refusals)->not->toBe([])
             ->and($refusals[0]->explanation)->toContain('cawg.x509.cose')
-            ->and(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => str_starts_with($s->code->value, 'cawg.x509.')))->toBe([]);
+            // step 645 checks the signature (X509SignatureTest); trust and the outcome are not issued yet
+            ->and(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => str_starts_with($s->code->value, 'cawg.x509.credential.') || str_starts_with($s->code->value, 'cawg.identity.trusted') || str_starts_with($s->code->value, 'cawg.identity.well-formed')))->toBe([]);
     }
 })->with(SPEC096_FILES)->group('SPEC-096');
 

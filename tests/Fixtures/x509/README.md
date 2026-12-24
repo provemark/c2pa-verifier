@@ -14,6 +14,13 @@ script ended; only the two roots are here. The identity references
 | `x509-es256.png` | P-256, ES256 | `Valid` (`cawg.x509.credential.untrusted`) | `Trusted` |
 | `x509-es256.jpg` | P-256, ES256 | `Valid` (`cawg.x509.credential.untrusted`) | `Trusted` |
 | `x509-ed25519.png` | Ed25519 | `Valid` (`cawg.x509.credential.untrusted`) | `Trusted` |
+| `x509-es256-signature.png` | P-256, ES256, one bit of the identity's signature flipped | `Valid` (`cawg.x509.signature.mismatch`, `.credential.untrusted`) | `Valid` (`cawg.x509.signature.mismatch`) |
+| `x509-es256-payload.png` | P-256, ES256, the role changed after signing | `Valid` (`cawg.x509.signature.mismatch`, `.credential.untrusted`) | `Valid` (`cawg.x509.signature.mismatch`) |
+
+The last two (step 645) are `x509-es256.png` altered afterwards at the same
+length: the assertion's hash recomputed in the claim, the claim signed again
+with the C2PA signer's key, the caBX CRC recomputed, so only the identity is
+wrong.
 
 `x509-none.settings.json` anchors the C2PA root only;
 `x509-cawg.settings.json` adds a `"cawg"` entry with the CAWG root. Under

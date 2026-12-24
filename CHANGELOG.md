@@ -52,6 +52,14 @@ verdict and now name what is wrong with it.
   and `bin/make-ica-variants.php`, which makes files that pass at run time
   and keeps no key.
 
+- **The signature of CAWG's X.509 identity is checked** (SPEC-096 AC3,
+  AC4, step 645): an identity assertion whose `sig_type` is
+  `cawg.x509.cose` gets `cawg.x509.signature.validated`, or
+  `cawg.x509.signature.mismatch` (a failure, so the file is `Invalid`), or
+  `cawg.x509.algorithm.unsupported` for an algorithm outside C2PA §13.2.
+  The signature is checked over the bytes of `signer_payload` as the file
+  holds them. The assertion is still refused beside these codes until its
+  trust is checked.
 - **The status codes of CAWG's X.509 identity** (SPEC-096, step 644):
   `cawg.identity.trusted`, `.well-formed` and `.credential_revoked` (CAWG
   1.4 §7.2) and the seventeen `cawg.x509.*` codes of §8.2.2.4 this

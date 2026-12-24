@@ -1,0 +1,142 @@
+{
+  "active_manifest": "urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b",
+  "manifests": {
+    "urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b": {
+      "assertions": [
+        {
+          "created": true,
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.created",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"
+              }
+            ]
+          },
+          "label": "c2pa.actions.v2"
+        },
+        {
+          "data": {
+            "pad1": "b64'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='",
+            "pad2": "b64'AAAAAAAAAA=='",
+            "signature": "b64'0oRZBLqiASYYIYJZAl4wggJaMIICAKADAgECAgEvMAoGCCqGSM49BAMCMIGAMSswKQYDVQQKDCJDMlBBIFZlcmlmaWVyIHRocm93LWF3YXkgaGllcmFyY2h5MRkwFwYDVQQLDBBGT1IgVEVTVElORyBPTkxZMTYwNAYDVQQDDC1UaHJvdy1hd2F5IEludGVybWVkaWF0ZSAoeDUwOSBpZGVudGl0eSwgQ0FXRykwHhcNMjYxMjI0MDYyNDQ5WhcNMzYxMjIxMDYyNDQ5WjB1MSswKQYDVQQKDCJDMlBBIFZlcmlmaWVyIHRocm93LWF3YXkgaGllcmFyY2h5MRkwFwYDVQQLDBBGT1IgVEVTVElORyBPTkxZMSswKQYDVQQDDCJOYW1lZCBBY3RvciAoeDUwOSBpZGVudGl0eSwgUC0yNTYpMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEpjcFsd4zMkSILa8syxRL9ebaP9VE9wG/0iDlx1/3k7TpNB1BIwDSeNLKzrcEZfk3gRIL7Uer0ms0JcQeIssMiKN1MHMwDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAyQwHQYDVR0OBBYEFO1kRmRVbpdo+yNosnFhUT7wQj0BMB8GA1UdIwQYMBaAFAKAM6YkzPfS4F6yqyTSlnzWvja9MAoGCCqGSM49BAMCA0gAMEUCIQC1FX2iGjJd2Gfdu2OFZpNiFw9RDWE8Fc2CFMfNaHBzmAIgIL8PY86Me5WNhuVhFXXEoDQtoAPC44yYJxalps0AdGBZAlAwggJMMIIB8aADAgECAgEfMAoGCCqGSM49BAMCMHgxKzApBgNVBAoMIkMyUEEgVmVyaWZpZXIgdGhyb3ctYXdheSBoaWVyYXJjaHkxGTAXBgNVBAsMEEZPUiBURVNUSU5HIE9OTFkxLjAsBgNVBAMMJVRocm93LWF3YXkgUm9vdCAoeDUwOSBpZGVudGl0eSwgQ0FXRykwHhcNMjYxMjI0MDYyNDQ5WhcNMzYxMjIxMDYyNDQ5WjCBgDErMCkGA1UECgwiQzJQQSBWZXJpZmllciB0aHJvdy1hd2F5IGhpZXJhcmNoeTEZMBcGA1UECwwQRk9SIFRFU1RJTkcgT05MWTE2MDQGA1UEAwwtVGhyb3ctYXdheSBJbnRlcm1lZGlhdGUgKHg1MDkgaWRlbnRpdHksIENBV0cpMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwy56QrqJdWTlUpIaG7S2u2aUUaC6CwMMB/bXqEd+cMrigCTt70ZSoeTKRru0ni9FiuB8YSsySSsOVjNtBPWdwqNjMGEwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFAKAM6YkzPfS4F6yqyTSlnzWvja9MB8GA1UdIwQYMBaAFNrNDlXmHYrlAPumGLANcamaS8hwMAoGCCqGSM49BAMCA0kAMEYCIQD1N6UpnMJLSFM7VaY5GOu7k3KM2q8+ueCKqi2ExipSfAIhAOj7Me6ZGLHOtd/ktRGz4FTn+muSyw3cE8GCwC226QqooPZYQKwe5OI/qvhPQ1GejPFKqzlHCtHm1ra0pPAo52Ovxiki6lFSfG/bCNEOgGz8iZXqLEa42O3tv/d+XT4ipXCLb64='",
+            "signer_payload": {
+              "referenced_assertions": [
+                {
+                  "hash": "b64'xop+A6r6KOx+xJYsoXuMf58T60eH6aV/EV89/cYHqBM='",
+                  "url": "self#jumbf=c2pa.assertions/c2pa.hash.data"
+                }
+              ],
+              "role": [
+                "cawg.creator"
+              ],
+              "sig_type": "cawg.x509.cose"
+            }
+          },
+          "label": "cawg.identity"
+        }
+      ],
+      "claim_generator_info": [
+        {
+          "name": "c2pa-verifier x509 identity probes",
+          "org.contentauth.c2pa_rs": "0.92.8",
+          "version": "1"
+        }
+      ],
+      "claim_version": 2,
+      "instance_id": "xmp.iid:63a31c3d-fae6-4910-ba24-3b935c53a39c",
+      "label": "urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b",
+      "signature_info": {
+        "alg": "Es256",
+        "cert_serial_number": "46",
+        "common_name": "Signer (x509 identity)",
+        "issuer": "C2PA Verifier throw-away hierarchy"
+      },
+      "thumbnail": {
+        "format": "image/jpeg",
+        "identifier": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/c2pa.thumbnail.claim"
+      },
+      "title": "x509-es256.png"
+    }
+  },
+  "validation_results": {
+    "activeManifest": {
+      "failure": [
+        {
+          "code": "cawg.x509.credential.untrusted",
+          "explanation": "signing certificate untrusted",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/cawg.identity"
+        },
+        {
+          "code": "cawg.x509.signature.mismatch",
+          "explanation": "signature mismatch",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/cawg.identity"
+        }
+      ],
+      "informational": [
+        {
+          "code": "signingCredential.ocsp.skipped",
+          "explanation": "OCSP fetching skipped",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.signature"
+        }
+      ],
+      "success": [
+        {
+          "code": "signingCredential.trusted",
+          "explanation": "signing certificate trusted, found in [system_anchors] trust anchors",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.insideValidity",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.validated",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.signature"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.actions.v2",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/c2pa.actions.v2"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.thumbnail.claim",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/c2pa.thumbnail.claim"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.hash.data",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/c2pa.hash.data"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/cawg.identity",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/cawg.identity"
+        },
+        {
+          "code": "assertion.dataHash.match",
+          "explanation": "data hash valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/c2pa.hash.data"
+        }
+      ]
+    },
+    "specVersion": "2.4.0",
+    "trustListUri": "system_anchors"
+  },
+  "validation_state": "Valid",
+  "validation_status": [
+    {
+      "code": "cawg.x509.credential.untrusted",
+      "explanation": "signing certificate untrusted",
+      "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/cawg.identity"
+    },
+    {
+      "code": "cawg.x509.signature.mismatch",
+      "explanation": "signature mismatch",
+      "url": "self#jumbf=/c2pa/urn:c2pa:b7c7b4b7-9479-4a1b-b68f-7038ef4b422b/c2pa.assertions/cawg.identity"
+    }
+  ]
+}
