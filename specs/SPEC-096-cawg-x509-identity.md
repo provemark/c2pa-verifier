@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-24                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -103,7 +103,7 @@ call a forged identity valid.
     `cawg.identity.trusted`, and the file's state as its C2PA validation
     gives it
 
-- **AC2 — the same without the anchor** *(open question 1, decided)*
+- **AC2 — the same without the anchor** *(open question 1)*
   - Given AC1's file
   - When it is verified without a `"cawg"` anchor
   - Then `cawg.x509.credential.untrusted` and `cawg.identity.well-formed`,
@@ -160,7 +160,7 @@ call a forged identity valid.
     `tests/Fixtures/cawg-identity/validation_method/`
   - When they are verified without a `"cawg"` anchor
   - Then their envelope codes as today (SPEC-095 AC7), and each failure of
-    the assertion makes the file `Invalid` *(open question 5, decided)*
+    the assertion makes the file `Invalid` *(open question 5)*
 
 - **AC10 — a manifest that failed is not interpreted** (§9.4.6)
   - Given AC1's file with one pixel byte changed
@@ -236,29 +236,31 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
 
 ## Open questions
 
-1. **A certificate without a chain to a `"cawg"` anchor** (decided by
-   Maurice, 2026-12-24: the proposal). 1.4
+1. **A certificate without a chain to a `"cawg"` anchor** (blocker). 1.4
    §8.2.2.1: the validator issues `cawg.x509.credential.untrusted`, a failure
    code, which "does not, on its own, reject the identity assertion"; the
    outcome is `well-formed`. Proposal: as an ICA issuer not listed (SPEC-095
    amendment 4) and a C2PA signer not trusted (C2PA §13.3): the code is
    reported as a failure, and a file that would be `Trusted` is `Valid`.
    `c2patool` 0.29.1: the same code, state unchanged.
+   *Status 2026-12-24:* as proposed, decided by Maurice.
 2. **`cawg.x509.credential.invalid`** (non-blocker). `c2pa-rs` issues it for
    a certificate that breaks the profile; 1.4 does not define it, and gives
    `credential.untrusted` for any chain that "cannot be verified".
    Proposal: issue only the codes of 1.4; a profile violation is
    `credential.untrusted`, its explanation naming the rule; the difference in
    `docs/comparison.md`.
+   *Status 2026-12-24:* as proposed, decided by Maurice with the spec's approval.
 3. **Revocation without the network** (non-blocker). Proposal: stapled and
    store OCSP responses only; none found is `cawg.x509.ocsp.skipped`
    (informational), as §8.2.2.3.2 allows ("this query is optional").
+   *Status 2026-12-24:* as proposed, decided by Maurice with the spec's approval.
 4. **The interim S/MIME model** (non-blocker). Proposal: as 1.4 writes it,
    the cut-off 31 December 2027 23:59:59 UTC against the validation time or a
    trusted time stamp, and the six policies only; the anchors are the
    caller's `"cawg"` entries.
-5. **A failure of a `cawg.x509.cose` assertion and the state** (decided by
-   Maurice, 2026-12-24: the proposal).
+   *Status 2026-12-24:* as proposed, decided by Maurice with the spec's approval.
+5. **A failure of a `cawg.x509.cose` assertion and the state** (blocker).
    `c2patool` 0.29.1 keeps `Valid` for every one (measured above), where for
    an ICA failure it gives `Invalid`. 1.4 calls them failure codes and says
    such an assertion "MUST be rejected" (§8.2.2.1, mismatch, algorithm,
@@ -266,14 +268,17 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
    treating the two credentials alike, and following the text, since no
    reason for `c2pa-rs`'s difference was found in its code; recorded in
    `docs/comparison.md`.
+   *Status 2026-12-24:* as proposed, decided by Maurice.
 6. **Which bytes are signed** (non-blocker). §8.2.1: `signer_payload` in
    core deterministic encoding. Proposal: verify over the bytes of
    `signer_payload` exactly as the assertion holds them, and treat bytes that
    are not core deterministic as `cawg.identity.cbor.invalid`; to measure
    first on `c2pa-rs`'s images.
+   *Status 2026-12-24:* as proposed, decided by Maurice with the spec's approval.
 7. **`cawg.identity.well-formed` beside an envelope failure** (non-blocker).
    `c2patool` gives both; 1.4 defines `well-formed` as "validated".
    Proposal: never beside a failure of the assertion.
+   *Status 2026-12-24:* as proposed, decided by Maurice with the spec's approval.
 
 ## Build order (proposed, each its own step)
 

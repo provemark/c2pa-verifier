@@ -13325,3 +13325,10 @@ README are where the disclosure lives.
 - Produced: `specs/SPEC-096-cawg-x509-identity.md` (draft), a row in `docs/milestones.md`, `notes/step-642-spec-096-draft.md`, `NOTES.md`.
 - Measured: `c2patool` 0.29.1 on `C_with_CAWG_data.jpg` and the nine `validation_method` images, no settings (state and `cawg.*` codes); this verifier's answers on three of them. / Reasoned: from CAWG 1.4 §7.2, §8.2, §9.3.1 and `c2pa-rs` 0.92.1 `x509_status_remap.rs`: the scope, the criteria and seven open questions.
 - Decided by Maurice: write the draft; open questions 1 and 5 as proposed (an untrusted X.509 signer keeps a file at `Valid`; a failure of the assertion makes it `Invalid`, where `c2patool` keeps `Valid`); push. Approval of the spec and the other questions still his.
+
+## 2026-12-24 — Step 643: SPEC-096 approved
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, neem de andere voorstellen over en keur SPEC-096 goed".
+- Produced: `specs/SPEC-096-cawg-x509-identity.md` (status approved, a status line under each question), `docs/milestones.md`, `notes/step-643-spec-096-approved.md`, `NOTES.md`.
+- Measured: `php bin/spec-check.php` (it asked for a status line under each question of an approved spec). / Reasoned: nothing new.
+- Decided by Maurice: SPEC-096 approved; open questions 2, 3, 4, 6 and 7 as proposed (1 and 5 in step 642).
