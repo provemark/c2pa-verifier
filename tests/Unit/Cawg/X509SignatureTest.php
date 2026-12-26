@@ -121,7 +121,7 @@ it('decision 6: signer_payload\'s bytes are taken as the assertion holds them, f
     // {"signer_payload": {"a": 1}, "signature": h''}
     $cbor = "\xa2\x6esigner_payload\xa1\x61a\x01\x69signature\x40";
     expect(X509IdentityCheck::signerPayloadBytes($cbor))->toBe("\xa1\x61a\x01")
-        // not core deterministic (a one with an extra length byte) is still read as held; decision 6's refusal is the envelope's
+        // not core deterministic (a one with an extra length byte) is still read as held and not refused (amendment 1)
         ->and(X509IdentityCheck::signerPayloadBytes("\xa1\x6esigner_payload\xa1\x61a\x18\x01"))->toBe("\xa1\x61a\x18\x01")
         // the key twice, no key, not a map, an indefinite map, trailing bytes: nothing
         ->and(X509IdentityCheck::signerPayloadBytes("\xa2\x6esigner_payload\x01\x6esigner_payload\x02"))->toBeNull()
@@ -131,4 +131,17 @@ it('decision 6: signer_payload\'s bytes are taken as the assertion holds them, f
         ->and(X509IdentityCheck::signerPayloadBytes("\xa1\x6esigner_payload\x01\x00"))->toBeNull()
         ->and(X509IdentityCheck::signerPayloadBytes(null))->toBeNull()
         ->and(X509IdentityCheck::signerPayloadBytes(''))->toBeNull();
+})->group('SPEC-096');
+
+it('decision 6 (amendment 1): signer_payload not in core deterministic encoding, as c2pa-rs writes it, is read as held and not refused', function (): void {
+    $report = spec096SigReport('c2pa-rs/C_with_CAWG_data.jpg');
+    $manifest = $report->store?->active;
+    assert($manifest !== null);
+    $held = X509IdentityCheck::signerPayloadBytes($manifest->assertions['cawg.identity']->box->contentBoxes()[0]->data);
+
+    // RFC 8949 §4.2.1 sorts the keys by their encoded bytes, so "sig_type" (0x68…) comes before
+    // "referenced_assertions" (0x75…); c2pa-rs writes them the other way round, and so does every file made with it
+    expect($held)->toStartWith("\xa2\x75referenced_assertions")
+        ->and(spec096SigCodes($report))->toBe(['cawg.x509.signature.validated cawg.identity'])
+        ->and(array_map(static fn (ValidationStatus $s): string => $s->code->value, $report->result->statuses))->not->toContain('cawg.identity.cbor.invalid');
 })->group('SPEC-096');

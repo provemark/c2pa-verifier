@@ -52,6 +52,12 @@ verdict and now name what is wrong with it.
   and `bin/make-ica-variants.php`, which makes files that pass at run time
   and keeps no key.
 
+- **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
+  its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
+  `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,
+  `cawg.x509.ocsp.skipped`). A `signer_payload` that is not in core
+  deterministic encoding is read as held, not refused (amendment 1): every
+  X.509 identity `c2pa-rs` writes is in that form.
 - **The revocation of CAWG's X.509 identity** (SPEC-096 AC8, step 649):
   the OCSP responses stapled in the identity's own `rVals` header, and those
   of the store's certificate-status assertions, are read about the named

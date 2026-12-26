@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-24                      |
 | Supersedes | —                                                 |
@@ -293,20 +293,61 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
 7. `c2pa-rs`'s images, bounds, the comparison and the closing measurement
    (AC9, AC11).
 
-## Traceability
+## Amendments
 
-Filled when status becomes `implemented`.
+1. **2026-12-26, step 650, measured.** Decision 6 and AC11's `rVals`.
+   - **Bytes that are not core deterministic are not refused.** Measured
+     before building the refusal: the `signer_payload` of every
+     `cawg.x509.cose` identity there is breaks RFC 8949 §4.2.1. That is
+     `C_with_CAWG_data.jpg`, the seven images of `validation_method/` that
+     carry one, and the 24 files `c2patool` 0.29.1 made for this spec. Their
+     keys are in `c2pa-rs`'s struct order, `referenced_assertions` before
+     `sig_type`, where §4.2.1 sorts by the encoded bytes (`0x68…` before
+     `0x75…`). `c2pa-rs` 0.92.1 signs and verifies over its own
+     re-encoding of the decoded struct (`x509_credential_holder.rs`,
+     `x509_signature_verifier.rs`), so it never sees the held bytes. Refusing
+     them would make every such file `Invalid`. §8.2.1 is a rule for the
+     generator. For the validator, §8.2.2.1 asks only that `signer_payload`
+     be unchanged, which the signature over exactly the bytes read proves.
+     This verifier checks the signature over the bytes as held and reads
+     the same bytes, so there is no second reading to exploit. This follows
+     what this verifier does for a claim and for standard assertions (C2PA
+     2.4 §10.1, §18.1; SPEC-006). The second half of decision 6 is struck:
+     no `cawg.identity.cbor.invalid` for it. Decided by Maurice van Loon,
+     2026-12-26.
+   - **An `rVals` over SPEC-030's bounds is read as none.** AC11 said
+     `Invalid` for it. The Scope says revocation is "judged as SPEC-030
+     judges the claim signer's", and SPEC-030 AC10 reads a list or a
+     response over its limit as a skip that names it, never a read. The
+     header is unprotected, so anyone can remove it. Refusing it would
+     protect nothing a skip does not, and the two signatures would then be
+     treated differently. Here it is `cawg.x509.ocsp.skipped`, its
+     explanation naming the limit. The identity's `COSE_Sign1` and `x5chain`
+     over their bounds stay as AC11 says: `cawg.x509.signature.mismatch`,
+     a failure, `Invalid`.
+     Confirmed by Maurice van Loon, 2026-12-27.
+   - **The manifest's time stamp gives no `cawg.x509.time_stamp.*` code,
+     as in `c2pa-rs`.** Measured: `c2patool` 0.29.1 gives none for
+     `C_with_CAWG_data.jpg`, whose manifest has a validated time stamp, and
+     none for the run-time files without the identity's own. It gives them
+     only for an identity's own `sigTst2`
+     (`x509-ocsp-*.png`, `x509-tst-imprint.png`). `c2pa-rs` remaps the C2PA
+     codes of the identity's own COSE check only (`x509_status_remap.rs`).
+     The reading of step 648, that it gave them for the manifest's time
+     stamp, was reasoned and is wrong; there is no difference.
+
+## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
-| AC10                 | —                           | —                    |
-| AC11                 | —                           | —                    |
+| AC1 | `tests/Unit/Cawg/X509TrustTest.php`, `tests/Unit/Cawg/X509FixturesTest.php` / group SPEC-096 | `src/Cawg/X509IdentityCheck.php` (`trust()`), `src/Verifier/Verifier.php`, `bin/make-x509-identity-variants.php` |
+| AC2 | `tests/Unit/Cawg/X509TrustTest.php` / group SPEC-096 (decision 1) | `X509IdentityCheck::trust()`, `src/Report/ValidationResult.php` (`UNTRUSTED`) |
+| AC3 | `tests/Unit/Cawg/X509SignatureTest.php` / group SPEC-096 (decision 6, amendment 1) | `X509IdentityCheck::signature()`, `X509IdentityCheck::signerPayloadBytes()` |
+| AC4 | `tests/Unit/Cawg/X509SignatureTest.php` / group SPEC-096 | `X509IdentityCheck::signature()` |
+| AC5 | `tests/Unit/Cawg/X509TrustTest.php`, `tests/Unit/Cawg/X509StatusCodeTest.php` / group SPEC-096 (decision 2) | `X509IdentityCheck::trust()`, `X509IdentityCheck::validity()` |
+| AC6 | `tests/Unit/Cawg/X509InterimTest.php` / group SPEC-096 (decision 4) | `src/Cawg/X509IdentityCheck.php` (the interim S/MIME model) |
+| AC7 | `tests/Unit/Cawg/X509TimeStampTest.php` / group SPEC-096 (amendment 1: the manifest's time stamp) | `X509IdentityCheck::timeStamp()` |
+| AC8 | `tests/Unit/Cawg/X509RevocationTest.php` / group SPEC-096 (decision 3) | `X509IdentityCheck::revocation()`, `X509IdentityCheck::trust()`, `OcspCheck::readings()`, `src/Verifier/Verifier.php` |
+| AC9 | `tests/Unit/Cawg/X509TrustTest.php`, `tests/Unit/Cawg/X509SignatureTest.php` / group SPEC-096 (decision 5) | `src/Cawg/X509IdentityCheck.php`, `src/Verifier/Verifier.php` |
+| AC10 | `tests/Unit/Cawg/X509TrustTest.php` / group SPEC-096 (decision 7) | `X509IdentityCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
+| AC11 | `tests/Unit/Cawg/X509BoundsTest.php` / group SPEC-096 (amendment 1) | `CoseSign1::fromBytes()` (its `DEFAULT_MAX_*`), `OcspCheck::DEFAULT_MAX_RESPONSES`, `DEFAULT_MAX_RESPONSE_BYTES` |
