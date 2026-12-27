@@ -22,6 +22,14 @@ declare(strict_types=1);
  *                          with an empty array and an empty map (step 640, SPEC-095 amendment 11)
  *   ica-empty-role.png     PNG, Ed25519, "role": [] in signer_payload and c2paAsset alike, which §5.2's CDDL
  *                          refuses ([1* tstr]; step 641, SPEC-095 amendment 12)
+ * Step 651 (SPEC-095 amendment 13, AC16): the credential's own time stamp (CAWG 1.4 §8.1.5.2.5), a token from a
+ * throw-away TSA (`openssl ts -reply`, P-256, EKU timeStamping) over the credential's COSE_Sign1 signature (v2),
+ * in its unprotected header, which its signature does not cover:
+ *   ica-tst.png            ica-ed25519.png's issuer, a sound sigTst2 (one token, the TSA certificate in it)
+ *   ica-tst-imprint.png    the token over other bytes
+ *   ica-tst-two.png        two tokens in the sigTst2 header
+ *   ica-tst-v1.png         a v1 sigTst only, which a validator should ignore
+ *   ica-tst-before.png     a sound sigTst2, and validFrom one day after the time stamp
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
@@ -29,7 +37,8 @@ declare(strict_types=1);
  *
  * Writes:
  *   tests/Fixtures/ica/<file>, ica-did-web.did.json (step 631), ica-root.pem, ica-listed.settings.json (the root, and both issuers as
- *   trusted_ica_issuers of a "cawg" entry), ica-unlisted.settings.json (the root only)
+ *   trusted_ica_issuers of a "cawg" entry), ica-unlisted.settings.json (the root only), ica-tsa-root.pem and
+ *   ica-listed-tsa.settings.json (ica-listed with the TSA root as a "tsa" entry; step 651)
  *   tests/Fixtures/c2patool/ica/<file>--<settings>--0.29.1.json, for every file but the did:web one: c2patool
  *   would fetch its document from example.org, a request outside that is not made
  */
@@ -46,6 +55,7 @@ use Provemark\C2paVerifier\Jumbf\JumbfParser;
 use Provemark\C2paVerifier\Jumbf\Superbox;
 use Provemark\C2paVerifier\Manifest\Manifest;
 use Provemark\C2paVerifier\Manifest\ManifestStore;
+use Provemark\C2paVerifier\Timestamp\TimestampCheck;
 
 /** @var list<string> $argv */
 $argv = $_SERVER['argv'];
@@ -203,14 +213,14 @@ function icRs(string $der, int $n): string
  * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
  * @param  array<string, mixed>  $asset  the signer_payload as JSON holds it (§8.1.2.6: byte strings as base64 text)
  */
-function icCredential(array $issuer, array $asset, bool $breakSignature = false): string
+function icCredential(array $issuer, array $asset, bool $breakSignature = false, ?Closure $header = null, string $validFrom = '2025-12-20T00:00:00Z'): string
 {
     [$did, $alg, $sign] = $issuer;
     $vc = [
         '@context' => ['https://www.w3.org/ns/credentials/v2', 'https://cawg.io/identity/1.1/ica/context/'],
         'type' => ['VerifiableCredential', 'IdentityClaimsAggregationCredential'],
         'issuer' => $did,
-        'validFrom' => '2025-12-20T00:00:00Z',
+        'validFrom' => $validFrom,
         'credentialSubject' => [
             'verifiedIdentities' => [[
                 'type' => 'cawg.web_site',
@@ -226,6 +236,14 @@ function icCredential(array $issuer, array $asset, bool $breakSignature = false)
     $signature = $sign(icCbor(['Signature1', new CborBytes($protected), new CborBytes(''), new CborBytes($payload)]));
     if ($breakSignature) {
         $signature[0] = chr(ord($signature[0]) ^ 0x01);
+    }
+    if ($header !== null) {
+        // the unprotected header, from what a sigTst2 token covers (C2PA §10.3.2.5 v2, as the verifier reads it)
+        $covered = TimestampCheck::countersignedBytes(new CoseSign1($protected, [], [], $signature, $alg, [], false, null, []), 'sigTst2', '');
+        $made = $header($covered);
+        assert(is_string($made));
+
+        return "\xd2\x84".icCbor(new CborBytes($protected)).$made.icCbor(new CborBytes($payload)).icCbor(new CborBytes($signature));
     }
 
     return icCbor(new CborTag(18, [new CborBytes($protected), [], new CborBytes($payload), new CborBytes($signature)]));
@@ -278,13 +296,22 @@ function icCrc(string $file): string
     return str_starts_with($file, "\x89PNG") ? pngWithStore($file, substr($file, 41, bU32($file, 33))) : $file;
 }
 
+/** An RFC 3161 TimeStampToken (DER) from the throw-away TSA over the SHA-256 of $data, now; with its certificate or without */
+function icToken(string $keys, string $data, bool $withCert): string
+{
+    icRun(icSh('openssl', 'ts', '-query', '-digest', hash('sha256', $data), '-sha256', ...[...($withCert ? ['-cert'] : []), '-no_nonce', '-out', "{$keys}/q.tsq"]));
+    icRun(icSh('openssl', 'ts', '-reply', '-config', "{$keys}/tsa.cnf", '-queryfile', "{$keys}/q.tsq", '-signer', "{$keys}/tsa.pem", '-inkey', "{$keys}/tsa.key", '-token_out', '-out', "{$keys}/tok.der"));
+
+    return (string) file_get_contents("{$keys}/tok.der");
+}
+
 /**
  * The signed file with the placeholder replaced by an identity assertion whose credential $issuer signs, the
  * assertion's hash recomputed in the claim and the claim signed again with $key.
  *
  * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
  */
-function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false, bool $expectedFields = false, bool $emptyContainers = false, bool $emptyRole = false): string
+function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false, bool $expectedFields = false, bool $emptyContainers = false, bool $emptyRole = false, ?Closure $header = null, string $validFrom = '2025-12-20T00:00:00Z'): string
 {
     [$manifest, $store] = icManifest($file);
     $payload = null;
@@ -342,7 +369,7 @@ function icReplace(string $file, array $issuer, string $key, bool $breakCredenti
         $jsonMap = ['alg' => 'sha256', 'hash' => base64_encode($hash)];
         $asset += ['expected_partial_claim' => $jsonMap, 'expected_claim_generator' => $jsonMap, 'expected_countersigners' => [['partial_signer_payload' => ['referenced_assertions' => [$jsonReference], 'sig_type' => 'cawg.x509.cose'], 'expected_credentials' => $jsonMap]]];
     }
-    $identity = icIdentity($signerPayload, icCredential($issuer, $asset, $breakCredential), $contentLength - 8);
+    $identity = icIdentity($signerPayload, icCredential($issuer, $asset, $breakCredential, $header, $validFrom), $contentLength - 8);
 
     $description = substr($payload, 0, $descLength);
     icSwap($description, IC_PLACEHOLDER, IC_LABEL, 1);
@@ -381,7 +408,8 @@ foreach ([$dir, $oracles] as $d) {
 file_put_contents("{$keys}/ext.cnf", "[req]\ndistinguished_name=dn\n[dn]\n"
     ."[ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
     ."[root]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n"
-    ."[leaf]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=emailProtection\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n");
+    ."[leaf]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=emailProtection\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n"
+    ."[tsa]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,timeStamping\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n");
 icCert($keys, 'root', 'Throw-away Root (ica)', 'root', null, '0D');
 icCert($keys, 'int', 'Throw-away Intermediate (ica)', 'ca', 'root', '1D');
 icCert($keys, 'signer', 'Signer (ica)', 'leaf', 'int', '2D');
@@ -389,6 +417,12 @@ icRun(icSh('openssl', 'pkcs8', '-topk8', '-nocrypt', '-in', "{$keys}/signer.key"
 file_put_contents("{$keys}/signer-chain.pem", (string) file_get_contents("{$keys}/signer.pem").(string) file_get_contents("{$keys}/int.pem"));
 $rootPem = (string) file_get_contents("{$keys}/root.pem");
 file_put_contents("{$dir}/ica-root.pem", $rootPem);
+icCert($keys, 'tsa-root', 'Throw-away TSA Root (ica)', 'root', null, '3D');
+icCert($keys, 'tsa', 'Throw-away TSA (ica)', 'tsa', 'tsa-root', '4D');
+file_put_contents("{$keys}/tsa.cnf", "[tsa]\ndefault_tsa = t\n[t]\nserial = {$keys}/tsa-serial\ncrypto_device = builtin\nsigner_digest = sha256\ndefault_policy = 1.3.6.1.4.1.99999.10\ndigests = sha256\naccuracy = secs:1\ness_cert_id_alg = sha256\ness_cert_id_chain = no\n");
+file_put_contents("{$keys}/tsa-serial", "01\n");
+$tsaRootPem = (string) file_get_contents("{$keys}/tsa-root.pem");
+file_put_contents("{$dir}/ica-tsa-root.pem", $tsaRootPem);
 
 // ---- the issuers and the files ----
 $ed25519 = icIssuer('ed25519');
@@ -413,6 +447,16 @@ file_put_contents("{$dir}/ica-expected-fields.png", icReplace((string) file_get_
 file_put_contents("{$dir}/ica-empty-containers.png", icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key, false, false, true));
 file_put_contents("{$dir}/ica-empty-role.png", icReplace((string) file_get_contents("{$keys}/p.png"), $ed25519, $key, false, false, false, true));
 file_put_contents("{$dir}/ica-did-web.did.json", json_encode($webDocument, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
+// the credential's own time stamp (step 651): {sigTst2: {tstTokens: [{val: token}, ...]}}, or a v1 sigTst
+$entry = static fn (string $token): string => "\xa1\x63val".icCbor(new CborBytes($token));
+$sigTst = static fn (string $key, string $tokens): string => "\xa1".$key."\xa1\x69tstTokens".$tokens;
+$sound = static fn (string $covered): string => $sigTst("\x67sigTst2", "\x81".$entry(icToken($keys, $covered, true)));
+$p = (string) file_get_contents("{$keys}/p.png");
+file_put_contents("{$dir}/ica-tst.png", icReplace($p, $ed25519, $key, header: $sound));
+file_put_contents("{$dir}/ica-tst-imprint.png", icReplace($p, $ed25519, $key, header: static fn (string $covered): string => $sigTst("\x67sigTst2", "\x81".$entry(icToken($keys, $covered.'other', true)))));
+file_put_contents("{$dir}/ica-tst-two.png", icReplace($p, $ed25519, $key, header: static fn (string $covered): string => $sigTst("\x67sigTst2", "\x82".$entry(icToken($keys, $covered, false)).$entry(icToken($keys, $covered, false)))));
+file_put_contents("{$dir}/ica-tst-v1.png", icReplace($p, $ed25519, $key, header: static fn (string $covered): string => $sigTst("\x66sigTst", "\x81".$entry(icToken($keys, $covered, true)))));
+file_put_contents("{$dir}/ica-tst-before.png", icReplace($p, $ed25519, $key, header: $sound, validFrom: gmdate('Y-m-d\TH:i:s\Z', time() + 86400)));
 icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.jpg', "{$keys}/p.jpg");
 file_put_contents("{$dir}/ica-es256.jpg", icReplace((string) file_get_contents("{$keys}/p.jpg"), $es256, $key));
 
@@ -420,13 +464,15 @@ file_put_contents("{$dir}/ica-es256.jpg", icReplace((string) file_get_contents("
 $base = ['verify' => ['verify_trust' => true], 'trust' => ['trust_anchors' => $rootPem, 'trust_config' => (string) file_get_contents($root.'/tests/Fixtures/trust/store.cfg')]];
 $listed = $base;
 $listed['trust']['anchors'] = [['trust_kind' => 'cawg', 'trust_anchors' => '', 'trusted_ica_issuers' => [$ed25519[0], $es256[0], $web[0]]]];
-foreach (['ica-unlisted' => $base, 'ica-listed' => $listed] as $name => $settings) {
+$listedTsa = $listed;
+$listedTsa['trust']['anchors'][] = ['trust_kind' => 'tsa', 'trust_anchors' => $tsaRootPem];
+foreach (['ica-unlisted' => $base, 'ica-listed' => $listed, 'ica-listed-tsa' => $listedTsa] as $name => $settings) {
     file_put_contents("{$dir}/{$name}.settings.json", json_encode($settings, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
 }
 
 // ---- the oracle ----
-foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png'] as $name) {
-    foreach (['ica-unlisted', 'ica-listed'] as $settings) {
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png'] as $name) {
+    foreach (['ica-unlisted', 'ica-listed', 'ica-listed-tsa'] as $settings) {
         $lines = [];
         exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);
         file_put_contents("{$oracles}/{$name}--{$settings}--0.29.1.json", implode("\n", $lines)."\n");

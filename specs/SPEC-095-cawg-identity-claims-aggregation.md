@@ -257,6 +257,18 @@ No key is ever stored.
     JSON object, and a map with a key that is not text matches nothing: any
     other pairing is `cawg.ica.signer_payload.mismatch`
 
+- **AC16 — the credential's own time stamp** (1.4 §8.1.5.2.5; amendment 13)
+  *(error path)*
+  - Given run-time ICA files with a `sigTst2` of one token from a TSA under
+    a `"tsa"` anchor, the same without that anchor, one whose imprint covers
+    other bytes, one with two tokens, one with only a v1 `sigTst`, and one
+    whose `validFrom` is after the time stamp but before the validation time
+  - When it is verified
+  - Then `cawg.ica.time_stamp.validated` for the sound one under the anchor,
+    and its time compared with `validFrom` and `validUntil`; for the others
+    `cawg.ica.time_stamp.invalid`, a failure (`Invalid`), its time used
+    nowhere; the v1 `sigTst` ignored without a code
+
 ## References
 
 - Specification: CAWG Identity Assertion 1.4 (DIF ratified 2026-12-09;
@@ -747,6 +759,39 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       `Trusted` (measured in step 640). An absent check is not a deliberate
       choice, so the text is followed (`docs/comparison.md`).
 
+13. **2026-12-27, step 651, the credential's own time stamp** (AC8, AC16;
+    decided by Maurice van Loon, 2026-12-27, "ja, bouw 651 met punt 1
+    streng").
+    - **What 1.4 §8.1.5.2.5 asks:** a `sigTst2` in the COSE_Sign1's
+      unprotected header is validated by the procedure of C2PA for a time
+      stamp. Success is `cawg.ica.time_stamp.validated`. Anything else is
+      `cawg.ica.time_stamp.invalid`, a failure code in §8.1.5.6, and the time
+      stamp is then used in no further calculation. A v1 `sigTst` "SHOULD"
+      be ignored.
+    - **How it is validated:** as the X.509 identity's (SPEC-096 AC7,
+      SPEC-017). That means one token, its imprint over the COSE_Sign1's
+      signature (C2PA §10.3.2.5, v2), its CMS signature, and its TSA's
+      validity and chain to a `"tsa"` anchor of the settings. A `sigTst2`
+      in both headers, or two tokens, is `invalid`.
+    - **A TSA that is not trusted is `invalid` (point 1, strict).** The
+      C2PA procedure requires the TSA's chain to a trust anchor. `c2pa-rs`
+      0.92.1 validates the ICA's token with a pass-through trust policy
+      (`ica_signature_verifier.rs`), so any TSA passes there. That weakens
+      the check rather than making it better, so it is not followed. The
+      difference is recorded in `docs/comparison.md`.
+    - **The time it gives** is the third value §8.1.5.2.6 compares
+      `validFrom` and `validUntil` with, beside the validation time and the
+      manifest's trusted time stamp. Only a `validated` time stamp gives a
+      time.
+    - **The failure costs the verdict:** `Invalid`, as every ICA failure
+      does (AC6). `cawg.ica.credential_valid` comes only without a failure,
+      a validated time stamp included.
+    - **AC8 no longer lists `sigTst2`.** The refusal stays for a
+      `credentialStatus` (§8.1.5.2.7, its own step).
+    - **Two new status codes** in the contract:
+      `StatusCode::CawgIcaTimeStampValidated` (success) and
+      `CawgIcaTimeStampInvalid` (failure).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -758,7 +803,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC5 (amendments 3 and 8) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (amendments 2, 3, 4 and 6; every code of the list, each made once; the `c2pa-rs` images carry `signer_payload.mismatch` beside their own code, amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
 | AC7 (amendments 1 and 12) | `tests/Unit/Cawg/IdentityEnvelopeTest.php` / group SPEC-095 (since step 621) | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityAssertion.php`, `src/Verifier/Verifier.php` |
-| AC8 (amendments 5 and 10) | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
+| AC8 (amendments 5, 10 and 13) | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaTimeStampTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
 | AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11 (amendment 6)   | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
@@ -766,3 +811,4 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC13 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/` |
 | AC14 (amendment 10)  | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `bin/make-ica-variants.php` |
 | AC15 (amendment 11)  | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
+| AC16 (amendment 13)  | `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaTrustTest.php` / group SPEC-095 | `IcaCredentialCheck::timeStamp()`, `IcaCredentialCheck::check()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |

@@ -139,10 +139,8 @@ it('AC8 (amendment 5): what is not validated here keeps the refusal, its reason 
         ->and($report->result->state->value)->toBe('Invalid');
 })->with([
     // cawg.x509.cose was here until SPEC-096 validated it (step 646); one with sigTst2 or rVals stays refused (X509TrustTest)
+    // an ICA's sigTst2 was here until amendment 13 validated it (step 651, IcaTimeStampTest)
     'an unknown sig_type' => ['cawg-identity/validation_method/invalid_sig_type.jpg', 'sig_type'],
-    'a sigTst2 (valid)' => [SPEC095_REFUSAL_ICA.'valid_time_stamp.jpg', 'sigTst2'],
-    'a sigTst2 (invalid)' => [SPEC095_REFUSAL_ICA.'invalid_time_stamp.jpg', 'sigTst2'],
-    'a sigTst2 (after validFrom)' => [SPEC095_REFUSAL_ICA.'valid_from_after_time_stamp.jpg', 'sigTst2'],
     'an envelope that does not parse' => ['cawg-identity/validation_method/malformed_cbor.jpg', 'does not parse'],
 ])->group('SPEC-095');
 
@@ -163,7 +161,7 @@ it('AC8 (amendment 5): a reference into another manifest keeps the refusal (CAWG
     expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toContain('another manifest');
 })->group('SPEC-095');
 
-it('AC8 (amendment 5): a sigTst2 or a credentialStatus keeps the refusal; without them there is none', function (): void {
+it('AC8 (amendments 5 and 13): a credentialStatus keeps the refusal; a sigTst2 no longer does; without them there is none', function (): void {
     $manifest = spec095RefusalManifest();
     $with = static function (CborBytes $signature): array {
         $data = spec095RefusalData();
@@ -173,7 +171,7 @@ it('AC8 (amendment 5): a sigTst2 or a credentialStatus keeps the refusal; withou
     };
 
     expect(IdentityRefusal::reason($manifest, $with(spec095RefusalCose())))->toBeNull()
-        ->and(IdentityRefusal::reason($manifest, $with(spec095RefusalCose([], ['sigTst2' => ['tstTokens' => []]]))))->toContain('sigTst2')
+        ->and(IdentityRefusal::reason($manifest, $with(spec095RefusalCose([], ['sigTst2' => ['tstTokens' => []]]))))->toBeNull()
         ->and(IdentityRefusal::reason($manifest, $with(spec095RefusalCose(['credentialStatus' => ['type' => 'BitstringStatusListEntry']]))))->toContain('credentialStatus');
 })->group('SPEC-095');
 

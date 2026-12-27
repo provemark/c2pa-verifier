@@ -151,11 +151,11 @@ it('AC6 (amendment 4): the trust check comes after the key, before the signature
         ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential($did), $secret), [$did], true))->toBe([]);
 })->group('SPEC-095');
 
-it('AC8 (amendment 4): what is not validated yet withholds credential_valid: a sigTst2, a credentialStatus', function (): void {
+it('AC8 (amendments 4 and 13): a credentialStatus, not validated yet, withholds credential_valid; a sigTst2 that does not validate is a failure', function (): void {
     [$did, $secret] = spec095TrustIssuer();
     $status = spec095TrustCredential($did) + ['credentialStatus' => ['id' => 'https://example.org/status/1', 'type' => 'BitstringStatusListEntry']];
 
-    expect(spec095TrustCodes(spec095TrustCose(spec095TrustCredential($did), $secret, ['sigTst2' => ['tstTokens' => []]]), [$did]))->toBe([])
+    expect(spec095TrustCodes(spec095TrustCose(spec095TrustCredential($did), $secret, ['sigTst2' => ['tstTokens' => []]]), [$did]))->toBe(['cawg.ica.time_stamp.invalid'])
         ->and(spec095TrustCodes(spec095TrustCose($status, $secret), [$did]))->toBe([])
         // a sigTst is ignored, as §8.1.5.2.5 says a validator should
         ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential($did), $secret, ['sigTst' => ['tstTokens' => []]]), [$did]))->toBe(['cawg.ica.credential_valid']);

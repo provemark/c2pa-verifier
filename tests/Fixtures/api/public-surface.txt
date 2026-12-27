@@ -55,6 +55,8 @@ Report\StatusCode :: const CawgIcaInvalidIssuer
 Report\StatusCode :: const CawgIcaInvalidVerifiableCredential
 Report\StatusCode :: const CawgIcaSignatureMismatch
 Report\StatusCode :: const CawgIcaSignerPayloadMismatch
+Report\StatusCode :: const CawgIcaTimeStampInvalid
+Report\StatusCode :: const CawgIcaTimeStampValidated
 Report\StatusCode :: const CawgIcaUntrustedIssuer
 Report\StatusCode :: const CawgIcaValidFromInvalid
 Report\StatusCode :: const CawgIcaValidFromMissing

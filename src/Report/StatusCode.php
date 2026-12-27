@@ -142,6 +142,9 @@ enum StatusCode: string
     case CawgIcaSignerPayloadMismatch = 'cawg.ica.signer_payload.mismatch';
     case CawgIcaVerifiedIdentitiesMissing = 'cawg.ica.verified_identities.missing';
     case CawgIcaVerifiedIdentitiesInvalid = 'cawg.ica.verified_identities.invalid';
+    // SPEC-095 amendment 13: the credential's own time stamp (§8.1.5.2.5)
+    case CawgIcaTimeStampValidated = 'cawg.ica.time_stamp.validated';
+    case CawgIcaTimeStampInvalid = 'cawg.ica.time_stamp.invalid';
     // SPEC-096: the identity's outcome and revocation (CAWG Identity Assertion 1.4 §7.2)
     case CawgIdentityTrusted = 'cawg.identity.trusted';
     case CawgIdentityWellFormed = 'cawg.identity.well-formed';
@@ -174,6 +177,7 @@ enum StatusCode: string
             || $this === self::AssertionAlternativeContentRepresentationMatch   // SPEC-065
             || $this === self::AssertionMultiAssetHashMatch   // SPEC-094
             || $this === self::CawgIcaCredentialValid   // SPEC-095 amendment 4 (CAWG 1.4 §8.1.5.5)
+            || $this === self::CawgIcaTimeStampValidated   // SPEC-095 amendment 13 (§8.1.5.2.5); its twin .invalid a failure (§8.1.5.6)
             || $this === self::CawgIdentityTrusted || $this === self::CawgIdentityWellFormed   // SPEC-096 (CAWG 1.4 §7.2)
             || $this === self::CawgX509CredentialTrusted || $this === self::CawgX509SignatureValidated || $this === self::CawgX509SignatureInsideValidity
             || $this === self::CawgX509TimeStampTrusted || $this === self::CawgX509TimeStampValidated || $this === self::CawgX509OcspNotRevoked   // SPEC-096 (§8.2.2.4)

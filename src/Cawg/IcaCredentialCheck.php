@@ -10,10 +10,15 @@ use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Cbor\CborMap;
 use Provemark\C2paVerifier\Cbor\CborTag;
 use Provemark\C2paVerifier\Cose\CoseException;
+use Provemark\C2paVerifier\Cose\CoseSign1;
 use Provemark\C2paVerifier\Cose\PublicKey;
 use Provemark\C2paVerifier\Cose\SignatureVerifier;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
+use Provemark\C2paVerifier\Timestamp\TimestampCheck;
+use Provemark\C2paVerifier\Timestamp\TimestampException;
+use Provemark\C2paVerifier\Timestamp\TimestampHeader;
+use Provemark\C2paVerifier\Trust\TrustSettings;
 
 /**
  * The identity claims aggregation credential of a CAWG identity assertion, read strictly as CAWG Identity
@@ -51,7 +56,10 @@ final class IcaCredentialCheck
     public const DID_METHODS = ['jwk', 'web'];
 
     /** §8.1.2.5: the field a verified identity of each type must carry. */
-    public function __construct(private readonly SignatureVerifier $signatures = new SignatureVerifier) {}
+    public function __construct(
+        private readonly SignatureVerifier $signatures = new SignatureVerifier,
+        private readonly TimestampCheck $timestamps = new TimestampCheck,
+    ) {}
 
     private const REQUIRED_BY_TYPE = ['cawg.document_verification' => 'name', 'cawg.social_media' => 'username', 'cawg.crypto_wallet' => 'address', 'cawg.web_site' => 'uri'];
 
@@ -65,9 +73,10 @@ final class IcaCredentialCheck
      * @param  bool  $envelopeFailed  whether the assertion's envelope (§7) raised a failure; then no success either
      * @param  bool  $manifestFailed  whether the C2PA validation failed; then the credential is not interpreted as valid (§9.4.6)
      * @param  array<string, string>  $didDocuments  DID documents the caller gave, keyed by DID (SPEC-095 amendment 7)
+     * @param  TrustSettings|null  $settings  the caller's settings, for the TSA anchors of the credential's own time stamp (amendment 13)
      * @return list<ValidationStatus>
      */
-    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null, array $trustedIssuers = [], bool $envelopeFailed = false, bool $manifestFailed = false, array $didDocuments = []): array
+    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null, array $trustedIssuers = [], bool $envelopeFailed = false, bool $manifestFailed = false, array $didDocuments = [], ?TrustSettings $settings = null): array
     {
         $codes = [];
         $fail = static function (StatusCode $code, string $why) use (&$codes, $url, $label): void {
@@ -130,21 +139,24 @@ final class IcaCredentialCheck
             }
         }
 
-        // §8.1.5.2.6: the validity range, against the validation time and the manifest's time-stamp
-        $times = $manifestTime === null ? [$at] : [$at, $manifestTime];
+        // §8.1.5.2.5: the credential's own time stamp, if present; only a validated one gives a time (amendment 13)
+        $stamped = $this->timeStamp($protected, $unprotected, $protectedBytes, $coseSignature, is_int($alg) ? $alg : 0, $settings, $url, $label, $codes);
+
+        // §8.1.5.2.6: the validity range, against the validation time, the manifest's time stamp and the credential's
+        $times = array_values(array_filter([$at, $manifestTime, $stamped], static fn (?int $t): bool => $t !== null));
         [$fromName, $untilName] = $model === '1.1' ? ['issuanceDate', 'expirationDate'] : ['validFrom', 'validUntil'];
         if (! property_exists($vc, $fromName)) {
             $fail(StatusCode::CawgIcaValidFromMissing, sprintf('the credential has no %s (CAWG 1.4 §8.1.2.4, §8.1.5.2.6)', $fromName));
         } else {
             $from = self::dateTime($vc->{$fromName});
             if ($from === null || $from > min($times)) {
-                $fail(StatusCode::CawgIcaValidFromInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $fromName, $from === null ? 'not an RFC 3339 date-time' : 'later than the validation time or the manifest\'s time-stamp'));
+                $fail(StatusCode::CawgIcaValidFromInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $fromName, $from === null ? 'not an RFC 3339 date-time' : 'later than the validation time, the manifest\'s time stamp or the credential\'s own time stamp'));
             }
         }
         if (property_exists($vc, $untilName)) {
             $until = self::dateTime($vc->{$untilName});
             if ($until === null || $until < max($times)) {
-                $fail(StatusCode::CawgIcaValidUntilInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $untilName, $until === null ? 'not an RFC 3339 date-time' : 'earlier than the validation time or the manifest\'s time-stamp'));
+                $fail(StatusCode::CawgIcaValidUntilInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $untilName, $until === null ? 'not an RFC 3339 date-time' : 'earlier than the validation time, the manifest\'s time stamp or the credential\'s own time stamp'));
             }
         }
 
@@ -167,10 +179,11 @@ final class IcaCredentialCheck
             }
         }
 
-        // §8.1.5.5: the success, only for a process that completed without a failure; a sigTst2 (§8.1.5.2.5) or a
-        // credentialStatus (§8.1.5.2.7) is not validated here yet, so the process is not complete; and never for
-        // the credential of a C2PA manifest whose validation failed (§7.1, §9.4.6; SPEC-095 amendment 6)
-        if ($codes === [] && ! $envelopeFailed && ! $manifestFailed && self::notValidated($unprotected, $vc) === null) {
+        // §8.1.5.5: the success, only for a process that completed without a failure (a validated time stamp is a
+        // success); a credentialStatus (§8.1.5.2.7) is not validated here yet, so the process is not complete; and
+        // never for the credential of a C2PA manifest whose validation failed (§7.1, §9.4.6; SPEC-095 amendment 6)
+        $failed = array_filter($codes, static fn (ValidationStatus $s): bool => $s->code->isFailure());
+        if ($failed === [] && ! $envelopeFailed && ! $manifestFailed && self::notValidated($unprotected, $vc) === null) {
             $codes[StatusCode::CawgIcaCredentialValid->value] = new ValidationStatus(StatusCode::CawgIcaCredentialValid, $url, sprintf('%s: the identity claims aggregation credential of %s passed every check of CAWG 1.4 §8.1.5 this verifier makes, and its issuer is trusted', $label, $issuer));
         }
 
@@ -228,6 +241,63 @@ final class IcaCredentialCheck
     }
 
     /**
+     * §8.1.5.2.5: the credential's own time stamp (SPEC-095 amendment 13). A sigTst2 in either header, one token,
+     * judged as a claim's is (SPEC-017: the CMS signature, the imprint over the COSE_Sign1's signature, the TSA's
+     * validity and its chain to a "tsa" anchor). Trusted and validated: cawg.ica.time_stamp.validated and its time.
+     * Anything else: cawg.ica.time_stamp.invalid, a failure, and no time; a TSA that is not trusted too (point 1,
+     * strict, where c2pa-rs trusts any TSA). A v1 sigTst is ignored ("SHOULD ignore").
+     *
+     * @param  array<int|string, mixed>  $protected
+     * @param  array<int|string, mixed>  $unprotected
+     * @param  array<string, ValidationStatus>  $codes
+     * @return int|null the time stamp's time, when it is validated
+     */
+    private function timeStamp(array $protected, array $unprotected, string $protectedBytes, string $coseSignature, int $alg, ?TrustSettings $settings, string $url, string $label, array &$codes): ?int
+    {
+        $invalid = static function (string $why) use (&$codes, $url, $label): void {
+            $codes[StatusCode::CawgIcaTimeStampInvalid->value] ??= new ValidationStatus(StatusCode::CawgIcaTimeStampInvalid, $url, sprintf('%s: the time stamp of the credential is not used (CAWG 1.4 §8.1.5.2.5): %s', $label, $why));
+        };
+        $buckets = array_values(array_filter([$protected, $unprotected], static fn (array $bucket): bool => array_key_exists('sigTst2', $bucket)));
+        if ($buckets === []) {
+            return null;
+        }
+        if (count($buckets) === 2) {
+            $invalid('sigTst2 is in both the protected and the unprotected header');
+
+            return null;
+        }
+        try {
+            $header = TimestampHeader::fromUnprotected(['sigTst2' => $buckets[0]['sigTst2']]);
+        } catch (TimestampException $e) {
+            $invalid($e->getMessage());
+
+            return null;
+        }
+        if ($header === null) {
+            $invalid('the sigTst2 header carries no token');
+
+            return null;
+        }
+        if (count($header->tokens) > 1) {
+            $invalid(sprintf('its sigTst2 header carries %d tokens, where one is expected (C2PA 2.4 §15.8.1.1)', count($header->tokens)));
+
+            return null;
+        }
+        $cose = new CoseSign1($protectedBytes, $protected, $unprotected, $coseSignature, $alg, [], false, null, []);
+        $result = $this->timestamps->checkHeader($header, $cose, '', $settings, $url);
+        $time = $result->trustedTime();
+        if ($time === null) {
+            $why = array_map(static fn (ValidationStatus $s): string => $s->explanation, array_filter($result->statuses, static fn (ValidationStatus $s): bool => ! $s->code->isSuccess()));
+            $invalid($why === [] ? 'its TSA is not trusted, as trust is not verified' : implode('; ', $why));
+
+            return null;
+        }
+        $codes[StatusCode::CawgIcaTimeStampValidated->value] = new ValidationStatus(StatusCode::CawgIcaTimeStampValidated, $url, sprintf('%s: the time stamp of the credential is validated, from a trusted TSA, at %s (CAWG 1.4 §8.1.5.2.5)', $label, gmdate('Y-m-d\TH:i:s\Z', $time)));
+
+        return $time;
+    }
+
+    /**
      * What in the credential this verifier does not validate yet, named, or null when there is nothing (SPEC-095
      * amendment 5). A COSE_Sign1 or credential that does not parse is null: the check stops on it with its own
      * failure, a complete answer.
@@ -246,9 +316,6 @@ final class IcaCredentialCheck
     /** @param  array<int|string, mixed>  $unprotected */
     private static function notValidated(array $unprotected, ?\stdClass $vc): ?string
     {
-        if (array_key_exists('sigTst2', $unprotected)) {
-            return 'a sigTst2 time-stamp in its COSE unprotected header (CAWG 1.4 §8.1.5.2.5)';
-        }
         if ($vc !== null && property_exists($vc, 'credentialStatus')) {
             return 'a credentialStatus (CAWG 1.4 §8.1.5.2.7)';
         }

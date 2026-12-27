@@ -52,6 +52,15 @@ verdict and now name what is wrong with it.
   and `bin/make-ica-variants.php`, which makes files that pass at run time
   and keeps no key.
 
+- **The time stamp of CAWG's identity claims aggregation credential**
+  (SPEC-095 amendment 13, step 651): a `sigTst2` in the credential's
+  COSE_Sign1 is validated as a claim's time stamp is (CAWG 1.4
+  §8.1.5.2.5), where it was refused. One token from a TSA under a `"tsa"`
+  anchor is `cawg.ica.time_stamp.validated`, and its time is compared with
+  `validFrom` and `validUntil`. Anything else is
+  `cawg.ica.time_stamp.invalid`, a failure that makes the file `Invalid`, its
+  time used nowhere. That includes a TSA that is not trusted. A v1 `sigTst`
+  is ignored. Two new status codes in the contract (271 symbols).
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,

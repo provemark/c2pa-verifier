@@ -278,6 +278,7 @@ final readonly class Verifier
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                             $result->state === ValidationState::Invalid,   // the C2PA validation, before any CAWG code (amendment 6)
                             $settings === null ? [] : $settings->didDocuments,   // given, never fetched (amendment 8)
+                            $settings,   // the TSA anchors of the credential's own time stamp (amendment 13)
                         ));
                     }
                     // an X.509 credential: its signature, trust and validity, and the outcome (SPEC-096 AC1–AC5, AC10)
