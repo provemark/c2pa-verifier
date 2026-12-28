@@ -1,2 +1,2 @@
 
-| 671 | 2026-12-28 | **Review finding 4: an X.509 identity's `signer_payload` found in linear time** (SPEC-096 amendment 9). A copy of the rest per pair made it quadratic: 8,000 pairs and 8 MB took 7.2 s, now 0.014 s; `CborDecoder::decodePrefix` takes a start offset | [`notes/step-671-signer-payload-walk.md`](notes/step-671-signer-payload-walk.md) |
+| 672 | 2026-12-28 | **Review finding 5: a status list read once per credential** (SPEC-095 amendment 26). Each entry verified and decompressed its list again: 300 entries and a 2 MB list took 0.27 s per credential; now once, the index per entry. Verdicts unchanged | [`notes/step-672-status-list-once.md`](notes/step-672-status-list-once.md) |

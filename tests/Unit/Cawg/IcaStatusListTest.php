@@ -369,3 +369,24 @@ it('AC19 (amendment 16): a list whose own id is another URL is unavailable; one 
         // an id that is not a string is not the URL either
         ->and(spec095SlCodes($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did, [94567], static fn (array $l): array => array_merge($l, ['id' => [SPEC095_SL_LIST]])), $secret)]))->toBe(['cawg.ica.revocation.unavailable']);
 })->group('SPEC-095');
+
+it('AC18 (amendment 26): many entries naming one status list read it once', function (): void {
+    [$did, $secret] = spec095SlIssuer();
+    $lists = [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did, [7], static function (array $l): array {
+        $subject = $l['credentialSubject'];
+        assert(is_array($subject));
+        $subject['encodedList'] = spec095SlEncode(spec095SlBits([7], 2_000_000));   // near MAX_BITSTRING_BYTES
+
+        return [...$l, 'credentialSubject' => $subject];
+    }), $secret)];
+    $entries = array_map(static fn (int $i): array => spec095SlEntry((string) (1000 + $i)), range(1, 300)   /* about 60 KB of entries, within MAX_CREDENTIAL_BYTES */);
+    $start = hrtime(true);
+    $codes = array_map(static fn (ValidationStatus $s): string => $s->code->value, spec095SlStatuses($did, $secret, $entries, $lists));
+    $seconds = (hrtime(true) - $start) / 1e9;
+
+    expect($codes)->toContain('cawg.ica.credential.not_revoked')
+        ->and($seconds)->toBeLessThan(0.1);   // 0.27 s before the list was read once (measured)
+    // the cache never carries one entry's answer to another: index 7 is set in the same list
+    $revoked = array_map(static fn (ValidationStatus $s): string => $s->code->value, spec095SlStatuses($did, $secret, [spec095SlEntry('1001'), spec095SlEntry('7')], $lists));
+    expect($revoked)->toContain('cawg.ica.credential.revoked');
+})->group('SPEC-095');

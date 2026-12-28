@@ -125,6 +125,9 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **A status list is read once per credential** (SPEC-095 amendment 26,
+  step 672): many `credentialStatus` entries naming one list each
+  verified and decompressed it again (0.27 s for 300 entries and 2 MB).
 - **An X.509 identity's `signer_payload` is found in linear time**
   (SPEC-096 amendment 9, step 671): many small entries before a large one
   in the assertion made the search quadratic (about 7 s for 8,000 entries

@@ -343,13 +343,14 @@ final class IcaCredentialCheck
 
             return false;
         }
+        $read = [];
         foreach ($revocation as $entry) {
             if (! property_exists($entry, 'type') || $entry->type !== 'BitstringStatusListEntry') {
                 $fail(StatusCode::CawgIcaRevocationUnsupported, 'credentialStatus has a revocation entry of a type this verifier does not support; it supports BitstringStatusListEntry (CAWG 1.4 §8.1.5.2.7)');
 
                 continue;
             }
-            [$code, $why] = $this->statusLists->status($entry, $lists, $issuer, $keys, $at);
+            [$code, $why] = $this->statusLists->status($entry, $lists, $issuer, $keys, $at, $read);
             if ($code === StatusCode::CawgIcaCredentialNotRevoked) {
                 $codes[$code->value] ??= new ValidationStatus($code, $url, sprintf('%s: %s', $label, $why));
             } else {

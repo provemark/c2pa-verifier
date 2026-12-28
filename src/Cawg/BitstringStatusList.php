@@ -53,9 +53,11 @@ final class BitstringStatusList
      * @param  string  $issuer  the credential's issuer DID
      * @param  list<PublicKey>|null  $keys  the issuer's keys, null when they could not be read
      * @param  int  $at  the validation time
+     * @param  array<string, string|array{0: StatusCode, 1: string}>  $read  lists already read for this credential, by
+     *                                                                       URL: the bitstring, or why it does not do (step 672)
      * @return array{0: StatusCode, 1: string}
      */
-    public function status(\stdClass $entry, array $lists, string $issuer, ?array $keys, int $at): array
+    public function status(\stdClass $entry, array $lists, string $issuer, ?array $keys, int $at, array &$read = []): array
     {
         $unavailable = static fn (string $why): array => [StatusCode::CawgIcaRevocationUnavailable, $why.' (CAWG 1.4 §8.1.5.2.7, W3C Bitstring Status List 1.0 §3.2)'];
 
@@ -71,7 +73,34 @@ final class BitstringStatusList
         if (! is_string($url) || ! isset($lists[$url])) {
             return $unavailable('the bitstring status list is not fetched by this verifier and none was given for its statusListCredential, so whether the credential is revoked is not known');
         }
-        $bytes = $lists[$url];
+        // one credential's entries share its issuer, keys and time: a list they name is read once (SPEC-095 amendment 26)
+        $bits = $read[$url] ??= $this->bits($lists[$url], $url, $issuer, $keys, $at);
+        if (is_array($bits)) {
+            return $bits;
+        }
+
+        // §3.2 step 10
+        $entries = strlen($bits) * 8;
+        if ($index >= $entries) {
+            return $unavailable(sprintf('the statusListIndex %d is outside the status list of %d entries', $index, $entries));
+        }
+
+        // §2.2: index 0 is the left-most bit
+        return (ord($bits[intdiv($index, 8)]) >> (7 - $index % 8)) & 1
+            ? [StatusCode::CawgIcaCredentialRevoked, sprintf('the credential is revoked: bit %d of its status list is set (CAWG 1.4 §8.1.5.2.7)', $index)]
+            : [StatusCode::CawgIcaCredentialNotRevoked, sprintf('the credential is not revoked: bit %d of its status list, signed by its issuer, is unset (CAWG 1.4 §8.1.5.2.7)', $index)];
+    }
+
+    /**
+     * The bitstring of the status list given for $url, or why it does not do: everything of §3.2 that does not
+     * depend on the entry.
+     *
+     * @param  list<PublicKey>|null  $keys
+     * @return string|array{0: StatusCode, 1: string}
+     */
+    private function bits(string $bytes, string $url, string $issuer, ?array $keys, int $at): string|array
+    {
+        $unavailable = static fn (string $why): array => [StatusCode::CawgIcaRevocationUnavailable, $why.' (CAWG 1.4 §8.1.5.2.7, W3C Bitstring Status List 1.0 §3.2)'];
         if (strlen($bytes) > self::MAX_LIST_BYTES) {
             return $unavailable(sprintf('the given status list is %d bytes, over the limit of %d', strlen($bytes), self::MAX_LIST_BYTES));
         }
@@ -147,19 +176,13 @@ final class BitstringStatusList
             return $unavailable(sprintf('the status list\'s bitstring does not decompress within %d bytes', self::MAX_BITSTRING_BYTES));
         }
 
-        // §3.2 steps 9 and 10
+        // §3.2 step 9
         $entries = strlen($bits) * 8;
         if ($entries < self::MIN_ENTRIES) {
             return $unavailable(sprintf('the status list holds %d entries, fewer than the %d required', $entries, self::MIN_ENTRIES));
         }
-        if ($index >= $entries) {
-            return $unavailable(sprintf('the statusListIndex %d is outside the status list of %d entries', $index, $entries));
-        }
 
-        // §2.2: index 0 is the left-most bit
-        return (ord($bits[intdiv($index, 8)]) >> (7 - $index % 8)) & 1
-            ? [StatusCode::CawgIcaCredentialRevoked, sprintf('the credential is revoked: bit %d of its status list is set (CAWG 1.4 §8.1.5.2.7)', $index)]
-            : [StatusCode::CawgIcaCredentialNotRevoked, sprintf('the credential is not revoked: bit %d of its status list, signed by its issuer, is unset (CAWG 1.4 §8.1.5.2.7)', $index)];
+        return $bits;
     }
 
     /** @param  list<PublicKey>  $keys */

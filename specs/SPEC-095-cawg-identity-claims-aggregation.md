@@ -1277,6 +1277,16 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       the caller asked for no trust judging. A deliberate difference,
       named in `docs/comparison.md`.
 
+26. **2026-12-28, step 672, a status list read once per credential**
+    (AC18; review finding 5; on Maurice van Loon's word, 2026-12-28, "doe
+    F2 tm F6"). Each `credentialStatus` entry verified its list's signature
+    and decompressed its bitstring again: 300 entries naming one list of
+    2 MB, within `MAX_CREDENTIAL_BYTES`, took 0.27 s for one credential, and
+    a manifest may carry many. All of §3.2 that does not depend on the
+    entry is now done once per list for a credential (its entries share
+    its issuer, keys and validation time); the index is read per entry, so
+    one entry's answer is never another's. The verdicts are unchanged.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
