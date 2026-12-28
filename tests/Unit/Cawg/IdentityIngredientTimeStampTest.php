@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
@@ -85,4 +86,33 @@ it('AC3 (SPEC-096 amendment 8): a stamp from a TSA the settings do not trust giv
     expect(spec095StampCodes($report))->toContain('cawg.x509.signature.outside_validity')
         ->and($why[0] ?? '')->toContain('(the validation time, no trusted time stamp)')
         ->and(spec095StampStates($report))->toBe(['Invalid']);
+})->group('SPEC-096');
+
+/** @return list<string> the cawg.x509.time_stamp.* codes of $report, in order */
+function spec096MappedStampCodes(VerificationReport $report): array
+{
+    return array_values(array_filter(spec095StampCodes($report), static fn (string $code): bool => str_starts_with($code, 'cawg.x509.time_stamp.')));
+}
+
+it('AC7 (SPEC-096 amendment 12): a sound token from a time-stamp assertion gives the identity time_stamp.trusted and .validated (CAWG 1.4 §8.2.2.2.1, §8.2.2.2.2)', function (): void {
+    $report = spec095StampReport('x509/x509-ingredient-stamped.png', 'x509/x509-cawg-tsa.settings.json');
+    $why = array_values(array_map(static fn (ValidationStatus $s): string => (string) $s->explanation, array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code->value === 'cawg.x509.time_stamp.trusted')));
+
+    expect(spec096MappedStampCodes($report))->toBe(['cawg.x509.time_stamp.trusted', 'cawg.x509.time_stamp.validated'])
+        ->and($why[0] ?? '')->toContain('c2pa.time-stamp')
+        ->and($report->result->state->value)->toBe('Trusted')
+        ->and(spec095StampStates($report))->toBe(['Trusted']);
+})->group('SPEC-096');
+
+it('AC7 (SPEC-096 amendment 12): a token from a time-stamp assertion whose TSA is not trusted is time_stamp.untrusted, informational, and ignored', function (string $settings): void {
+    $report = spec095StampReport('x509/x509-ingredient-stamped.png', $settings);
+
+    expect(spec096MappedStampCodes($report))->toBe(['cawg.x509.time_stamp.untrusted'])
+        ->and(StatusCode::CawgX509TimeStampUntrusted->isFailure())->toBeFalse()
+        ->and(spec095StampCodes($report))->toContain('cawg.x509.signature.outside_validity')
+        ->and(spec095StampStates($report))->toBe(['Invalid']);
+})->with(['x509/x509-cawg.settings.json', 'x509/x509-none.settings.json'])->group('SPEC-096');
+
+it('AC7 (SPEC-096 amendment 12): no time-stamp assertion, and no time_stamp code (the control)', function (): void {
+    expect(spec096MappedStampCodes(spec095StampReport('x509/x509-ingredient-unstamped.png', 'x509/x509-cawg-tsa.settings.json')))->toBe([]);
 })->group('SPEC-096');

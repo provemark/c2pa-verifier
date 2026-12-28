@@ -422,6 +422,27 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     corpus one run moves: `x509-ocsp-ca.png` with `x509-cawg`, `Valid` to
     `Invalid`; its identity was `Invalid` in `identities()` already.
 
+12. **2026-12-28, step 681, a time-stamp assertion's token coded** (AC7;
+    decided by Maurice van Loon, 2026-12-28, "ja, bouw 681"). Amendment 1
+    found that the manifest's time stamp gives no `cawg.x509.time_stamp.*`
+    code. That holds for the claim signature's own token: CAWG 1.4 §8.2.2.2
+    names it a source, but §8.2.2.2.1 and §8.2.2.2.2 give it no code, and
+    neither does `c2pa-rs`. It does not hold for a token a time-stamp
+    assertion holds for the identity's manifest: §8.2.2.2.1 says the
+    validator must use it when the identity has no sound token of its own,
+    and §8.2.2.2.2 that one that passes gets `cawg.x509.time_stamp.trusted`
+    and `.validated`, one that fails the informational code of its fault,
+    and is ignored. Measured: `c2patool` 0.29.1 gives the two success codes
+    on `tests/Fixtures/x509/x509-ingredient-stamped.png` under
+    `x509-cawg-tsa` ("using the associated manifest timestamp"), and no code
+    without a TSA anchor. Now the identity gets the two success codes for
+    the token that gave its manifest the time, and for each token tried and
+    refused `.mismatch`, `.untrusted`, `.outside_validity` or `.malformed`;
+    nothing when the claim signature's token gave the time, nothing when
+    the identity's own `sigTst2` passed. Over the corpus five runs of that
+    one file move, no state: the two success codes with a TSA anchor,
+    `.untrusted` without one (where `c2patool` gives none).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

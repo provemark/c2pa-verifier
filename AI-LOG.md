@@ -13532,3 +13532,10 @@ README are where the disclosure lives.
 - Step 679 (A3): `src/Cawg/X509IdentityCheck.php`, the CA test in `tests/Unit/Cawg/X509RevocationTest.php` turned to the new reading, `tests/Fixtures/x509/README.md`, SPEC-096 amendment 11, `CHANGELOG.md`, `notes/step-679-revoked-ca.md`, `NOTES.md`. Measured: red first (1 test); the corpus before/after, 3,915 runs a side (one verdict: `x509-ocsp-ca.png` with `x509-cawg`, `Valid` to `Invalid`); `pest --parallel` (2,424 passed, 1 skipped).
 - Step 680 (the minor finding): `src/Cawg/IdentityEnvelopeCheck.php` (`shownUrl`), a test in `tests/Unit/Cawg/IdentityEnvelopeTest.php`, SPEC-095 amendment 31, `CHANGELOG.md`, `notes/step-680-printable-url.md`, `NOTES.md`. Measured: red first (1 test); the corpus before/after, 3,915 runs a side (nothing moves); `composer check` (2,425 passed, 1 skipped).
 
+## 2026-12-28 — Step 681, a time-stamp assertion's token coded for an X.509 identity
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: steps 674 to 680 pushed; explain the difference noted in step 668 and prepare 0.14.0; then "ja, bouw 681".
+- Produced: `src/Cawg/X509IdentityCheck.php` (`mappedStamps`, a `$manifestStamps` argument), `src/Verifier/Verifier.php` (the tokens judged per manifest passed in), four tests in `tests/Unit/Cawg/IdentityIngredientTimeStampTest.php`, SPEC-096 amendment 12, `docs/comparison.md` (also a sentence on a revoked CA that step 679 had made stale), `CHANGELOG.md`, `notes/step-681-time-stamp-assertion-codes.md`, `NOTES.md`.
+- Measured: CAWG 1.4 §8.2.2.2–§8.2.2.2.2 read at cawg.io/identity/1.4; `c2patool` 0.29.1's recorded answers for `x509-ingredient-stamped.png` (the two success codes with `x509-cawg-tsa`, none otherwise); red first (3 tests); the corpus before/after, 3,915 and 2,610 runs a side (five runs of that file move, no state); `pest --parallel` (2,429 passed, 1 skipped).
+- Decided by Maurice: build 681 as proposed.
+

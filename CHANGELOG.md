@@ -125,6 +125,11 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **A time-stamp assertion's token is coded for an X.509 identity**
+  (SPEC-096 amendment 12, step 681): `cawg.x509.time_stamp.trusted` and
+  `.validated` when it gave the identity's manifest its time, the
+  informational code of its fault when it was refused (CAWG 1.4
+  §8.2.2.2.1, §8.2.2.2.2). No verdict moves.
 - **A URL from the file is shown printable** (SPEC-095 amendment 31, step
   680) in the explanations of the identity envelope check: printable
   ASCII, at most 256 bytes.

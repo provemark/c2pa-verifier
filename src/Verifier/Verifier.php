@@ -268,6 +268,10 @@ final readonly class Verifier
         $stampedAt = static fn (Manifest $manifest): ?int => $manifest === $manifestStore->active
             ? $timestamp->trustedTime()
             : (isset($evidence[$manifest->label]) && $evidence[$manifest->label]->timeSource === ManifestEvidence::TIMESTAMP ? $evidence[$manifest->label]->judgedAt : null);
+        // the tokens judged for that manifest, a time-stamp assertion's among them (SPEC-096 amendment 12)
+        $stampsOf = static fn (Manifest $manifest): array => $manifest === $manifestStore->active
+            ? $timestamp->evidence
+            : (isset($evidence[$manifest->label]) ? $evidence[$manifest->label]->timestamps : []);
         foreach (array_filter($reached) as $manifest) {
             foreach (array_keys($manifest->assertions) as $label) {
                 $base = (string) preg_replace('/__\d+\z/', '', (string) $label);
@@ -316,6 +320,7 @@ final readonly class Verifier
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                             $c2paFailed($manifest->label),   // the C2PA validation, before any CAWG code (§9.4.6; SPEC-096 amendment 7)
                             OcspCheck::assertionResponses($manifestStore),   // AC8: certificate-status assertions (§8.2.2.3)
+                            $stampsOf($manifest),   // a time-stamp assertion's token, coded (§8.2.2.2.1; amendment 12)
                         ));
                     }
                     // no refusal any more (SPEC-095 amendment 21): an unknown sig_type is named by the envelope check

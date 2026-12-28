@@ -12,6 +12,7 @@ use Provemark\C2paVerifier\Cose\SignatureVerifier;
 use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Timestamp\TimestampCheck;
+use Provemark\C2paVerifier\Timestamp\TimestampEvidence;
 use Provemark\C2paVerifier\Timestamp\TimestampException;
 use Provemark\C2paVerifier\Timestamp\TimestampHeader;
 use Provemark\C2paVerifier\Trust\Certificate;
@@ -82,11 +83,14 @@ final readonly class X509IdentityCheck
      * @param  bool  $manifestFailed  whether the C2PA validation failed (§9.4.6)
      * @param  list<array{0: string, 1: string}>  $extra  the store's certificate-status responses, each with the url of
      *                                                    its assertion (OcspCheck::assertionResponses, §8.2.2.3)
+     * @param  list<TimestampEvidence>  $manifestStamps  the tokens the C2PA timestamp check judged for the identity's
+     *                                                   manifest (SPEC-084), the claim signature's and those of a
+     *                                                   time-stamp assertion (SPEC-064; SPEC-096 amendment 12)
      * @return list<ValidationStatus>
      */
-    public function check(string $url, string $label, ?string $signerPayload, string $signature, ?TrustSettings $settings = null, ?int $at = null, ?int $manifestTime = null, bool $envelopeFailed = false, bool $manifestFailed = false, array $extra = []): array
+    public function check(string $url, string $label, ?string $signerPayload, string $signature, ?TrustSettings $settings = null, ?int $at = null, ?int $manifestTime = null, bool $envelopeFailed = false, bool $manifestFailed = false, array $extra = [], array $manifestStamps = []): array
     {
-        $statuses = $this->checked($url, $label, $signerPayload, $signature, $settings, $at, $manifestTime, $envelopeFailed, $manifestFailed, $extra);
+        $statuses = $this->checked($url, $label, $signerPayload, $signature, $settings, $at, $manifestTime, $envelopeFailed, $manifestFailed, $extra, $manifestStamps);
 
         // §9.4.6: nothing in a failed manifest is vouched for; its failures still stand (SPEC-096 amendment 10)
         return $manifestFailed ? array_values(array_filter($statuses, static fn (ValidationStatus $s): bool => ! $s->code->isSuccess())) : $statuses;
@@ -94,9 +98,10 @@ final readonly class X509IdentityCheck
 
     /**
      * @param  list<array{0: string, 1: string}>  $extra
+     * @param  list<TimestampEvidence>  $manifestStamps
      * @return list<ValidationStatus>
      */
-    private function checked(string $url, string $label, ?string $signerPayload, string $signature, ?TrustSettings $settings, ?int $at, ?int $manifestTime, bool $envelopeFailed, bool $manifestFailed, array $extra): array
+    private function checked(string $url, string $label, ?string $signerPayload, string $signature, ?TrustSettings $settings, ?int $at, ?int $manifestTime, bool $envelopeFailed, bool $manifestFailed, array $extra, array $manifestStamps): array
     {
         $statuses = $this->signature($url, $label, $signerPayload, $signature);
         if (in_array($statuses[0]->code, [StatusCode::CawgX509AlgorithmUnsupported], true) || ! self::readable($signature)) {
@@ -113,6 +118,10 @@ final readonly class X509IdentityCheck
         }
         // the identity's own time stamp first, else the manifest's (§8.2.2.2), else the validation time
         [$stampStatuses, $ownTime] = $this->timeStamp($cose, $settings, $url, $label);
+        if ($ownTime === null) {
+            // no further source once the identity's own token passed (§8.2.2.2.1); else a time-stamp assertion's
+            $stampStatuses = [...$stampStatuses, ...self::mappedStamps($manifestStamps, $url, $label)];
+        }
         $stamped = $ownTime ?? $manifestTime;
         $time = $stamped ?? $at ?? time();
         $source = $ownTime !== null ? "the identity's own trusted time stamp" : ($manifestTime !== null ? "the manifest's trusted time stamp" : null);
@@ -432,6 +441,56 @@ final readonly class X509IdentityCheck
         }
 
         return [[...$statuses, ...$judged], $trusted];
+    }
+
+    /**
+     * The cawg.x509.time_stamp.* codes for the token a time-stamp assertion holds for the identity's manifest
+     * (CAWG 1.4 §8.2.2.2.1, §8.2.2.2.2; SPEC-096 amendment 12): trusted and validated for the one that gave the
+     * manifest its time; for each one tried and refused, the informational code of its fault, and it is ignored.
+     * Nothing when the claim signature's own token gave the time: §8.2.2.2 names it a source, but §8.2.2.2.1 and
+     * §8.2.2.2.2 give it no code (as c2pa-rs).
+     *
+     * @param  list<TimestampEvidence>  $stamps
+     * @return list<ValidationStatus>
+     */
+    private static function mappedStamps(array $stamps, string $url, string $label): array
+    {
+        foreach ($stamps as $stamp) {
+            if ($stamp->outcome === TimestampEvidence::USED && $stamp->source !== TimestampEvidence::ASSERTION) {
+                return [];
+            }
+        }
+        $statuses = [];
+        foreach ($stamps as $stamp) {
+            if ($stamp->source !== TimestampEvidence::ASSERTION || $stamp->outcome === TimestampEvidence::NOT_TRIED) {
+                continue;
+            }
+            $where = sprintf('the time stamp %s holds for the manifest of %s', self::shownUrl($stamp->url), $label);
+            if ($stamp->outcome === TimestampEvidence::USED) {
+                return [
+                    new ValidationStatus(StatusCode::CawgX509TimeStampTrusted, $url, sprintf('%s: its TSA is trusted (CAWG 1.4 §8.2.2.2.1, §8.2.2.2.2)', $where)),
+                    new ValidationStatus(StatusCode::CawgX509TimeStampValidated, $url, sprintf('%s: validated, its time used (CAWG 1.4 §8.2.2.2.1, §8.2.2.2.2)', $where)),
+                ];
+            }
+            $codes = array_map(static fn (StatusCode $code): string => $code->value, $stamp->codes);
+            $code = match (true) {
+                in_array(StatusCode::TimeStampMismatch, $stamp->codes, true) => StatusCode::CawgX509TimeStampMismatch,
+                in_array(StatusCode::TimeStampUntrusted, $stamp->codes, true) => StatusCode::CawgX509TimeStampUntrusted,
+                in_array(StatusCode::TimeStampOutsideValidity, $stamp->codes, true) => StatusCode::CawgX509TimeStampOutsideValidity,
+                default => StatusCode::CawgX509TimeStampMalformed,
+            };
+            $statuses[] = new ValidationStatus($code, $url, sprintf('%s is ignored: %s (CAWG 1.4 §8.2.2.2.2)', $where, $codes === [] ? 'it could not be read' : implode(', ', $codes)));
+        }
+
+        return $statuses;
+    }
+
+    /** A URL from the file for an explanation: printable ASCII only, at most 256 bytes. */
+    private static function shownUrl(string $url): string
+    {
+        $clean = (string) preg_replace('/[^\x20-\x7E]/', '?', $url);
+
+        return strlen($clean) > 256 ? substr($clean, 0, 256).'…' : $clean;
     }
 
     /**

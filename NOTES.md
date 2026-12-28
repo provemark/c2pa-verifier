@@ -1,2 +1,2 @@
 
-| 680 | 2026-12-28 | **Review, minor: a URL from the file shown printable** (SPEC-095 amendment 31) in the envelope check's explanations, at most 256 bytes. Corpus: nothing moves. The CAWG review's findings are all built | [`notes/step-680-printable-url.md`](notes/step-680-printable-url.md) |
+| 681 | 2026-12-28 | **A time-stamp assertion's token coded for an X.509 identity** (SPEC-096 amendment 12): `cawg.x509.time_stamp.trusted`/`.validated`, or the informational code of its fault; the claim signature's own stamp still none. Corpus: five runs of `x509-ingredient-stamped.png` move, no state | [`notes/step-681-time-stamp-assertion-codes.md`](notes/step-681-time-stamp-assertion-codes.md) |
