@@ -27,6 +27,11 @@ final readonly class TrustSettings
 
     public const MAX_DID_DOCUMENT_BYTES = 65_536;
 
+    /** SPEC-095 amendment 16: the status list credentials a caller may give, and the size of each. */
+    public const MAX_STATUS_LISTS = 16;
+
+    public const MAX_STATUS_LIST_BYTES = 1_048_576;
+
     private const ENTRY_KEYS = ['trust_anchors', 'trust_kind', 'trust_uri', 'trust_config', 'allowed_list', 'trusted_ica_issuers'];
 
     /**
@@ -35,6 +40,7 @@ final readonly class TrustSettings
      * @param  list<string>  $trustConfig  EKU OIDs, in addition to the built-in list (ADR-0003 item 4; used by SPEC-015)
      * @param  list<TrustAnchorSet>  $anchorSets  the `trust.anchors` entries (SPEC-031)
      * @param  array<string, string>  $didDocuments  `did:web` DID documents the caller gave, keyed by their `id`; set them with withDidDocuments() (SPEC-095 amendment 8)
+     * @param  array<string, string>  $statusLists  status list credentials the caller gave, keyed by the URL the caller names; set them with withStatusLists() (SPEC-095 amendment 16)
      */
     public function __construct(
         public array $trustAnchors,
@@ -43,6 +49,7 @@ final readonly class TrustSettings
         public bool $verifyTrust = true,
         public array $anchorSets = [],
         public array $didDocuments = [],
+        public array $statusLists = [],
     ) {}
 
     /**
@@ -80,7 +87,42 @@ final readonly class TrustSettings
             $byId[$id] = $document;
         }
 
-        return new self($this->trustAnchors, $this->allowedList, $this->trustConfig, $this->verifyTrust, $this->anchorSets, $byId);
+        return new self($this->trustAnchors, $this->allowedList, $this->trustConfig, $this->verifyTrust, $this->anchorSets, $byId, $this->statusLists);
+    }
+
+    /**
+     * A copy holding $lists, in place of any it held: the status list credentials (W3C Bitstring Status List 1.0)
+     * of identity claims aggregation credentials, which this verifier never fetches (SPEC-095 amendments 15 and
+     * 16). Each is keyed by the URL the caller names, the one a credential's `statusListCredential` gives. Only
+     * the shape is checked here; what is wrong inside a list is reported per file, as
+     * `cawg.ica.revocation.unavailable`.
+     *
+     * @param  array<mixed>  $lists  status list credentials, each as its bytes (a COSE_Sign1), keyed by URL
+     *
+     * @throws TrustException when there are more than MAX_STATUS_LISTS, one is not 1 to MAX_STATUS_LIST_BYTES
+     *                        bytes, or a key is not an absolute URL of printable ASCII of at most 2,048 bytes
+     */
+    public function withStatusLists(array $lists): self
+    {
+        if ($lists !== [] && array_is_list($lists)) {
+            throw new TrustException('the status lists are not keyed by the URL each is given for');
+        }
+        if (count($lists) > self::MAX_STATUS_LISTS) {
+            throw new TrustException(sprintf('the status lists are not at most %d', self::MAX_STATUS_LISTS));
+        }
+        $byUrl = [];
+        foreach ($lists as $url => $list) {
+            // RFC 3986 §4.3: a scheme, then printable ASCII without a space
+            if (! is_string($url) || strlen($url) > 2048 || preg_match('/\A[A-Za-z][A-Za-z0-9+.-]*:[\x21-\x7E]+\z/', $url) !== 1) {
+                throw new TrustException('a status list URL is not an absolute URL of printable ASCII of at most 2048 bytes');
+            }
+            if (! is_string($list) || $list === '' || strlen($list) > self::MAX_STATUS_LIST_BYTES) {
+                throw new TrustException(sprintf('status list %s is not 1 to %d bytes', $url, self::MAX_STATUS_LIST_BYTES));
+            }
+            $byUrl[$url] = $list;
+        }
+
+        return new self($this->trustAnchors, $this->allowedList, $this->trustConfig, $this->verifyTrust, $this->anchorSets, $this->didDocuments, $byUrl);
     }
 
     public static function fromJson(string $json, int $maxCertificates = self::DEFAULT_MAX_CERTIFICATES): self

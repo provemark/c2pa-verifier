@@ -9,6 +9,7 @@ use Provemark\C2paVerifier\Cose\CoseException;
 use Provemark\C2paVerifier\Cose\PublicKey;
 use Provemark\C2paVerifier\Cose\SignatureVerifier;
 use Provemark\C2paVerifier\Report\StatusCode;
+use Provemark\C2paVerifier\Trust\TrustSettings;
 
 /**
  * The revocation status of an identity claims aggregation credential from a `BitstringStatusListEntry`, read
@@ -25,7 +26,7 @@ use Provemark\C2paVerifier\Report\StatusCode;
  */
 final class BitstringStatusList
 {
-    public const MAX_LIST_BYTES = 1_048_576;
+    public const MAX_LIST_BYTES = TrustSettings::MAX_STATUS_LIST_BYTES;
 
     public const MAX_BITSTRING_BYTES = 2_097_152;
 
@@ -98,6 +99,10 @@ final class BitstringStatusList
             return $unavailable('the given status list is not a bitstring status list credential: '.$list);
         }
         [$vc, $subject] = $list;
+        // amendment 16: the caller names the URL; a list's own id (§2.2: it MAY match) must then be that URL
+        if (property_exists($vc, 'id') && $vc->id !== $url) {
+            return $unavailable('the given status list\'s id is not the URL it was given for, the entry\'s statusListCredential');
+        }
         $listIssuer = property_exists($vc, 'issuer') ? $vc->issuer : null;
         if ($listIssuer instanceof \stdClass && property_exists($listIssuer, 'id')) {
             $listIssuer = $listIssuer->id;

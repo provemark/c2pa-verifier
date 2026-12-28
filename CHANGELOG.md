@@ -79,9 +79,15 @@ verdict and now name what is wrong with it.
   `cawg.ica.credential.revoked` (a failure, after which validation stops).
   Anything else is `cawg.ica.revocation.unavailable`, a `statusSize` other
   than 1 `.unsupported`. The bitstring is read with `ext-zlib`, now a
-  suggested extension; without it a list is `unavailable`. The way to give a
-  list comes in the next step; until then none is given. Two new status
+  suggested extension; without it a list is `unavailable`. Two new status
   codes in the contract (275 symbols).
+- **Giving a status list** (SPEC-095 amendment 16, SPEC-019 amendment 6,
+  step 654): `TrustSettings::withStatusLists([$url => $bytes])` and
+  `--status-list <url>=<path>` (with `--settings`) give the status list
+  credential of an identity claims aggregation credential under the URL the
+  caller names. A list whose own `id` is another URL is not used. At most 16
+  lists, each at most 1 MiB. Nothing is fetched. Four new symbols in the
+  contract (279).
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,

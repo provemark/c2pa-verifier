@@ -34,6 +34,10 @@ declare(strict_types=1);
  * credentialStatus that names a status list at example.org (RFC 2606), which is never fetched:
  *   ica-status.png         a BitstringStatusListEntry for revocation, the type 1.4 recommends
  *   ica-status-other.png   a StatusList2021Entry for revocation, a type this verifier does not support
+ * Step 654 (SPEC-095 amendment 16, AC19): two status list credentials for ica-status.png's entry (W3C Bitstring
+ * Status List 1.0 §2.2), COSE_Sign1 signed by its issuer, 131,072 entries, given by the caller under its URL:
+ *   ica-status-good.list.cose     the bit at the entry's index unset
+ *   ica-status-revoked.list.cose  the bit set
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
@@ -470,6 +474,24 @@ file_put_contents("{$dir}/ica-tst-before.png", icReplace($p, $ed25519, $key, hea
 $statusEntry = static fn (string $type): array => ['id' => 'https://example.org/status/1#94567', 'type' => $type, 'statusPurpose' => 'revocation', 'statusListIndex' => '94567', 'statusListCredential' => 'https://example.org/status/1'];
 file_put_contents("{$dir}/ica-status.png", icReplace($p, $ed25519, $key, status: $statusEntry('BitstringStatusListEntry')));
 file_put_contents("{$dir}/ica-status-other.png", icReplace($p, $ed25519, $key, status: $statusEntry('StatusList2021Entry')));
+// the status list credentials (step 654), signed as the credential is (§3.6), the bit at 94567 unset and set
+foreach (['good' => false, 'revoked' => true] as $name => $revoked) {
+    $bits = str_repeat("\0", 16_384);
+    if ($revoked) {
+        $bits[intdiv(94567, 8)] = chr(0x80 >> (94567 % 8));
+    }
+    $list = (string) json_encode([
+        '@context' => ['https://www.w3.org/ns/credentials/v2'],
+        'id' => 'https://example.org/status/1',
+        'type' => ['VerifiableCredential', 'BitstringStatusListCredential'],
+        'issuer' => $ed25519[0],
+        'validFrom' => '2025-12-20T00:00:00Z',
+        'credentialSubject' => ['id' => 'https://example.org/status/1#list', 'type' => 'BitstringStatusList', 'statusPurpose' => 'revocation', 'encodedList' => 'u'.rtrim(strtr(base64_encode((string) gzencode($bits)), '+/', '-_'), '=')],
+    ], JSON_UNESCAPED_SLASHES);
+    $listProtected = icCbor([1 => $ed25519[1], 3 => 'application/vc']);
+    $listSignature = $ed25519[2](icCbor(['Signature1', new CborBytes($listProtected), new CborBytes(''), new CborBytes($list)]));
+    file_put_contents("{$dir}/ica-status-{$name}.list.cose", icCbor(new CborTag(18, [new CborBytes($listProtected), [], new CborBytes($list), new CborBytes($listSignature)])));
+}
 icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.jpg', "{$keys}/p.jpg");
 file_put_contents("{$dir}/ica-es256.jpg", icReplace((string) file_get_contents("{$keys}/p.jpg"), $es256, $key));
 

@@ -398,6 +398,9 @@ files could disagree and the command would have to pick one.
 5. **2026-12-20, step 631, with SPEC-095 amendment 8** — `--did-document <path>`, repeatable: a `did:web` DID document the caller gives, passed through `TrustSettings::withDidDocuments()`. Only with `--settings`, where `trusted_ica_issuers` lives; without it, a usage fault. A file over 65,536 bytes is refused before it is read, a document the settings refuse is exit 2 with the reason, as a broken settings file is. Confirmed by Maurice van Loon, 2026-12-20 ("ja, bouw 631").
    - **AC16 — a DID document on the command line**: with `--settings` and `--did-document`, the `did:web` file of SPEC-095 AC4 is `Trusted` with `cawg.ica.credential_valid`, exit 0; without `--settings` it is a usage fault, exit 2; a document of the wrong shape is exit 2 naming it.
 
+6. **2026-12-28, step 654, with SPEC-095 amendment 16** — `--status-list <url>=<path>`, repeatable: a bitstring status list credential the caller fetched, given under the URL it names and passed through `TrustSettings::withStatusLists()`. The argument is split at its last `=`, as a URL may hold one. Only with `--settings`, as `--did-document`; without it, without `=`, or with one URL twice, a usage fault. A file over 1,048,576 bytes is refused before it is read, a list the settings refuse is exit 2 with the reason. Confirmed by Maurice van Loon, 2026-12-28 ("ja, bouw 654 met de URL door de aanroeper genoemd").
+   - **AC19 — a status list on the command line**: with `--settings` and `--status-list`, SPEC-095's `ica-status.png` is `Trusted` with `cawg.ica.credential.not_revoked` for the list with its bit unset, exit 0, and `cawg.ica.credential.revoked` for the other; without `--settings`, without `=` or unreadable it is exit 2 naming the fault.
+
 ## Traceability
 
 
@@ -428,3 +431,4 @@ Every file under `src/Cli/` maps to this spec; `bin/c2pa-verify` is its shim; `d
 Amendment 4 (step 398): the 7 new tests red first, green after.
 Mutations, each failing: the C0/DEL escape dropped (5), the C1/bidi
 escape dropped (1).
+| AC19 (amendment 6) | tests/Unit/Cawg/IcaStatusFileTest.php :: AC19: --status-list <url>=<path> on the command line / SPEC-019 | src/Cli/Command.php :: run() (`--status-list`) |

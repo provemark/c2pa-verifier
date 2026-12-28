@@ -270,7 +270,10 @@ file that does not exist; both are fail-open (SPEC-019).
 `--did-document <path>`, with `--settings` and once per document, gives the
 `did:web` DID document of a CAWG identity claims aggregator; the verifier
 never fetches one (SPEC-095; on `main`, not in a release yet). In PHP:
-`$settings->withDidDocuments([$json])`.
+`$settings->withDidDocuments([$json])`. Likewise `--status-list <url>=<path>`
+gives the bitstring status list that an identity's `credentialStatus` names
+at `<url>`, fetched by the caller, so that its revocation can be checked. In
+PHP: `$settings->withStatusLists([$url => $bytes])`.
 
 ### Plain text (opt-in)
 

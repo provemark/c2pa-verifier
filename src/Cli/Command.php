@@ -28,12 +28,13 @@ use Provemark\C2paVerifier\Verifier\Verifier;
  */
 final readonly class Command
 {
-    public const string USAGE = "Usage: c2pa-verify [--settings <path> [--did-document <path>]...] [--text] [--ml-dsa] [--] <file>\n"
+    public const string USAGE = "Usage: c2pa-verify [--settings <path> [--did-document <path>]... [--status-list <url>=<path>]...] [--text] [--ml-dsa] [--] <file>\n"
         ."  Prints the verification report as JSON on standard output.\n"
         ."  --settings <path>  trust settings in c2patool's JSON shape (anchors, EKUs, allowed list)\n"
         ."  --trust-list <pem>      the signers' trust anchors, PEM (the C2PA Trust List); not with --settings\n"
         ."  --tsa-trust-list <pem>  the time-stamp authorities' trust anchors, PEM (the C2PA TSA Trust List); not with --settings\n"
         ."  --did-document <path>   a did:web DID document of an identity claims aggregator, never fetched; once per document, with --settings\n"
+        ."  --status-list <url>=<path>  the bitstring status list given at <url> (split at the last =), never fetched; once per list, with --settings\n"
         ."  --at <time>        judge at this time (RFC 3339) where no trusted timestamp gives one; default now\n"
         ."  --crjson           print the report as crJSON (C2PA 2.4) instead; a failure crJSON has no place for goes to standard error\n"
         ."  --text             also read plain text (C2PA 2.4 §A.8; experimental upstream, off by default)\n"
@@ -70,6 +71,7 @@ final readonly class Command
         $text = false;
         $mlDsa = false;
         $didPaths = [];
+        $statusArguments = [];
         $optionsEnded = false;
         for ($i = 0, $n = count($arguments); $i < $n; $i++) {
             $argument = $arguments[$i];
@@ -119,6 +121,15 @@ final readonly class Command
                     return $this->usage($stderr, '--did-document needs a path');
                 }
                 $didPaths[] = $argument === '--did-document' ? $arguments[++$i] : substr($argument, strlen('--did-document='));
+
+                continue;
+            }
+            if (! $optionsEnded && ($argument === '--status-list' || str_starts_with($argument, '--status-list='))) {
+                // SPEC-095 amendment 16: a status list credential the caller fetched, under the URL it names
+                if ($argument === '--status-list' && $i + 1 >= $n) {
+                    return $this->usage($stderr, '--status-list needs <url>=<path>');
+                }
+                $statusArguments[] = $argument === '--status-list' ? $arguments[++$i] : substr($argument, strlen('--status-list='));
 
                 continue;
             }
@@ -192,6 +203,21 @@ final readonly class Command
         if ($settingsPath !== null && ($lists['--trust-list'] !== null || $lists['--tsa-trust-list'] !== null)) {
             return $this->usage($stderr, '--settings and --trust-list/--tsa-trust-list exclude each other: one source of trust');
         }
+        if ($statusArguments !== [] && $settingsPath === null) {
+            return $this->usage($stderr, '--status-list needs --settings: the trusted identity claims aggregators (trusted_ica_issuers) are listed there');
+        }
+        $statusPaths = [];
+        foreach ($statusArguments as $statusArgument) {
+            $equals = strrpos($statusArgument, '=');
+            if ($equals === false || $equals === 0 || $equals === strlen($statusArgument) - 1) {
+                return $this->usage($stderr, '--status-list takes <url>=<path>');
+            }
+            $statusUrl = substr($statusArgument, 0, $equals);
+            if (isset($statusPaths[$statusUrl])) {
+                return $this->usage($stderr, '--status-list: one URL given twice');
+            }
+            $statusPaths[$statusUrl] = substr($statusArgument, $equals + 1);
+        }
         if ($didPaths !== [] && $settingsPath === null) {
             return $this->usage($stderr, '--did-document needs --settings: the trusted identity claims aggregators (trusted_ica_issuers) are listed there');
         }
@@ -260,6 +286,32 @@ final readonly class Command
                     $settings = $settings->withDidDocuments($documents);
                 } catch (TrustException $e) {
                     fwrite($stderr, self::shown(sprintf("Error: --did-document: %s\n", $e->getMessage())));
+
+                    return 2;
+                }
+            }
+            if ($statusPaths !== []) {
+                $statusLists = [];
+                foreach ($statusPaths as $statusUrl => $path) {
+                    $local = self::local($path);
+                    $size = $local === null || ! is_file($local) ? false : filesize($local);
+                    if ($size !== false && $size > TrustSettings::MAX_STATUS_LIST_BYTES) {
+                        fwrite($stderr, self::shown(sprintf("Error: status list %s: %d bytes, over the %d a list may have\n", $path, $size, TrustSettings::MAX_STATUS_LIST_BYTES)));
+
+                        return 2;
+                    }
+                    $list = $this->read($path);
+                    if (is_array($list)) {
+                        fwrite($stderr, self::shown(sprintf("Error: cannot read status list %s: %s\n", $path, $list['reason'])));
+
+                        return 2;
+                    }
+                    $statusLists[(string) $statusUrl] = $list;
+                }
+                try {
+                    $settings = $settings->withStatusLists($statusLists);
+                } catch (TrustException $e) {
+                    fwrite($stderr, self::shown(sprintf("Error: --status-list: %s\n", $e->getMessage())));
 
                     return 2;
                 }

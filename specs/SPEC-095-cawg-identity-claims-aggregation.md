@@ -300,6 +300,21 @@ No key is ever stored.
     `cawg.ica.revocation.unavailable`; a `statusSize` other than 1 is
     `cawg.ica.revocation.unsupported`
 
+- **AC19 — the way to give a status list** (amendment 16)
+  - Given a run-time ICA file whose credential names a status list, and
+    that list as a file signed by the credential's issuer, with its bit
+    unset and with it set
+  - When it is verified with `TrustSettings::withStatusLists()` or the
+    command line's `--status-list <url>=<path>`, the URL named by the caller
+  - Then `cawg.ica.credential.not_revoked` (the file `Trusted` under a listed
+    issuer) or `cawg.ica.credential.revoked` (`Invalid`); a list given under
+    another URL, or whose own `id` is another URL, is
+    `cawg.ica.revocation.unavailable`
+  - And more than `MAX_STATUS_LISTS` lists, one over
+    `MAX_STATUS_LIST_BYTES` or empty, a URL that is not one, or
+    `--status-list` without `--settings` or without `=`, is refused before
+    verification
+
 ## References
 
 - Specification: CAWG Identity Assertion 1.4 (DIF ratified 2026-12-09;
@@ -921,6 +936,34 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       `StatusCode::CawgIcaCredentialNotRevoked` (success) and
       `CawgIcaCredentialRevoked` (failure).
 
+16. **2026-12-28, step 654, the way to give a status list** (AC19; decided
+    by Maurice van Loon, 2026-12-28, "ja, bouw 654 met de URL door de
+    aanroeper genoemd").
+    - **The contract:** `TrustSettings::withStatusLists(array $lists)` returns
+      a copy holding status list credentials keyed by the URL the caller
+      names, the URL the credential's `statusListCredential` gives
+      (`TrustSettings::$statusLists`). At most `MAX_STATUS_LISTS` (16), each
+      of 1 to `MAX_STATUS_LIST_BYTES` (1 MiB) bytes; the URL an absolute URI
+      of printable ASCII (RFC 3986 §4.3) of at most 2,048 bytes. Anything
+      else is a `TrustException`. Only the shape is checked there; what is
+      wrong inside a list is reported per file, as
+      `cawg.ica.revocation.unavailable` (amendment 15). `withDidDocuments()`
+      and `withStatusLists()` keep each other's value.
+    - **The command line:** `--status-list <url>=<path>`, once per list, only
+      with `--settings`, as `--did-document` (the trusted issuers are listed
+      there). The argument is split at its last `=`, as a URL may hold one
+      and a path seldom does.
+    - **How a list is tied to its URL (the decision):** the caller names it,
+      as the caller fetched it. A list that has its own `id` (§2.2: it "MAY"
+      match `statusListCredential`) must have that URL as its `id`, else it
+      is `unavailable`, so a list cannot be given for another list's URL by
+      mistake. A list without `id` is taken as the caller names it: the W3C
+      text does not require one, so requiring it would refuse sound lists.
+    - **Nothing is fetched.** The verifier passes the lists of its settings
+      to the check; without them every list stays `unavailable`.
+    - **The contract grows by four symbols:** `withStatusLists()`,
+      `$statusLists`, `MAX_STATUS_LISTS`, `MAX_STATUS_LIST_BYTES`.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -943,3 +986,4 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC16 (amendment 13)  | `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaTrustTest.php` / group SPEC-095 | `IcaCredentialCheck::timeStamp()`, `IcaCredentialCheck::check()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
 | AC17 (amendment 14)  | `tests/Unit/Cawg/IcaRevocationTest.php`, `tests/Unit/Cawg/IcaTrustTest.php` / group SPEC-095 | `IcaCredentialCheck::revocation()`, `IcaCredentialCheck::check()`, `src/Cawg/IdentityRefusal.php`, `bin/make-ica-variants.php` |
 | AC18 (amendment 15)  | `tests/Unit/Cawg/IcaStatusListTest.php` / group SPEC-095 | `src/Cawg/BitstringStatusList.php`, `IcaCredentialCheck::revocation()`, `IcaCredentialCheck::check()` |
+| AC19 (amendment 16)  | `tests/Unit/Cawg/IcaStatusFileTest.php`, `tests/Unit/Cawg/IcaStatusListTest.php` / group SPEC-095 | `TrustSettings::withStatusLists()`, `src/Cli/Command.php`, `src/Verifier/Verifier.php`, `BitstringStatusList::status()`, `bin/make-ica-variants.php` |

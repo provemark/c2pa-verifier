@@ -351,3 +351,21 @@ it('AC18 (decision 1): without ext-zlib a list cannot be read, so it is unavaila
     expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.revocation.unavailable'])
         ->and(spec095SlExplanation($statuses, StatusCode::CawgIcaRevocationUnavailable))->toContain('ext-zlib');
 })->group('SPEC-095');
+
+it('AC19 (amendment 16): a list whose own id is another URL is unavailable; one without an id is taken as named', function (): void {
+    [$did, $secret] = spec095SlIssuer();
+    $other = 'https://example.org/status/2';
+    // the list's id is SPEC095_SL_LIST, given for an entry that names another URL
+    $statuses = spec095SlStatuses($did, $secret, spec095SlEntry('94567', $other), [$other => spec095SlCose(spec095SlListJson($did, [94567]), $secret)]);
+    $withoutId = spec095SlListJson($did, [94567], static function (array $l): array {
+        unset($l['id']);
+
+        return $l;
+    });
+
+    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.revocation.unavailable'])
+        ->and(spec095SlExplanation($statuses, StatusCode::CawgIcaRevocationUnavailable))->toContain('id')
+        ->and(spec095SlCodes($did, $secret, spec095SlEntry('94567', $other), [$other => spec095SlCose($withoutId, $secret)]))->toBe(['cawg.ica.credential.revoked'])
+        // an id that is not a string is not the URL either
+        ->and(spec095SlCodes($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did, [94567], static fn (array $l): array => array_merge($l, ['id' => [SPEC095_SL_LIST]])), $secret)]))->toBe(['cawg.ica.revocation.unavailable']);
+})->group('SPEC-095');
