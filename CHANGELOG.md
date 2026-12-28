@@ -125,6 +125,14 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **An identity in a broken ingredient manifest is no longer trusted**
+  (SPEC-095 amendment 23, SPEC-096 amendment 7, step 667; found by the
+  CAWG review). A failure of an ingredient manifest that the active
+  manifest acknowledges leaves the file's state as it is, as before, but
+  the identity inside that manifest is now not interpreted: no
+  `cawg.ica.credential_valid` or `cawg.identity.trusted`, and `Invalid` in
+  `identities()`. Before, such an identity could read `Trusted` even when
+  it vouched for an assertion whose bytes had changed.
 - **Who signed, in the JSON report** (SPEC-097 AC1, AC3, AC4, step 661):
   the `data` of an identity assertion with an identity claims aggregation
   credential is now that verifiable credential, as its issuer signed it

@@ -56,6 +56,15 @@ declare(strict_types=1);
  *   ica-binding-both.png       a standard manifest; its own c2pa.hash.data and M's
  *   ica-update-ingredient.png  a standard manifest whose parentOf ingredient is ica-update.png's: the identity sits in
  *                              an ingredient's update manifest, so its hard binding is found from there, not the active
+ *   ica-ingredient-failed-signature.png   the parentOf ingredient is ica-ed25519.png with one byte of its claim
+ *                              signature flipped; c2patool records that failure in the ingredient assertion, so it is
+ *                              acknowledged (step 667): the identity sits in a manifest whose C2PA validation failed
+ *   ica-ingredient-pixel.png   ica-update-ingredient.png with one pixel byte changed: the file is Invalid, the
+ *                              identity's own manifest sound (step 667)
+ *   ica-active-beside-failed.png  the identity in the active manifest, sound; its parentOf ingredient is the broken
+ *                              claim signature above, acknowledged: a failure of another manifest (step 667)
+ *   ica-ingredient-changed-reference.png  the same with one byte of the hash inside its c2pa.hash.data changed: the
+ *                              assertion the identity references no longer matches its hashed URI (step 667)
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
@@ -729,6 +738,25 @@ file_put_contents("{$dir}/ica-update.png", icReplace($u, $ed25519, $key, hardBin
 file_put_contents("{$dir}/ica-update-none.png", icReplace($u, $ed25519, $key, hardBinding: false, more: [$actionsOf($updateManifest)]));
 icSignPlain($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$dir}/ica-update-ingredient.png", "{$dir}/ica-update.png");
 
+// an identity in an ingredient manifest whose C2PA validation failed, the failure acknowledged (step 667)
+$sound = (string) file_get_contents("{$dir}/ica-ed25519.png");
+[$soundManifest] = icManifest($sound);
+$signatureTail = substr($soundManifest->signatureBytes(), -16);
+$broken = $sound;
+icSwap($broken, $signatureTail, substr($signatureTail, 0, 15).chr(ord($signatureTail[15]) ^ 0x01), 1);
+file_put_contents("{$keys}/failed-signature.png", icCrc($broken));
+$dataHash = $soundManifest->assertions['c2pa.hash.data']->data;
+assert(is_array($dataHash) && ($dataHash['hash'] ?? null) instanceof CborBytes);
+$broken = $sound;
+icSwap($broken, $dataHash['hash']->bytes, chr(ord($dataHash['hash']->bytes[0]) ^ 0x01).substr($dataHash['hash']->bytes, 1), 1);
+file_put_contents("{$keys}/changed-reference.png", icCrc($broken));
+foreach (['failed-signature', 'changed-reference'] as $name) {
+    icSignPlain($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$dir}/ica-ingredient-{$name}.png", "{$keys}/{$name}.png");
+}
+file_put_contents("{$dir}/ica-ingredient-pixel.png", pngPixelChanged((string) file_get_contents("{$dir}/ica-update-ingredient.png")));
+icSignWithParent($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/failed-signature.png", "{$keys}/beside.png");
+file_put_contents("{$dir}/ica-active-beside-failed.png", icReplace((string) file_get_contents("{$keys}/beside.png"), $ed25519, $key));
+
 // two identity assertions in one manifest (step 655)
 icSignTwo($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/p2.png");
 foreach (['ica-two.png' => 'sound', 'ica-two-hash.png' => 'hash', 'ica-two-cycle.png' => 'cycle'] as $name => $mode) {
@@ -748,7 +776,7 @@ foreach (['ica-unlisted' => $base, 'ica-listed' => $listed, 'ica-listed-tsa' => 
 }
 
 // ---- the oracle ----
-foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png', 'ica-two.png', 'ica-two-hash.png', 'ica-two-cycle.png', 'ica-ingredient.png', 'ica-ingredient-deep.png', 'ica-ingredient-hash.png', 'ica-ingredient-absent.png', 'ica-update.png', 'ica-update-none.png', 'ica-binding-ingredient.png', 'ica-binding-both.png', 'ica-update-ingredient.png'] as $name) {
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png', 'ica-two.png', 'ica-two-hash.png', 'ica-two-cycle.png', 'ica-ingredient.png', 'ica-ingredient-deep.png', 'ica-ingredient-hash.png', 'ica-ingredient-absent.png', 'ica-update.png', 'ica-update-none.png', 'ica-binding-ingredient.png', 'ica-binding-both.png', 'ica-update-ingredient.png', 'ica-ingredient-failed-signature.png', 'ica-ingredient-changed-reference.png', 'ica-active-beside-failed.png', 'ica-ingredient-pixel.png'] as $name) {
     foreach (['ica-unlisted', 'ica-listed', 'ica-listed-tsa'] as $settings) {
         $lines = [];
         exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);

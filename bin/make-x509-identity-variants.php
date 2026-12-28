@@ -51,6 +51,12 @@ declare(strict_types=1);
  *   x509-ocsp-ca.png               the intermediate revoked (keyCompromise) by the root, without a time stamp
  *   x509-ocsp-later.png            the named actor revoked (keyCompromise) a day after the time stamp
  *   x509-ocsp-removed.png          the named actor revoked with the reason removeFromCRL, a reinstatement
+ * In an ingredient (step 667): the parentOf ingredient is x509-es256.png broken, and c2patool records that failure in
+ * the ingredient assertion, so it is acknowledged; the identity sits in a manifest whose C2PA validation failed:
+ *   x509-ingredient.png                    x509-es256.png as it is, the control
+ *   x509-ingredient-failed-signature.png   one byte of the ingredient's claim signature flipped
+ *   x509-ingredient-changed-reference.png  one byte of the hash inside its c2pa.hash.data changed, an assertion the
+ *                                          identity references
  * x509-ocsp-good.der is the good response alone, for a certificate-status assertion in a test.
  *
  * Usage: php bin/make-x509-identity-variants.php <scratch-dir> <c2patool-0.29.1>
@@ -535,6 +541,28 @@ file_put_contents("{$dir}/x509-ocsp-revoked-nostamp.png", $stamp($sound, $bare($
 file_put_contents("{$dir}/x509-ocsp-ca.png", $stamp($sound, $bare($ocsp['ca'])));
 file_put_contents("{$dir}/x509-ocsp-later.png", $stamp($sound, $stamped($ocsp['later'])));
 file_put_contents("{$dir}/x509-ocsp-removed.png", $stamp($sound, $stamped($ocsp['removed'])));
+// an identity in an ingredient manifest whose C2PA validation failed, the failure acknowledged (step 667)
+$es256 = (string) file_get_contents("{$dir}/x509-es256.png");
+[$es256Manifest] = xiManifest($es256);
+$signatureTail = substr($es256Manifest->signatureBytes(), -16);
+$broken = $es256;
+xiSwap($broken, $signatureTail, substr($signatureTail, 0, 15).chr(ord($signatureTail[15]) ^ 0x01));
+file_put_contents("{$keys}/failed-signature.png", xiCrc($broken));
+$dataHash = $es256Manifest->assertions['c2pa.hash.data']->data;
+assert(is_array($dataHash) && is_object($dataHash['hash'] ?? null) && property_exists($dataHash['hash'], 'bytes') && is_string($dataHash['hash']->bytes));
+$hashBytes = $dataHash['hash']->bytes;
+$broken = $es256;
+xiSwap($broken, $hashBytes, chr(ord($hashBytes[0]) ^ 0x01).substr($hashBytes, 1));
+file_put_contents("{$keys}/changed-reference.png", xiCrc($broken));
+file_put_contents("{$keys}/plain.json", (string) json_encode([
+    'signer' => ['local' => ['alg' => 'es256', 'sign_cert' => xiRead("{$keys}/signer.pem").xiRead("{$keys}/c2pa-int.pem"), 'private_key' => xiRead("{$keys}/signer.pk8")]],
+], JSON_UNESCAPED_SLASHES));
+file_put_contents("{$keys}/plain-m.json", (string) json_encode(['claim_generator_info' => [['name' => 'c2pa-verifier x509 identity probes', 'version' => '1']]], JSON_UNESCAPED_SLASHES));
+copy("{$dir}/x509-es256.png", "{$keys}/sound.png");
+foreach (['sound', 'failed-signature', 'changed-reference'] as $name) {
+    xiRun(xiSh($tool, "{$root}/tests/Fixtures/fixture-unsigned.png", '-m', "{$keys}/plain-m.json", '--settings', "{$keys}/plain.json", '-p', "{$keys}/{$name}.png", '-o', $name === 'sound' ? "{$dir}/x509-ingredient.png" : "{$dir}/x509-ingredient-{$name}.png", '-f'));
+}
+$files += ['x509-ingredient.png' => [], 'x509-ingredient-failed-signature.png' => [], 'x509-ingredient-changed-reference.png' => []];
 $files += ['x509-ocsp-later.png' => [], 'x509-ocsp-removed.png' => [], 'x509-ocsp-good.png' => [], 'x509-ocsp-revoked.png' => [], 'x509-ocsp-unknown.png' => [], 'x509-ocsp-nostamp.png' => [], 'x509-ocsp-revoked-nostamp.png' => [], 'x509-ocsp-ca.png' => []];
 while (time() <= $shortEnds + 1) {
     sleep(1);   // the short-lived actor's certificate has ended before any file is judged

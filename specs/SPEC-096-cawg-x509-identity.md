@@ -370,6 +370,15 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
    from the shared envelope check (CAWG 1.4 §7.1). Confirmed by Maurice van
    Loon, 2026-12-28.
 
+7. **2026-12-28, step 667, with SPEC-095 amendment 23** (AC10). The
+   §9.4.6 flag is judged per manifest for an X.509 identity too: its
+   outcome (`cawg.identity.trusted`, `.well-formed`) is withheld when its
+   own manifest has a failure, acknowledged or not, besides the file being
+   `Invalid`. Files: `x509-ingredient.png` (sound, the control),
+   `x509-ingredient-failed-signature.png`,
+   `x509-ingredient-changed-reference.png`
+   (`bin/make-x509-identity-variants.php`).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

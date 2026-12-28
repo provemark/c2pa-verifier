@@ -1194,6 +1194,42 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       with one is not a DID (DID syntax has no `#`) and is
       `cawg.ica.invalid_issuer`. Not in the corpus.
 
+23. **2026-12-28, step 667, the C2PA validation judged per manifest**
+    (AC11; found by the CAWG review of step 666, a wrong `Trusted`;
+    decided by Maurice van Loon, 2026-12-28, "ja, bouw 667").
+    - **What 1.4 says:** §9.4.6, "When validation of a C2PA Manifest has
+      failed, … should not attempt to interpret the content of any
+      identity assertion in that C2PA Manifest"; §7.1 asks for the
+      manifest's finding, at least well-formed, first. Both speak of the
+      manifest the identity sits in.
+    - **What went wrong:** amendment 6 withheld `credential_valid` when the
+      file's state, before any CAWG code, was `Invalid`. Since amendment 19
+      identities are also checked in ingredient manifests, and a failure of
+      an ingredient manifest that the active manifest's ingredient
+      assertion records is acknowledged (SPEC-070, C2PA 2.4 §18.16.12.4)
+      and leaves the file's state as it is. The identity in that broken
+      manifest was then interpreted: `credential_valid`, and `Trusted` in
+      `identities()`, even when it vouched for an assertion whose bytes no
+      longer matched. Anyone could build it: take a manifest with an
+      identity, change what it references, wrap it as an acknowledged
+      ingredient, with any outer signer.
+    - **Now:** an identity in manifest M is not interpreted when the file
+      is `Invalid` before any CAWG code (as before), or when a failure of
+      M's own (a URL under `self#jumbf=/c2pa/M/`), acknowledged or not, is
+      among the C2PA statuses. `signingCredential.untrusted` does not
+      count: an untrusted signer has not failed, as for the active
+      manifest. The acknowledgment still decides the file's state; it
+      never vouches for the identity in the manifest it excuses.
+    - **Files:** `ica-ingredient-failed-signature.png`,
+      `ica-ingredient-changed-reference.png`, `ica-active-beside-failed.png`,
+      `ica-ingredient-pixel.png` (`bin/make-ica-variants.php`). `c2patool`
+      0.29.1 signs a file with the broken one as its `parentOf` ingredient
+      and records the failure itself; it calls them `Trusted`, and drops an
+      acknowledged failure from its report.
+    - The identity in an ingredient manifest is still compared with the
+      active manifest's time stamp only; its own manifest's is the next
+      step.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -1208,7 +1244,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC8 (amendments 5, 10, 13, 14, 17, 19 and 21) | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaRevocationTest.php` / group SPEC-095 | `src/Verifier/Verifier.php` |
 | AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
-| AC11 (amendment 6)   | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
+| AC11 (amendments 6, 23) | `tests/Unit/Cawg/IcaEndToEndTest.php`, `tests/Unit/Cawg/IdentityIngredientFailureTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
 | AC12 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Verifier/Verifier.php` |
 | AC13 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/` |
 | AC14 (amendment 10)  | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `bin/make-ica-variants.php` |

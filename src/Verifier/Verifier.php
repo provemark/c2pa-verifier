@@ -245,7 +245,12 @@ final readonly class Verifier
         $result = $this->check($manifestStore, $stream, $store, $settings, $timestamp, $graphStatuses, $graph, $format, $now, $clock, $evidence);
         $refusals = [];
         $identities = [];   // SPEC-097 AC5: each identity checked, with the statuses its own checks gave
-        $c2paFailed = $result->state === ValidationState::Invalid;   // before any CAWG code (§9.4.6)
+        // whether the C2PA validation failed, before any CAWG code, for the manifest an identity sits in (§7.1, §9.4.6;
+        // SPEC-095 amendment 23): the file Invalid, or a failure of that manifest's own, acknowledged or not
+        $c2paFailed = static fn (string $manifest): bool => $result->state === ValidationState::Invalid
+            || array_filter($result->statuses, static fn (ValidationStatus $s): bool => $s->code->isFailure()
+                && $s->code !== StatusCode::SigningCredentialUntrusted   // untrusted is not failed, as for the active manifest
+                && str_starts_with($s->url, "self#jumbf=/c2pa/{$manifest}/")) !== [];
         // SPEC-095 amendment 4: the trusted identity claims aggregators, from the "cawg" entries; none without settings
         $icaIssuers = [];
         foreach ($settings === null ? [] : $settings->anchorSets as $set) {
@@ -285,7 +290,7 @@ final readonly class Verifier
                             $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
                             $icaIssuers,
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
-                            $c2paFailed,   // the C2PA validation, before any CAWG code (amendment 6)
+                            $c2paFailed($manifest->label),   // the C2PA validation, before any CAWG code (amendments 6, 23)
                             $settings === null ? [] : $settings->didDocuments,   // given, never fetched (amendment 8)
                             $settings,   // the TSA anchors of the credential's own time stamp (amendment 13)
                             $settings === null ? [] : $settings->statusLists,   // given, never fetched (amendment 16)
@@ -303,13 +308,13 @@ final readonly class Verifier
                             $now,
                             $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
-                            $c2paFailed,   // the C2PA validation, before any CAWG code (§9.4.6)
+                            $c2paFailed($manifest->label),   // the C2PA validation, before any CAWG code (§9.4.6; SPEC-096 amendment 7)
                             OcspCheck::assertionResponses($manifestStore),   // AC8: certificate-status assertions (§8.2.2.3)
                         ));
                     }
                     // no refusal any more (SPEC-095 amendment 21): an unknown sig_type is named by the envelope check
                     array_push($refusals, ...$own);
-                    $identities[] = IdentityReports::of($manifest->label, (string) $label, $data, $own, $c2paFailed);
+                    $identities[] = IdentityReports::of($manifest->label, (string) $label, $data, $own, $c2paFailed($manifest->label));
                 }
             }
         }
