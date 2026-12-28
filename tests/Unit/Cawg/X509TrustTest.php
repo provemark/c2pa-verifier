@@ -156,8 +156,8 @@ it('AC9: c2pa-rs\'s images without a fault of their own are well-formed and Vali
 })->with([
     ['extra_field.jpg', ValidationState::Valid, true, false],
     ['duplicate_assertion_reference.jpg', ValidationState::Invalid, false, false],
-    // a reference into another manifest stays refused (SPEC-095: references and cycles are their own step)
-    ['extra_assertion_claim_v1.jpg', ValidationState::Invalid, false, true],
+    // a reference into a manifest the store does not hold: no longer refused, an envelope failure (SPEC-095 amendment 19)
+    ['extra_assertion_claim_v1.jpg', ValidationState::Invalid, false, false],
     ['no_hard_binding.jpg', ValidationState::Invalid, false, false],
     ['pad1_invalid.jpg', ValidationState::Invalid, false, false],
     ['pad2_invalid.jpg', ValidationState::Invalid, false, false],

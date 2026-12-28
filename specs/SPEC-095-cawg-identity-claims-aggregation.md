@@ -332,6 +332,21 @@ No key is ever stored.
     `cawg.identity.assertion.mismatch` (`Invalid`); in the cycle at least
     one reference is `cawg.identity.assertion.mismatch`
 
+- **AC21 — a reference into an ingredient's manifest** (1.4 §5.1.1, §7.1;
+  C2PA 2.4 §18.16; amendment 19) *(error path)*
+  - Given run-time files whose active manifest has a `parentOf` ingredient
+    M, which has one, G, and whose identity assertion references, beside
+    its hard binding: M's `c2pa.actions.v2` as M's claim lists it; G's as
+    G's claim lists it; M's with another hash; an assertion of a manifest
+    the store does not hold
+  - When it is verified
+  - Then the first two are not refused and raise nothing on the envelope
+    (`cawg.ica.credential_valid`, the file `Trusted` under a listed
+    issuer); the last two are `cawg.identity.assertion.mismatch` (`Invalid`)
+  - And a manifest the store holds but that is not reached through the
+    ingredients of the identity's own manifest does not count: a reference
+    into it is `cawg.identity.assertion.mismatch`
+
 ## References
 
 - Specification: CAWG Identity Assertion 1.4 (DIF ratified 2026-12-09;
@@ -1035,6 +1050,39 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     - It applies to `cawg.x509.cose` too (the envelope check is shared;
       SPEC-096 amendment 3). No new status code; the contract is unchanged.
 
+19. **2026-12-28, step 657, a reference into an ingredient's manifest**
+    (AC8, AC21; decided by Maurice van Loon, 2026-12-28, "ja, bouw 657").
+    - **What 1.4 says:** each referenced assertion must be listed with the
+      same `url`, `alg` and `hash` in the identity's own claim "or any C2PA
+      claim which can be found by recursively tracing the ingredient
+      manifests" of that claim (§5.1.1; §7.1 says the validator MUST
+      verify it).
+    - **Built:** the envelope check looks a reference up in its own claim
+      and in the claims of every manifest reached from its own manifest
+      through ingredient assertions, to any depth (`ManifestGraph::below`,
+      the walk SPEC-070 and SPEC-035 already use). Each claim's entries
+      are made absolute under their own manifest's label; the comparison is
+      that of amendment 18 (`url`, `alg` as written, `hash`). Not found, or
+      found with another `alg` or `hash`, is `assertion.mismatch`.
+    - **The refusal is lifted:** a reference into another manifest is no
+      longer `general.error`. With amendment 17 nothing in
+      `referenced_assertions` is refused any more.
+    - **The ingredient need not be valid itself:** §5.1.1 does not ask it,
+      the identity's own signature covers the hash it names, and the
+      ingredient's failures are reported on their own (SPEC-020; an
+      ingredient never masks a failure of the active manifest).
+    - **`c2pa-rs` 0.92.1** looks a reference up in the identity's own claim
+      only (`signer_payload.rs`), so `c2patool` 0.29.1 names
+      `assertion.mismatch` ("referenced assertion not in claim") on all four
+      run-time files, the two sound ones included. That is a check not yet
+      made, not a deliberate choice, so the spec is followed: the sound ones
+      are `Trusted` here and `Valid` with that failure in `c2patool`.
+    - **Not in this step:** which hard binding is the right one (§15.12) and
+      `cawg.identity.hard_binding_incorrect`, step 658. Until then a hard
+      binding of an ingredient referenced alone still counts as "a hard
+      binding" for `hard_binding_missing`, as before.
+    - No new status code; the contract is unchanged.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -1046,7 +1094,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC5 (amendments 3 and 8) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (amendments 2, 3, 4 and 6; every code of the list, each made once; the `c2pa-rs` images carry `signer_payload.mismatch` beside their own code, amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
 | AC7 (amendments 1, 12 and 18) | `tests/Unit/Cawg/IdentityEnvelopeTest.php` / group SPEC-095 (since step 621) | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityAssertion.php`, `src/Verifier/Verifier.php` |
-| AC8 (amendments 5, 10, 13, 14 and 17) | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaRevocationTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
+| AC8 (amendments 5, 10, 13, 14, 17 and 19) | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaRevocationTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
 | AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11 (amendment 6)   | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
@@ -1059,3 +1107,4 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC18 (amendment 15)  | `tests/Unit/Cawg/IcaStatusListTest.php` / group SPEC-095 | `src/Cawg/BitstringStatusList.php`, `IcaCredentialCheck::revocation()`, `IcaCredentialCheck::check()` |
 | AC19 (amendment 16)  | `tests/Unit/Cawg/IcaStatusFileTest.php`, `tests/Unit/Cawg/IcaStatusListTest.php` / group SPEC-095 | `TrustSettings::withStatusLists()`, `src/Cli/Command.php`, `src/Verifier/Verifier.php`, `BitstringStatusList::status()`, `bin/make-ica-variants.php` |
 | AC20 (amendment 17)  | `tests/Unit/Cawg/IcaIdentityReferenceTest.php`, `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Cawg/IdentityEnvelopeCheck.php`, `bin/make-ica-variants.php` |
+| AC21 (amendment 19)  | `tests/Unit/Cawg/IcaIngredientReferenceTest.php`, `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |

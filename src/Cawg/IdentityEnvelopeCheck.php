@@ -14,18 +14,25 @@ use Provemark\C2paVerifier\Report\ValidationStatus;
  * The envelope of a CAWG identity assertion (SPEC-095 AC7, amendment 1;
  * CAWG Identity Assertion 1.4 §5.1.1, §5.2, §6.2, §7.1), whatever its
  * `sig_type`: the shape, the padding, and that the assertions it signs are
- * this claim's, once each, a hard binding among them. As c2pa-rs's
- * `check_against_manifest`: a reference is found by its absolute URI among
- * the claim's created and gathered assertions and only its hash compared.
- * Unlike c2pa-rs every failure is reported, each code once.
+ * this claim's, or those of the manifests its ingredients reach, once each, a
+ * hard binding among them. A reference is found by its absolute URI among
+ * the created and gathered assertions of the identity's own claim and of
+ * every claim reached through its ingredients (1.4 §5.1.1, amendment 19;
+ * c2pa-rs looks in its own claim only), and its `alg` (as written,
+ * amendment 18) and hash compared. Unlike c2pa-rs every failure is
+ * reported, each code once.
  *
  * @internal SPEC-025: not part of the public API. It may change, move or be
  * removed in any release; the contract is the classes named in the README.
  */
 final class IdentityEnvelopeCheck
 {
-    /** @return list<ValidationStatus> */
-    public function check(Manifest $manifest, string $label, mixed $data): array
+    /**
+     * @param  list<Manifest>  $reachable  the manifests reached from $manifest through ingredient assertions, at
+     *                                     any depth (C2PA 2.4 §18.16); their claims count as $manifest's own does
+     * @return list<ValidationStatus>
+     */
+    public function check(Manifest $manifest, string $label, mixed $data, array $reachable = []): array
     {
         $url = sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label);
         try {
@@ -40,8 +47,11 @@ final class IdentityEnvelopeCheck
         }
 
         $claimed = [];
-        foreach ([...$manifest->claim->createdAssertions, ...$manifest->claim->gatheredAssertions] as $uri) {
-            $claimed[$manifest->absoluteUri($uri->url)] ??= $uri;
+        foreach ([$manifest, ...$reachable] as $holder) {
+            // each claim's entries absolute under its own manifest's label; the identity's own claim first
+            foreach ([...$holder->claim->createdAssertions, ...$holder->claim->gatheredAssertions] as $uri) {
+                $claimed[$holder->absoluteUri($uri->url)] ??= $uri;
+            }
         }
         $mismatches = [];
         $seen = [];

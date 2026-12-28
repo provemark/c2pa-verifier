@@ -352,6 +352,12 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
    `cawg.identity.assertion.mismatch`. Confirmed by Maurice van Loon,
    2026-12-28.
 
+4. **2026-12-28, step 657, with SPEC-095 amendment 19.** A `cawg.x509.cose`
+   identity that references an assertion of a manifest reached through its
+   own manifest's ingredients is no longer refused; the shared envelope
+   check finds the reference in that manifest's claim (CAWG 1.4 §5.1.1).
+   Confirmed by Maurice van Loon, 2026-12-28 ("ja, bouw 657").
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

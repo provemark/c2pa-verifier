@@ -262,7 +262,9 @@ final readonly class Verifier
                 if ($base === 'cawg.identity' || str_starts_with($base, 'cawg.identity.')) {
                     // its envelope, whatever the sig_type (SPEC-095 amendment 1)
                     $data = $manifest->assertions[$label]->data;
-                    $envelope = (new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data);
+                    // the claims its ingredients reach count as its own (SPEC-095 amendment 19, CAWG 1.4 §5.1.1)
+                    $below = $graph === null ? [] : array_values(array_filter(array_map(static fn (string $l): ?Manifest => $manifestStore->manifests[$l] ?? null, $graph->below($manifest->label))));
+                    $envelope = (new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data, $below);
                     array_push($refusals, ...$envelope);
                     // an ICA credential, checked in full (SPEC-095 amendments 2–4)
                     $ica = IcaCredentialCheck::credentialOf($data);

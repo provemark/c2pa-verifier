@@ -100,6 +100,15 @@ verdict and now name what is wrong with it.
   the same `url`, `alg` and `hash` as the claim's entry (CAWG 1.4 §5.1.1).
   `alg` is compared as written, so an `alg` on one side only is
   `cawg.identity.assertion.mismatch`. No file of the corpus moves.
+- **An identity that references an ingredient's assertion** (SPEC-095
+  amendment 19, SPEC-096 amendment 4, step 657): a reference into a
+  manifest reached through the identity's own manifest's ingredients, at
+  any depth, is looked up in that manifest's claim (CAWG 1.4 §5.1.1, C2PA
+  §18.16), no longer refused. Not found there, or with another `alg` or
+  hash, is `cawg.identity.assertion.mismatch`. `c2patool` looks in the
+  identity's own claim only, so a sound reference is `Trusted` here and
+  `Valid` with a mismatch there. Nothing in `referenced_assertions` is
+  refused any more.
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,

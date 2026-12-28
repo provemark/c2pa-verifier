@@ -155,10 +155,10 @@ it('AC8 (amendment 17): a reference to another identity assertion of the manifes
     expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toBeNull();
 })->with(['self#jumbf=c2pa.assertions/cawg.identity__1', 'self#jumbf=c2pa.assertions/cawg.identity'])->group('SPEC-095');
 
-it('AC8 (amendment 5): a reference into another manifest keeps the refusal (CAWG 1.4 §5.1.1)', function (): void {
+it('AC8 (amendment 19): a reference into another manifest is no longer refused (CAWG 1.4 §5.1.1)', function (): void {
     $data = spec095RefusalData([], [['url' => 'self#jumbf=/c2pa/urn:c2pa:an-ingredient/c2pa.assertions/c2pa.actions.v2', 'hash' => new CborBytes(str_repeat("\1", 32))]]);
 
-    expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toContain('another manifest');
+    expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toBeNull();
 })->group('SPEC-095');
 
 it('AC8 (amendments 5, 13 and 14): neither a sigTst2 nor a credentialStatus is refused any more', function (): void {
