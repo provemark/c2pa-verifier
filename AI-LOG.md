@@ -13445,3 +13445,10 @@ README are where the disclosure lives.
 - Measured: `pest --parallel` before the push of 658 (2,335 passed); CAWG 1.4 `validation-method.adoc` §7.1 read; `c2patool` 0.29.1's answer on `invalid_sig_type.jpg` read; a scratch probe of the `sig_type`s in the corpus; red before green (4 tests); two mutations caught; corpus before/after (9,298 runs a side, no state moves); `composer check` (2,324 passed, 1 skipped). / Reasoned: that the refusal beside `cbor.invalid` added nothing; that the schema check is RECOMMENDED and its fields are checked one by one.
 - Decided by Maurice: push 658; shorten the remaining CAWG work and leave out the JSON schema check of §8.1.5.2.8; build 659.
 
+## 2026-12-28 — Step 660: SPEC-097 drafted, who signed in the report
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 659 en leg de identiteit in het rapport uit", then "ja, schrijf SPEC-097 zo als concept".
+- Produced: pushed step 659; `specs/SPEC-097-cawg-identity-in-report.md` (draft); `notes/step-660-spec-097-draft.md`, `NOTES.md`.
+- Measured: `pest --parallel` before the push of 659 (2,324 passed); CAWG 1.4 `validating.adoc` §8.1.5.4 and `tech.adoc` (the verified identity fields) read; `c2patool` 0.29.1's recorded answers for an ICA, an X.509 and a failing identity read; this verifier's CLI output for `ica-ed25519.png` and `x509-es256.png`. / Reasoned: that content without a state misleads a caller that shows only the name.
+- Decided by Maurice: push 659; draft SPEC-097 with three build steps and a failing identity shown in the JSON.
+
