@@ -160,6 +160,11 @@ final class IcaCredentialCheck
             }
         }
 
+        // §8.1.5.2.7: the revocation status (SPEC-095 amendment 14), never fetched
+        if (property_exists($vc, 'credentialStatus')) {
+            self::revocation($vc->credentialStatus, $fail);
+        }
+
         // §8.1.5.3: c2paAsset is signer_payload with byte strings as base64 text (§8.1.2.6), nothing else
         $expected = self::json($signerPayload);
         if ($expected === null || ! property_exists($subject, 'c2paAsset') || ! self::same($expected, $subject->c2paAsset)) {
@@ -180,10 +185,10 @@ final class IcaCredentialCheck
         }
 
         // §8.1.5.5: the success, only for a process that completed without a failure (a validated time stamp is a
-        // success); a credentialStatus (§8.1.5.2.7) is not validated here yet, so the process is not complete; and
-        // never for the credential of a C2PA manifest whose validation failed (§7.1, §9.4.6; SPEC-095 amendment 6)
+        // success; a revocation status that is not checked is a failure, amendment 14); and never for the
+        // credential of a C2PA manifest whose validation failed (§7.1, §9.4.6; SPEC-095 amendment 6)
         $failed = array_filter($codes, static fn (ValidationStatus $s): bool => $s->code->isFailure());
-        if ($failed === [] && ! $envelopeFailed && ! $manifestFailed && self::notValidated($unprotected, $vc) === null) {
+        if ($failed === [] && ! $envelopeFailed && ! $manifestFailed) {
             $codes[StatusCode::CawgIcaCredentialValid->value] = new ValidationStatus(StatusCode::CawgIcaCredentialValid, $url, sprintf('%s: the identity claims aggregation credential of %s passed every check of CAWG 1.4 §8.1.5 this verifier makes, and its issuer is trusted', $label, $issuer));
         }
 
@@ -298,29 +303,44 @@ final class IcaCredentialCheck
     }
 
     /**
-     * What in the credential this verifier does not validate yet, named, or null when there is nothing (SPEC-095
-     * amendment 5). A COSE_Sign1 or credential that does not parse is null: the check stops on it with its own
-     * failure, a complete answer.
+     * §8.1.5.2.7: the credential's revocation status (SPEC-095 amendment 14). Each entry whose statusPurpose is
+     * exactly "revocation" is checked by its type; nothing is fetched and no status list can be given, so a
+     * BitstringStatusListEntry (the type 1.4 recommends) is unavailable and any other type unsupported. A
+     * credentialStatus with no such entry, or one that is not an object or a non-empty list of objects (VC data
+     * model 2.0 §4.10), holds no revocation list that can be checked: unsupported. Both are failures (§8.1.5.6);
+     * validation goes on ("MAY continue").
+     *
+     * @param  \Closure(StatusCode, string): void  $fail
      */
-    public static function unvalidated(string $signature): ?string
+    private static function revocation(mixed $status, \Closure $fail): void
     {
-        $sign1 = self::coseSign1($signature);
-        if (is_string($sign1)) {
-            return null;
+        $entries = $status instanceof \stdClass ? [$status] : $status;
+        $revocation = [];
+        $objects = is_array($entries) && $entries !== [];
+        foreach (is_array($entries) ? $entries : [] as $entry) {
+            if (! $entry instanceof \stdClass) {
+                $objects = false;
+            } elseif (property_exists($entry, 'statusPurpose') && $entry->statusPurpose === 'revocation') {
+                $revocation[] = $entry;
+            }
         }
-        $credential = self::credential($sign1[1]);
+        if (! $objects) {
+            $fail(StatusCode::CawgIcaRevocationUnsupported, 'credentialStatus is not an object or a non-empty list of objects, so it holds no revocation list that can be checked (CAWG 1.4 §8.1.5.2.7)');
 
-        return self::notValidated($sign1[4], is_string($credential) ? null : $credential[1]);
-    }
-
-    /** @param  array<int|string, mixed>  $unprotected */
-    private static function notValidated(array $unprotected, ?\stdClass $vc): ?string
-    {
-        if ($vc !== null && property_exists($vc, 'credentialStatus')) {
-            return 'a credentialStatus (CAWG 1.4 §8.1.5.2.7)';
+            return;
         }
+        if ($revocation === []) {
+            $fail(StatusCode::CawgIcaRevocationUnsupported, 'credentialStatus holds no entry whose statusPurpose is revocation, so whether the credential is revoked cannot be checked (CAWG 1.4 §8.1.5.2.7)');
 
-        return null;
+            return;
+        }
+        foreach ($revocation as $entry) {
+            if (property_exists($entry, 'type') && $entry->type === 'BitstringStatusListEntry') {
+                $fail(StatusCode::CawgIcaRevocationUnavailable, 'the credential\'s bitstring status list is not fetched by this verifier and none was given, so whether it is revoked is not known (CAWG 1.4 §8.1.5.2.7)');
+            } else {
+                $fail(StatusCode::CawgIcaRevocationUnsupported, 'credentialStatus has a revocation entry of a type this verifier does not support; it supports BitstringStatusListEntry (CAWG 1.4 §8.1.5.2.7)');
+            }
+        }
     }
 
     /**

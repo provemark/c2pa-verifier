@@ -45,12 +45,10 @@ final class IdentityRefusal
                 return 'references another identity assertion, which this verifier does not validate yet (CAWG 1.4 §5.1.1)';
             }
         }
-        if ($assertion->sigType === X509IdentityCheck::SIG_TYPE) {
-            return null;   // SPEC-096: an X.509 identity is validated in full since step 649 (its rVals)
-        }
-        $unvalidated = IcaCredentialCheck::unvalidated($assertion->signature);
 
-        return $unvalidated === null ? null : sprintf('carries a credential with %s, which this verifier does not validate yet', $unvalidated);
+        // SPEC-096: an X.509 identity is validated in full since step 649 (its rVals); an ICA credential since step
+        // 652 (SPEC-095 amendment 14: its credentialStatus; amendment 13: its sigTst2)
+        return null;
     }
 
     private static function printable(string $text): string

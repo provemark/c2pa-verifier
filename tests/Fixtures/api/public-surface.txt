@@ -53,6 +53,8 @@ Report\StatusCode :: const CawgIcaInvalidCoseSign1
 Report\StatusCode :: const CawgIcaInvalidDidDocument
 Report\StatusCode :: const CawgIcaInvalidIssuer
 Report\StatusCode :: const CawgIcaInvalidVerifiableCredential
+Report\StatusCode :: const CawgIcaRevocationUnavailable
+Report\StatusCode :: const CawgIcaRevocationUnsupported
 Report\StatusCode :: const CawgIcaSignatureMismatch
 Report\StatusCode :: const CawgIcaSignerPayloadMismatch
 Report\StatusCode :: const CawgIcaTimeStampInvalid

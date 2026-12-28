@@ -161,7 +161,7 @@ it('AC8 (amendment 5): a reference into another manifest keeps the refusal (CAWG
     expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toContain('another manifest');
 })->group('SPEC-095');
 
-it('AC8 (amendments 5 and 13): a credentialStatus keeps the refusal; a sigTst2 no longer does; without them there is none', function (): void {
+it('AC8 (amendments 5, 13 and 14): neither a sigTst2 nor a credentialStatus is refused any more', function (): void {
     $manifest = spec095RefusalManifest();
     $with = static function (CborBytes $signature): array {
         $data = spec095RefusalData();
@@ -172,7 +172,7 @@ it('AC8 (amendments 5 and 13): a credentialStatus keeps the refusal; a sigTst2 n
 
     expect(IdentityRefusal::reason($manifest, $with(spec095RefusalCose())))->toBeNull()
         ->and(IdentityRefusal::reason($manifest, $with(spec095RefusalCose([], ['sigTst2' => ['tstTokens' => []]]))))->toBeNull()
-        ->and(IdentityRefusal::reason($manifest, $with(spec095RefusalCose(['credentialStatus' => ['type' => 'BitstringStatusListEntry']]))))->toContain('credentialStatus');
+        ->and(IdentityRefusal::reason($manifest, $with(spec095RefusalCose(['credentialStatus' => ['type' => 'BitstringStatusListEntry']]))))->toBeNull();
 })->group('SPEC-095');
 
 it('AC8 (amendment 5): a credential that does not parse is no refusal reason; the check stops on it', function (): void {

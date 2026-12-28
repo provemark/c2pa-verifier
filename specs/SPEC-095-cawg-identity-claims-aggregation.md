@@ -116,7 +116,9 @@ an assertion that uses it keeps today's refusal, `general.error`)
 
 - `sig_type` `cawg.x509.cose` (§8.2) and any other `sig_type`.
 - A time-stamp inside the credential's COSE_Sign1 (`sigTst2`, §8.1.5.2.5).
-- Revocation (`credentialStatus`, §8.1.5.2.7). It needs the network.
+- Revocation (`credentialStatus`, §8.1.5.2.7). It needs the network. Read
+  since amendment 14 (AC17), never fetched: a status list a caller gives is
+  the next step.
 - The three `expected_*` fields (§6.1, §7.1.1–§7.1.3). Removed in CAWG
   1.3; ignored since amendment 10 (AC14).
 - References to assertions in ingredient manifests, and identity assertions
@@ -199,7 +201,8 @@ No key is ever stored.
   - Given a `cawg.x509.cose` assertion (`C_with_CAWG_data.jpg`), an unknown
     `sig_type` (`invalid_sig_type`), and ICA credentials with `sigTst2`
     (`valid_time_stamp`, `invalid_time_stamp`, `valid_from_after_time_stamp`),
-    or with `credentialStatus` (an `expected_*` field no longer: AC14,
+    (a `sigTst2` no longer: AC16, amendment 13; a `credentialStatus` no
+    longer: AC17, amendment 14; an `expected_*` field no longer: AC14,
     amendment 10)
   - When it is verified
   - Then `Invalid` with today's `general.error` and an explanation naming
@@ -268,6 +271,17 @@ No key is ever stored.
     and its time compared with `validFrom` and `validUntil`; for the others
     `cawg.ica.time_stamp.invalid`, a failure (`Invalid`), its time used
     nowhere; the v1 `sigTst` ignored without a code
+
+- **AC17 — the credential's revocation status, not fetched** (1.4
+  §8.1.5.2.7; amendment 14) *(error path)*
+  - Given run-time ICA files whose credential has a `credentialStatus` with
+    a `BitstringStatusListEntry` for `revocation`, and one with another type;
+    and credentials whose `credentialStatus` holds no `revocation` entry, or
+    is neither an object nor a list of objects
+  - When it is verified
+  - Then the first is `cawg.ica.revocation.unavailable`, the others
+    `cawg.ica.revocation.unsupported`; each a failure (`Invalid`), without
+    `cawg.ica.credential_valid` and without the refusal
 
 ## References
 
@@ -792,6 +806,43 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       `StatusCode::CawgIcaTimeStampValidated` (success) and
       `CawgIcaTimeStampInvalid` (failure).
 
+14. **2026-12-28, step 652, the revocation status, not fetched** (AC8,
+    AC17; decided by Maurice van Loon, 2026-12-28, "ja, bouw 652").
+    - **What 1.4 §8.1.5.2.7 asks:** a `credentialStatus` "SHALL" be
+      inspected, and an entry whose `statusPurpose` is `revocation` checked
+      by the procedure of its `type`; a `BitstringStatusListEntry` (W3C
+      Bitstring Status List) is the type 1.4 recommends. A `credentialStatus`
+      that holds no revocation list the validator supports "SHOULD" give
+      `cawg.ica.revocation.unsupported`; a supported list that cannot be
+      reached "SHOULD" give `cawg.ica.revocation.unavailable`. Both are
+      failure codes in §8.1.5.6, and validation "MAY" continue.
+    - **What this verifier does:** it fetches nothing (no network in the
+      verification path; ADR-0007 has revocation data come from the caller),
+      and no way to give a status list exists yet, so a list is never reached
+      in this step. Per entry with `statusPurpose` exactly `revocation`: a
+      `type` of exactly `BitstringStatusListEntry` gives `unavailable`, any
+      other `type` `unsupported`. A `credentialStatus` with no such entry,
+      or one that is not a JSON object or a non-empty list of objects (VC
+      data model 2.0 §4.10), gives `unsupported`: it holds no revocation list
+      that can be checked, so the check is not complete. Validation goes on,
+      so the other failures are still found.
+    - **The verdict:** both codes are failures, so the state is `Invalid`
+      (AC6) and `cawg.ica.credential_valid` is not given. Fail closed: a
+      credential that may be revoked is never reported as passing.
+    - **The refusal is lifted for a `credentialStatus`.** After amendments
+      13 and 14 nothing in the credential is refused any more, so
+      `IcaCredentialCheck::unvalidated()` is removed.
+    - **`c2pa-rs` 0.92.1 checks no revocation** ("TO DO (CAI-7993)" in
+      `ica_signature_verifier.rs`). An absent check is not a deliberate
+      choice, so the text is followed; the difference is measured in step
+      652's note and recorded in `docs/comparison.md`.
+    - **Two new status codes** in the contract:
+      `StatusCode::CawgIcaRevocationUnsupported` and
+      `CawgIcaRevocationUnavailable` (both failures).
+      `cawg.ica.credential.not_revoked` and `.revoked` come with the step
+      that reads a status list a caller gives, as they can only be given
+      then.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -803,7 +854,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC5 (amendments 3 and 8) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (amendments 2, 3, 4 and 6; every code of the list, each made once; the `c2pa-rs` images carry `signer_payload.mismatch` beside their own code, amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
 | AC7 (amendments 1 and 12) | `tests/Unit/Cawg/IdentityEnvelopeTest.php` / group SPEC-095 (since step 621) | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityAssertion.php`, `src/Verifier/Verifier.php` |
-| AC8 (amendments 5, 10 and 13) | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaTimeStampTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
+| AC8 (amendments 5, 10, 13 and 14) | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaRevocationTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
 | AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
 | AC11 (amendment 6)   | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
@@ -812,3 +863,4 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC14 (amendment 10)  | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `bin/make-ica-variants.php` |
 | AC15 (amendment 11)  | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
 | AC16 (amendment 13)  | `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaTrustTest.php` / group SPEC-095 | `IcaCredentialCheck::timeStamp()`, `IcaCredentialCheck::check()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
+| AC17 (amendment 14)  | `tests/Unit/Cawg/IcaRevocationTest.php`, `tests/Unit/Cawg/IcaTrustTest.php` / group SPEC-095 | `IcaCredentialCheck::revocation()`, `IcaCredentialCheck::check()`, `src/Cawg/IdentityRefusal.php`, `bin/make-ica-variants.php` |

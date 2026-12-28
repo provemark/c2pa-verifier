@@ -61,6 +61,15 @@ verdict and now name what is wrong with it.
   `cawg.ica.time_stamp.invalid`, a failure that makes the file `Invalid`, its
   time used nowhere. That includes a TSA that is not trusted. A v1 `sigTst`
   is ignored. Two new status codes in the contract (271 symbols).
+- **The revocation status of CAWG's identity claims aggregation credential**
+  (SPEC-095 amendment 14, step 652): a `credentialStatus` is read by CAWG 1.4
+  §8.1.5.2.7, where it was refused. Nothing is fetched, so a
+  `BitstringStatusListEntry` for `revocation` is
+  `cawg.ica.revocation.unavailable`, and any other revocation type, or a
+  `credentialStatus` with no revocation entry, is
+  `cawg.ica.revocation.unsupported`. Both are failures that make the file
+  `Invalid`: a credential that may be revoked never passes. Two new status
+  codes in the contract (273 symbols).
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,

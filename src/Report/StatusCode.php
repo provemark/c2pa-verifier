@@ -145,6 +145,11 @@ enum StatusCode: string
     // SPEC-095 amendment 13: the credential's own time stamp (§8.1.5.2.5)
     case CawgIcaTimeStampValidated = 'cawg.ica.time_stamp.validated';
     case CawgIcaTimeStampInvalid = 'cawg.ica.time_stamp.invalid';
+
+    // SPEC-095 amendment 14: the credential's revocation status (§8.1.5.2.7), both failures
+    case CawgIcaRevocationUnsupported = 'cawg.ica.revocation.unsupported';
+
+    case CawgIcaRevocationUnavailable = 'cawg.ica.revocation.unavailable';
     // SPEC-096: the identity's outcome and revocation (CAWG Identity Assertion 1.4 §7.2)
     case CawgIdentityTrusted = 'cawg.identity.trusted';
     case CawgIdentityWellFormed = 'cawg.identity.well-formed';

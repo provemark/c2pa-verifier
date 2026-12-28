@@ -30,6 +30,10 @@ declare(strict_types=1);
  *   ica-tst-two.png        two tokens in the sigTst2 header
  *   ica-tst-v1.png         a v1 sigTst only, which a validator should ignore
  *   ica-tst-before.png     a sound sigTst2, and validFrom one day after the time stamp
+ * Step 652 (SPEC-095 amendment 14, AC17): the credential's revocation status (CAWG 1.4 §8.1.5.2.7), a
+ * credentialStatus that names a status list at example.org (RFC 2606), which is never fetched:
+ *   ica-status.png         a BitstringStatusListEntry for revocation, the type 1.4 recommends
+ *   ica-status-other.png   a StatusList2021Entry for revocation, a type this verifier does not support
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
@@ -212,8 +216,9 @@ function icRs(string $der, int $n): string
  *
  * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
  * @param  array<string, mixed>  $asset  the signer_payload as JSON holds it (§8.1.2.6: byte strings as base64 text)
+ * @param  array<string, string>|null  $status  a credentialStatus entry (§8.1.2.7), or none
  */
-function icCredential(array $issuer, array $asset, bool $breakSignature = false, ?Closure $header = null, string $validFrom = '2025-12-20T00:00:00Z'): string
+function icCredential(array $issuer, array $asset, bool $breakSignature = false, ?Closure $header = null, string $validFrom = '2025-12-20T00:00:00Z', ?array $status = null): string
 {
     [$did, $alg, $sign] = $issuer;
     $vc = [
@@ -231,6 +236,9 @@ function icCredential(array $issuer, array $asset, bool $breakSignature = false,
             'c2paAsset' => $asset,
         ],
     ];
+    if ($status !== null) {
+        $vc['credentialStatus'] = $status;
+    }
     $protected = icCbor([1 => $alg, 3 => 'application/vc']);
     $payload = (string) json_encode($vc, JSON_UNESCAPED_SLASHES);
     $signature = $sign(icCbor(['Signature1', new CborBytes($protected), new CborBytes(''), new CborBytes($payload)]));
@@ -310,8 +318,9 @@ function icToken(string $keys, string $data, bool $withCert): string
  * assertion's hash recomputed in the claim and the claim signed again with $key.
  *
  * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
+ * @param  array<string, string>|null  $status
  */
-function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false, bool $expectedFields = false, bool $emptyContainers = false, bool $emptyRole = false, ?Closure $header = null, string $validFrom = '2025-12-20T00:00:00Z'): string
+function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false, bool $expectedFields = false, bool $emptyContainers = false, bool $emptyRole = false, ?Closure $header = null, string $validFrom = '2025-12-20T00:00:00Z', ?array $status = null): string
 {
     [$manifest, $store] = icManifest($file);
     $payload = null;
@@ -369,7 +378,7 @@ function icReplace(string $file, array $issuer, string $key, bool $breakCredenti
         $jsonMap = ['alg' => 'sha256', 'hash' => base64_encode($hash)];
         $asset += ['expected_partial_claim' => $jsonMap, 'expected_claim_generator' => $jsonMap, 'expected_countersigners' => [['partial_signer_payload' => ['referenced_assertions' => [$jsonReference], 'sig_type' => 'cawg.x509.cose'], 'expected_credentials' => $jsonMap]]];
     }
-    $identity = icIdentity($signerPayload, icCredential($issuer, $asset, $breakCredential, $header, $validFrom), $contentLength - 8);
+    $identity = icIdentity($signerPayload, icCredential($issuer, $asset, $breakCredential, $header, $validFrom, $status), $contentLength - 8);
 
     $description = substr($payload, 0, $descLength);
     icSwap($description, IC_PLACEHOLDER, IC_LABEL, 1);
@@ -457,6 +466,10 @@ file_put_contents("{$dir}/ica-tst-imprint.png", icReplace($p, $ed25519, $key, he
 file_put_contents("{$dir}/ica-tst-two.png", icReplace($p, $ed25519, $key, header: static fn (string $covered): string => $sigTst("\x67sigTst2", "\x82".$entry(icToken($keys, $covered, false)).$entry(icToken($keys, $covered, false)))));
 file_put_contents("{$dir}/ica-tst-v1.png", icReplace($p, $ed25519, $key, header: static fn (string $covered): string => $sigTst("\x66sigTst", "\x81".$entry(icToken($keys, $covered, true)))));
 file_put_contents("{$dir}/ica-tst-before.png", icReplace($p, $ed25519, $key, header: $sound, validFrom: gmdate('Y-m-d\TH:i:s\Z', time() + 86400)));
+// the credential's revocation status (step 652): an entry naming a list that is never fetched
+$statusEntry = static fn (string $type): array => ['id' => 'https://example.org/status/1#94567', 'type' => $type, 'statusPurpose' => 'revocation', 'statusListIndex' => '94567', 'statusListCredential' => 'https://example.org/status/1'];
+file_put_contents("{$dir}/ica-status.png", icReplace($p, $ed25519, $key, status: $statusEntry('BitstringStatusListEntry')));
+file_put_contents("{$dir}/ica-status-other.png", icReplace($p, $ed25519, $key, status: $statusEntry('StatusList2021Entry')));
 icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.jpg', "{$keys}/p.jpg");
 file_put_contents("{$dir}/ica-es256.jpg", icReplace((string) file_get_contents("{$keys}/p.jpg"), $es256, $key));
 
@@ -471,7 +484,7 @@ foreach (['ica-unlisted' => $base, 'ica-listed' => $listed, 'ica-listed-tsa' => 
 }
 
 // ---- the oracle ----
-foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png'] as $name) {
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png'] as $name) {
     foreach (['ica-unlisted', 'ica-listed', 'ica-listed-tsa'] as $settings) {
         $lines = [];
         exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);
