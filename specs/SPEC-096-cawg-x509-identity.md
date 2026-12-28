@@ -345,6 +345,13 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
    manifest stays refused. Confirmed by Maurice van Loon, 2026-12-28 ("ja,
    bouw 655").
 
+3. **2026-12-28, step 656, with SPEC-095 amendment 18.** The envelope check
+   shared with the identity claims aggregation credential now compares a
+   reference's `alg` with the claim's entry as written, beside its `url`
+   and `hash` (CAWG 1.4 §5.1.1); a difference is
+   `cawg.identity.assertion.mismatch`. Confirmed by Maurice van Loon,
+   2026-12-28.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

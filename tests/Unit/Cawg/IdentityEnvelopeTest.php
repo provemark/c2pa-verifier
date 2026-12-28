@@ -6,6 +6,7 @@ use Provemark\C2paVerifier\Cawg\CawgException;
 use Provemark\C2paVerifier\Cawg\IdentityAssertion;
 use Provemark\C2paVerifier\Cawg\IdentityEnvelopeCheck;
 use Provemark\C2paVerifier\Cbor\CborBytes;
+use Provemark\C2paVerifier\Manifest\HashedUri;
 use Provemark\C2paVerifier\Manifest\Manifest;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
@@ -103,6 +104,27 @@ function spec095EnvelopeClaimHash(string $url): CborBytes
     throw new RuntimeException("success.jpg's claim has no {$url}");
 }
 
+/** $manifest with the claim's entry for $url given $alg (absent when null), everything else as it is. */
+function spec095EnvelopeWithAlg(Manifest $manifest, string $url, ?string $alg): Manifest
+{
+    $claim = new ReflectionClass($manifest->claim);
+    $copy = $claim->newInstanceWithoutConstructor();
+    foreach ($claim->getProperties() as $property) {
+        $value = $property->getValue($manifest->claim);
+        if ($property->getName() === 'createdAssertions' && is_array($value)) {
+            $value = array_map(static fn (mixed $uri): mixed => $uri instanceof HashedUri && $uri->url === $url ? new HashedUri($uri->url, $uri->hash, $alg) : $uri, $value);
+        }
+        $property->setValue($copy, $value);
+    }
+    $class = new ReflectionClass($manifest);
+    $twin = $class->newInstanceWithoutConstructor();
+    foreach ($class->getProperties() as $property) {
+        $property->setValue($twin, $property->getName() === 'claim' ? $copy : $property->getValue($manifest));
+    }
+
+    return $twin;
+}
+
 function spec095EnvelopeManifest(string $relative): Manifest
 {
     $store = Corpus::manifestStore($relative) ?? throw new RuntimeException("no store in {$relative}");
@@ -176,6 +198,35 @@ it('AC7: the claim\'s own hash matches, written relative or absolute', function 
         ->and(spec095EnvelopeOn(SPEC095_SUCCESS, spec095EnvelopeData([['url' => "self#jumbf=/c2pa/{$label}/c2pa.assertions/c2pa.hash.data", 'hash' => $hash]])))->toBe([])
         ->and(spec095EnvelopeOn(SPEC095_SUCCESS, spec095EnvelopeManifest(SPEC095_SUCCESS)->assertions['cawg.identity']->data))->toBe([]);
 })->group('SPEC-095');
+
+it('AC7 (amendment 18): an alg not as the claim writes it is a mismatch, its url and hash matching (CAWG 1.4 §5.1.1)', function (?string $claimAlg, ?string $referenceAlg): void {
+    $url = 'self#jumbf=c2pa.assertions/c2pa.hash.data';
+    $manifest = spec095EnvelopeManifest(SPEC095_SUCCESS);
+    $reference = ['url' => $url, 'hash' => spec095EnvelopeClaimHash($url)];
+    if ($referenceAlg !== null) {
+        $reference['alg'] = $referenceAlg;
+    }
+    $claimed = spec095EnvelopeWithAlg($manifest, $url, $claimAlg);
+    $statuses = (new IdentityEnvelopeCheck)->check($claimed, 'cawg.identity', spec095EnvelopeData([$reference]));
+
+    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.identity.assertion.mismatch'])
+        ->and($statuses[0]->explanation)->toContain('alg');
+})->with([
+    'alg in the reference only, the claim\'s own algorithm' => [null, 'sha256'],
+    'alg in the claim only' => ['sha256', null],
+    'two different algs' => ['sha256', 'sha384'],
+])->group('SPEC-095');
+
+it('AC7 (amendment 18): an alg the same on both sides, or absent on both, matches', function (?string $alg): void {
+    $url = 'self#jumbf=c2pa.assertions/c2pa.hash.data';
+    $reference = ['url' => $url, 'hash' => spec095EnvelopeClaimHash($url)];
+    if ($alg !== null) {
+        $reference['alg'] = $alg;
+    }
+    $claimed = spec095EnvelopeWithAlg(spec095EnvelopeManifest(SPEC095_SUCCESS), $url, $alg);
+
+    expect((new IdentityEnvelopeCheck)->check($claimed, 'cawg.identity', spec095EnvelopeData([$reference])))->toBe([]);
+})->with(['both sha256' => ['sha256'], 'both absent' => [null]])->group('SPEC-095');
 
 it('AC7: the same assertion written relative and absolute is a duplicate', function (): void {
     $label = spec095EnvelopeManifest(SPEC095_SUCCESS)->label;

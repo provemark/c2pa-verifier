@@ -196,6 +196,10 @@ No key is ever stored.
     list, or holding an empty text, or a `pad2` present but not a byte
     string, is `.cbor.invalid`; no entry in `referenced_assertions` stays
     `.hard_binding_missing`
+  - And (amendment 18) a reference whose `alg` is not the claim's entry's
+    `alg` as written (one present and the other absent, or two different
+    texts) is `.assertion.mismatch`, its `url` and `hash` matching or not;
+    both absent, or both the same text, match
 
 - **AC8 — what stays refused** *(error path)*
   - Given a `cawg.x509.cose` assertion (`C_with_CAWG_data.jpg`), an unknown
@@ -1008,6 +1012,29 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       needs the ingredient graph traced (§5.1.1) and its own step.
     - No new status code; the contract is unchanged.
 
+18. **2026-12-28, step 656, `alg` compared as written** (AC7; decided by
+    Maurice van Loon, 2026-12-28, "ja, bouw 656 met de letterlijke
+    vergelijking").
+    - **What 1.4 §5.1.1 says:** for each referenced assertion "an assertion
+      with the same `url`, `alg`, and `hash` values MUST also be listed" in
+      the claim. The envelope check of amendment 1 compared the `url` and
+      the `hash` only.
+    - **Compared as written:** both absent, or both the same text, match.
+      One present and the other absent is a mismatch, even where the
+      present one names the claim's own algorithm. The other reading,
+      filling an absent `alg` from the claim before comparing, was weighed
+      and not taken: §5.1.1 speaks of the values, and the strict reading
+      errs towards `Invalid`, never towards `Valid`.
+    - **`c2pa-rs` 0.92.1** has this comparison commented out in
+      `signer_payload.rs` ("TO REVIEW"). That is open work, not a
+      deliberate choice, so the spec is followed.
+    - **Measured:** in the 83 references of the corpus whose `url` the
+      claim lists (`c2pa-rs`, the CAWG test files, other writers, the
+      run-time ICA and X.509 files), `alg` is absent on both sides, so no
+      verdict moves.
+    - It applies to `cawg.x509.cose` too (the envelope check is shared;
+      SPEC-096 amendment 3). No new status code; the contract is unchanged.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -1018,7 +1045,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC4 (amendment 8)    | `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `TrustSettings::withDidDocuments()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
 | AC5 (amendments 3 and 8) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
 | AC6 (amendments 2, 3, 4 and 6; every code of the list, each made once; the `c2pa-rs` images carry `signer_payload.mismatch` beside their own code, amendment 2) | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Verifier/Verifier.php` |
-| AC7 (amendments 1 and 12) | `tests/Unit/Cawg/IdentityEnvelopeTest.php` / group SPEC-095 (since step 621) | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityAssertion.php`, `src/Verifier/Verifier.php` |
+| AC7 (amendments 1, 12 and 18) | `tests/Unit/Cawg/IdentityEnvelopeTest.php` / group SPEC-095 (since step 621) | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Cawg/IdentityAssertion.php`, `src/Verifier/Verifier.php` |
 | AC8 (amendments 5, 10, 13, 14 and 17) | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaRevocationTest.php` / group SPEC-095 | `src/Cawg/IdentityRefusal.php`, `src/Verifier/Verifier.php` |
 | AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |

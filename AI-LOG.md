@@ -13417,3 +13417,10 @@ README are where the disclosure lives.
 - Measured: `pest --parallel` before the push of 654 (2,317 passed); the CAWG 1.4 source read (`assertion-definition/overview.adoc`, `validating/validation-method.adoc`, `status-codes.adoc`); `c2patool` 0.29.1 on the three files under three settings; red before green (5 tests); one mutation caught; the 42 regenerated answers keep their states and codes; corpus before/after (9,226 runs a side, no state moves); `composer check` (2,320 passed, 1 skipped). / Reasoned: a cycle needs a SHA-2 fixed point, so it cannot match the claim (falsified with a crafted cycle); from `c2pa-rs` 0.92.1 `signer_payload.rs` that it looks a reference up in its own claim only and does not compare `alg`.
 - Decided by Maurice: push 654; build 655 as proposed.
 
+## 2026-12-28 — Step 656: SPEC-095 amendment 18, a reference's `alg` compared
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 655 en leg de alg-vergelijking uit", then "ja, bouw 656 met de letterlijke vergelijking".
+- Produced: pushed step 655; `src/Cawg/IdentityEnvelopeCheck.php` (`alg` compared as written, named in the explanation); `tests/Unit/Cawg/IdentityEnvelopeTest.php` (five cases, helper `spec095EnvelopeWithAlg()`); `specs/SPEC-095-cawg-identity-claims-aggregation.md` (amendment 18, AC7), `specs/SPEC-096-cawg-x509-identity.md` (amendment 3), `CHANGELOG.md`, `docs/comparison.md`, `docs/milestones.md`; `notes/step-656-reference-alg.md`, `NOTES.md`.
+- Measured: `pest --parallel` before the push of 655 (2,320 passed); a scratch probe over the corpus (83 references whose `url` the claim lists, `alg` absent on both sides in all); red before green (3 tests); two mutations caught (comparing only when both are present; filling an absent `alg` with sha256); corpus before/after (9,226 runs a side, nothing moves); `composer check` (2,325 passed, 1 skipped). / Reasoned: from `c2pa-rs` 0.92.1 `signer_payload.rs` that the comparison is commented out as open work; that matching hash bytes bind the assertion whatever `alg` says, so this closes no wrong `Valid`.
+- Decided by Maurice: push 655; compare `alg` as written, not by meaning.
+

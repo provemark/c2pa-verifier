@@ -54,6 +54,9 @@ final class IdentityEnvelopeCheck
                 $mismatches[] = sprintf('%s is not in the claim', $reference->url);
             } elseif (! hash_equals($inClaim->hash->bytes, $reference->hash->bytes)) {
                 $mismatches[] = sprintf('%s has another hash than the claim\'s', $reference->url);
+            } elseif ($inClaim->alg !== $reference->alg) {
+                // the same url, alg and hash values (1.4 §5.1.1), alg as written: absent is not the claim's own (amendment 18)
+                $mismatches[] = sprintf('%s has the alg %s where the claim has %s', $reference->url, self::alg($reference->alg), self::alg($inClaim->alg));
             }
             if (isset($seen[$absolute])) {
                 $duplicates[] = $reference->url;
@@ -73,6 +76,12 @@ final class IdentityEnvelopeCheck
         }
 
         return $statuses;
+    }
+
+    /** An alg for the explanation: absent named so, text from the file printable ASCII only. */
+    private static function alg(?string $alg): string
+    {
+        return $alg === null ? 'none' : (string) preg_replace('/[^\x20-\x7E]/', '?', $alg);
     }
 
     private static function lastSegment(HashedUri $reference): string

@@ -95,6 +95,11 @@ verdict and now name what is wrong with it.
   as any other against the claim, so a wrong hash is
   `cawg.identity.assertion.mismatch`. A cycle cannot match the claim, and so
   it cannot pass. A reference into another manifest is still refused.
+- **A reference's `alg` compared** (SPEC-095 amendment 18, SPEC-096
+  amendment 3, step 656): a reference in `referenced_assertions` must have
+  the same `url`, `alg` and `hash` as the claim's entry (CAWG 1.4 §5.1.1).
+  `alg` is compared as written, so an `alg` on one side only is
+  `cawg.identity.assertion.mismatch`. No file of the corpus moves.
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,
