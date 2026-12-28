@@ -111,23 +111,22 @@ final class IdentityReports
         }
         $codes = array_map(static fn (ValidationStatus $s): StatusCode => $s->code, $statuses);
         $failures = array_values(array_filter($codes, static fn (StatusCode $c): bool => $c->isFailure()));
-        [$valid, $untrusted] = match ($sigType) {
-            self::ICA => [StatusCode::CawgIcaCredentialValid, StatusCode::CawgIcaUntrustedIssuer],
-            X509IdentityCheck::SIG_TYPE => [StatusCode::CawgIdentityTrusted, StatusCode::CawgX509CredentialUntrusted],
-            default => [null, null],
+        $untrusted = match ($sigType) {
+            self::ICA => StatusCode::CawgIcaUntrustedIssuer,
+            X509IdentityCheck::SIG_TYPE => StatusCode::CawgX509CredentialUntrusted,
+            default => null,
         };
-        if ($valid === null) {
+        if ($untrusted === null) {
             return ValidationState::Invalid;
         }
-        if ($failures === [] && in_array($valid, $codes, true)) {
+        // both kinds by their §7.2 outcome (SPEC-095 amendment 28): trusted, or well-formed with an untrusted issuer
+        // or certificate as the only failure (SPEC-095 amendment 4; SPEC-096 Q1, amendment 3)
+        if ($failures === [] && in_array(StatusCode::CawgIdentityTrusted, $codes, true)) {
             return ValidationState::Trusted;
         }
-        // an untrusted issuer or certificate alone (SPEC-095 amendment 4; SPEC-096 Q1, amendment 3); an ICA has no
-        // code for that state but the failure, an X.509 identity has its outcome, well-formed
         $onlyUntrusted = array_filter($failures, static fn (StatusCode $c): bool => $c !== $untrusted) === [];
-        $formed = $sigType === self::ICA ? $failures !== [] : in_array(StatusCode::CawgIdentityWellFormed, $codes, true);
 
-        return $onlyUntrusted && $formed ? ValidationState::Valid : ValidationState::Invalid;
+        return $onlyUntrusted && in_array(StatusCode::CawgIdentityWellFormed, $codes, true) ? ValidationState::Valid : ValidationState::Invalid;
     }
 
     private static function text(mixed $value): ?string

@@ -510,8 +510,11 @@ it('AC5: the state rests on the outcome code, never on the absence of failures a
     expect(IdentityReports::of('m', 'cawg.identity', $store->active->assertions['cawg.identity']->data, $statuses, false)->state->value)->toBe($state);
 })->with([
     'ICA, no code at all' => ['ica/ica-ed25519.png', [], 'Invalid'],
-    'ICA, credential_valid' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaCredentialValid], 'Trusted'],
-    'ICA, credential_valid beside a failure' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaCredentialValid, StatusCode::CawgIcaSignatureMismatch], 'Invalid'],
+    'ICA, credential_valid and trusted' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaCredentialValid, StatusCode::CawgIdentityTrusted], 'Trusted'],
+    'ICA, credential_valid without the outcome (SPEC-095 amendment 28)' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaCredentialValid], 'Invalid'],
+    'ICA, an untrusted issuer, well-formed' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaUntrustedIssuer, StatusCode::CawgIdentityWellFormed], 'Valid'],
+    'ICA, an untrusted issuer without well-formed' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaUntrustedIssuer], 'Invalid'],
+    'ICA, trusted beside a failure' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaCredentialValid, StatusCode::CawgIdentityTrusted, StatusCode::CawgIcaSignatureMismatch], 'Invalid'],
     'ICA, an untrusted issuer and another failure' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaUntrustedIssuer, StatusCode::CawgIcaSignatureMismatch], 'Invalid'],
     'X.509, no code at all' => ['x509/x509-es256.png', [], 'Invalid'],
     'X.509, an untrusted certificate without well-formed' => ['x509/x509-es256.png', [StatusCode::CawgX509CredentialUntrusted], 'Invalid'],

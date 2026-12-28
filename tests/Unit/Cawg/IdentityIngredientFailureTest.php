@@ -82,7 +82,7 @@ it('AC11 (amendment 23): an ingredient manifest whose signer is only untrusted h
     $untrusted = array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::SigningCredentialUntrusted);
 
     expect($untrusted)->not->toBe([])
-        ->and(spec095IngredientIdentityCodes($report))->toBe(['cawg.ica.untrusted_issuer'])
+        ->and(spec095IngredientIdentityCodes($report))->toBe(['cawg.ica.untrusted_issuer', 'cawg.identity.well-formed'])
         ->and($report->identities()[0]->state->value ?? null)->toBe('Valid');
 })->group('SPEC-095');
 

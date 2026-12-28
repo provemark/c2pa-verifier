@@ -116,11 +116,11 @@ it('AC1 (amendment 4): a listed issuer with a sound credential gives credential_
     [$did, $secret] = spec095TrustIssuer();
     $statuses = spec095TrustStatuses(spec095TrustCose(spec095TrustCredential($did), $secret), ['did:web:other.example', $did]);
 
-    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.credential_valid'])
+    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted'])
         ->and($statuses[0]->code->isSuccess())->toBeTrue()
         ->and($statuses[0]->url)->toBe(SPEC095_TRUST_URL);
     // the issuer as an object with its id counts the same
-    expect(spec095TrustCodes(spec095TrustCose(spec095TrustCredential(['id' => $did, 'name' => 'Example']), $secret), [$did]))->toBe(['cawg.ica.credential_valid']);
+    expect(spec095TrustCodes(spec095TrustCose(spec095TrustCredential(['id' => $did, 'name' => 'Example']), $secret), [$did]))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted']);
 })->group('SPEC-095');
 
 it('AC2 (amendment 4): an issuer not listed is untrusted_issuer, a failure, and no credential_valid (§8.1.5.2.3)', function (): void {
@@ -128,12 +128,12 @@ it('AC2 (amendment 4): an issuer not listed is untrusted_issuer, a failure, and 
     $cose = spec095TrustCose(spec095TrustCredential($did), $secret);
     $statuses = spec095TrustStatuses($cose, []);
 
-    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.untrusted_issuer'])
+    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.untrusted_issuer', 'cawg.identity.well-formed'])
         ->and($statuses[0]->code->isFailure())->toBeTrue()
         // the exact string: not another case, not a prefix, not with a fragment
-        ->and(spec095TrustCodes($cose, [strtoupper($did)]))->toBe(['cawg.ica.untrusted_issuer'])
-        ->and(spec095TrustCodes($cose, [substr($did, 0, -1)]))->toBe(['cawg.ica.untrusted_issuer'])
-        ->and(spec095TrustCodes($cose, [$did.'#0']))->toBe(['cawg.ica.untrusted_issuer']);
+        ->and(spec095TrustCodes($cose, [strtoupper($did)]))->toBe(['cawg.ica.untrusted_issuer', 'cawg.identity.well-formed'])
+        ->and(spec095TrustCodes($cose, [substr($did, 0, -1)]))->toBe(['cawg.ica.untrusted_issuer', 'cawg.identity.well-formed'])
+        ->and(spec095TrustCodes($cose, [$did.'#0']))->toBe(['cawg.ica.untrusted_issuer', 'cawg.identity.well-formed']);
 })->group('SPEC-095');
 
 it('AC6 (amendment 4): the trust check comes after the key, before the signature; any failure withholds credential_valid', function (): void {
@@ -158,7 +158,7 @@ it('AC8 (amendments 4, 13 and 14): a credentialStatus with no revocation entry i
     expect(spec095TrustCodes(spec095TrustCose(spec095TrustCredential($did), $secret, ['sigTst2' => ['tstTokens' => []]]), [$did]))->toBe(['cawg.ica.time_stamp.invalid'])
         ->and(spec095TrustCodes(spec095TrustCose($status, $secret), [$did]))->toBe(['cawg.ica.revocation.unsupported'])
         // a sigTst is ignored, as §8.1.5.2.5 says a validator should
-        ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential($did), $secret, ['sigTst' => ['tstTokens' => []]]), [$did]))->toBe(['cawg.ica.credential_valid']);
+        ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential($did), $secret, ['sigTst' => ['tstTokens' => []]]), [$did]))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted']);
 })->group('SPEC-095');
 
 it('AC2 (amendment 4): an untrusted issuer keeps the state at Valid, never Trusted, never Invalid (C2PA 2.5 §13.3)', function (): void {

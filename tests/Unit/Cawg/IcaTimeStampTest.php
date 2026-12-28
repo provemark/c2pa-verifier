@@ -73,7 +73,7 @@ it('AC16: a sound time stamp from a TSA under a "tsa" anchor is time_stamp.valid
     $report = spec095TstReport('ica-tst.png', 'listed-tsa');
 
     expect($report->result->state->value)->toBe('Trusted')
-        ->and(spec095TstCodes($report->result->statuses))->toBe(['cawg.ica.credential_valid', 'cawg.ica.time_stamp.validated'])
+        ->and(spec095TstCodes($report->result->statuses))->toBe(['cawg.ica.credential_valid', 'cawg.ica.time_stamp.validated', 'cawg.identity.trusted'])
         ->and(implode(' ', array_map(static fn (ValidationStatus $s): string => (string) $s->url, array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::CawgIcaTimeStampValidated))))->toEndWith('/c2pa.assertions/cawg.identity');
 })->group('SPEC-095');
 
@@ -104,7 +104,7 @@ it('AC16: a v1 sigTst is ignored, without a code, where c2patool calls it invali
     $report = spec095TstReport('ica-tst-v1.png', 'listed-tsa');
 
     expect($report->result->state->value)->toBe('Trusted')
-        ->and(spec095TstCodes($report->result->statuses))->toBe(['cawg.ica.credential_valid'])
+        ->and(spec095TstCodes($report->result->statuses))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted'])
         ->and((string) file_get_contents(Corpus::fixtures().'/c2patool/ica/ica-tst-v1.png--ica-listed-tsa--0.29.1.json'))->toContain('cawg.ica.time_stamp.invalid');
 })->group('SPEC-095');
 

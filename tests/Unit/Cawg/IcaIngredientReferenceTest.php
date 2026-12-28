@@ -73,7 +73,7 @@ it('AC21: a reference to the ingredient\'s assertion, and to its ingredient\'s, 
     $report = spec095IgReport($file);
 
     expect($report->result->state->value)->toBe('Trusted')
-        ->and(spec095IgCodes($report))->toBe(['cawg.ica.credential_valid']);
+        ->and(spec095IgCodes($report))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted']);
     // c2patool 0.29.1 looks in the identity's own claim only: assertion.mismatch, the file Valid (SPEC-095 amendment 19)
     expect(spec095IgOracle($file))->toContain('referenced assertion not in claim')->toContain('"validation_state": "Valid"');
 })->with(['the ingredient M' => ['ica-ingredient.png'], 'the ingredient of M, G' => ['ica-ingredient-deep.png']])->group('SPEC-095');

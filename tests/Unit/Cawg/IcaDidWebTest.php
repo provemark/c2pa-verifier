@@ -207,7 +207,7 @@ it('amendment 7: a document that does not do is refused, with its reason', funct
 it('amendment 7: a did:web whose given document holds the signing key is credential_valid', function (): void {
     [$jwk, $secret] = spec095WebEd25519();
 
-    expect(spec095WebCodes(spec095WebCose($secret), [SPEC095_WEB_DID => spec095WebJson(spec095WebDocument($jwk))]))->toBe(['cawg.ica.credential_valid']);
+    expect(spec095WebCodes(spec095WebCose($secret), [SPEC095_WEB_DID => spec095WebJson(spec095WebDocument($jwk))]))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted']);
 })->group('SPEC-095');
 
 it('AC5: a did:web without its document stays did_unavailable, a document of another DID does not stand in', function (): void {
@@ -240,7 +240,7 @@ it('amendment 7: any assertion method whose key fits the alg may have signed; th
     // the first: P-256, which does not fit EdDSA; the second: another Ed25519 key; the third signed
     $document = spec095WebDocument(spec095WebP256(), [], ['assertionMethod' => ['#key-1', spec095WebMethod('#key-2', $other), spec095WebMethod('#key-3', $jwk)]]);
 
-    expect(spec095WebCodes(spec095WebCose($secret), [SPEC095_WEB_DID => spec095WebJson($document)]))->toBe(['cawg.ica.credential_valid']);
+    expect(spec095WebCodes(spec095WebCose($secret), [SPEC095_WEB_DID => spec095WebJson($document)]))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted']);
 })->group('SPEC-095');
 
 it('amendment 7: no key that fits the alg is invalid_did_document', function (): void {

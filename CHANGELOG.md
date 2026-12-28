@@ -125,6 +125,10 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **An ICA identity gets its §7.2 outcome** (SPEC-095 amendment 28, step
+  675): `cawg.identity.trusted` beside `cawg.ica.credential_valid`, and
+  `cawg.identity.well-formed` when an untrusted issuer is the only failure,
+  as an X.509 identity has. `c2patool` gives an ICA neither.
 - **`cawg.identity.network_traffic_blocked`** (SPEC-095 amendment 27,
   step 674; CAWG 1.4 §7.2), beside `cawg.ica.did_unavailable` and beside
   `cawg.ica.revocation.unavailable` when the status list was not given:

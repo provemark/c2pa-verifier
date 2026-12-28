@@ -59,7 +59,7 @@ it('AC20: B referencing A as the claim lists it is not refused; both are validat
     $report = spec095IrReport('ica-two.png');
 
     expect($report->result->state->value)->toBe('Trusted')
-        ->and(spec095IrCodes($report))->toBe(['cawg.ica.credential_valid cawg.identity', 'cawg.ica.credential_valid cawg.identity__1']);
+        ->and(spec095IrCodes($report))->toBe(['cawg.ica.credential_valid cawg.identity', 'cawg.ica.credential_valid cawg.identity__1', 'cawg.identity.trusted cawg.identity', 'cawg.identity.trusted cawg.identity__1']);
     // c2patool 0.29.1: Trusted, a credential_valid for each (both under the url of cawg.identity)
     expect(spec095IrOracle('ica-two.png'))->toContain('"validation_state": "Trusted"')
         ->and(substr_count(spec095IrOracle('ica-two.png'), '"code": "cawg.ica.credential_valid"'))->toBeGreaterThanOrEqual(2);
@@ -70,7 +70,7 @@ it('AC20: B referencing A with another hash is assertion.mismatch on B, the file
     $explanation = implode(' ', array_map(static fn (ValidationStatus $s): string => $s->explanation, array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::CawgIdentityAssertionMismatch)));
 
     expect($report->result->state->value)->toBe('Invalid')
-        ->and(spec095IrCodes($report))->toBe(['cawg.ica.credential_valid cawg.identity', 'cawg.identity.assertion.mismatch cawg.identity__1'])
+        ->and(spec095IrCodes($report))->toBe(['cawg.ica.credential_valid cawg.identity', 'cawg.identity.assertion.mismatch cawg.identity__1', 'cawg.identity.trusted cawg.identity'])
         ->and($explanation)->toContain('cawg.identity');
     // c2patool 0.29.1 names the same failure (under the url of cawg.identity) and keeps the file Valid (SPEC-095 AC6)
     expect(spec095IrOracle('ica-two-hash.png'))->toContain('cawg.identity.assertion.mismatch')->toContain('"validation_state": "Valid"');
@@ -80,6 +80,6 @@ it('AC20 (the falsification): in a cycle A ↔ B at least one reference does not
     $report = spec095IrReport('ica-two-cycle.png');
 
     expect($report->result->state->value)->toBe('Invalid')
-        ->and(spec095IrCodes($report))->toBe(['cawg.ica.credential_valid cawg.identity', 'cawg.identity.assertion.mismatch cawg.identity__1'])
+        ->and(spec095IrCodes($report))->toBe(['cawg.ica.credential_valid cawg.identity', 'cawg.identity.assertion.mismatch cawg.identity__1', 'cawg.identity.trusted cawg.identity'])
         ->and(spec095IrOracle('ica-two-cycle.png'))->toContain('cawg.identity.assertion.mismatch');
 })->group('SPEC-095');

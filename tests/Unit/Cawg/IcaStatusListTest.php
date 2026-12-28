@@ -196,7 +196,7 @@ it('AC18: a list signed by the issuer with the bit at the index unset is credent
     [$did, $secret] = spec095SlIssuer();
     $statuses = spec095SlStatuses($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did, [94566, 94568]), $secret)]);
 
-    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.credential_valid'])
+    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.credential_valid', 'cawg.identity.trusted'])
         ->and(StatusCode::CawgIcaCredentialNotRevoked->isSuccess())->toBeTrue()
         ->and(spec095SlExplanation($statuses, StatusCode::CawgIcaCredentialNotRevoked))->toContain('94567')->toContain('§8.1.5.2.7');
 })->group('SPEC-095');
@@ -249,7 +249,7 @@ it('AC18 (decision 2): a list whose signature does not verify with the issuer\'s
         // the issuer's key, but the list names another issuer: decision 2 takes the issuer's own lists only
         ->and($codes(spec095SlCose(spec095SlListJson($other), $secret)))->toBe(['cawg.ica.revocation.unavailable'])
         // the issuer as an object with its id counts the same
-        ->and($codes(spec095SlCose(spec095SlListJson(['id' => $did, 'name' => 'Example']), $secret)))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.credential_valid'])
+        ->and($codes(spec095SlCose(spec095SlListJson(['id' => $did, 'name' => 'Example']), $secret)))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.credential_valid', 'cawg.identity.trusted'])
         // not the COSE_Sign1 of §3.6, or another content type
         ->and($codes(spec095SlListJson($did)))->toBe(['cawg.ica.revocation.unavailable'])
         ->and($codes(spec095SlCose(spec095SlListJson($did), $secret, 'application/json')))->toBe(['cawg.ica.revocation.unavailable']);
@@ -320,7 +320,7 @@ it('AC18: a statusSize of 1 is read, any other is unsupported (§1.3)', function
     [$did, $secret] = spec095SlIssuer();
     $lists = [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did), $secret)];
 
-    expect(spec095SlCodes($did, $secret, spec095SlEntry() + ['statusSize' => 1], $lists))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.credential_valid'])
+    expect(spec095SlCodes($did, $secret, spec095SlEntry() + ['statusSize' => 1], $lists))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.credential_valid', 'cawg.identity.trusted'])
         ->and(spec095SlCodes($did, $secret, spec095SlEntry() + ['statusSize' => 2], $lists))->toBe(['cawg.ica.revocation.unsupported'])
         ->and(spec095SlCodes($did, $secret, spec095SlEntry() + ['statusSize' => '1'], $lists))->toBe(['cawg.ica.revocation.unsupported']);
 })->group('SPEC-095');

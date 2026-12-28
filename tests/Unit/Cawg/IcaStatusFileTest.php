@@ -82,7 +82,7 @@ it('AC19: the list with the bit unset, given under its URL, is not_revoked and t
     $report = spec095SfReport(spec095SfSettings()->withStatusLists([SPEC095_SF_URL => spec095SfList('good')]));
 
     expect($report->result->state->value)->toBe('Trusted')
-        ->and(spec095SfCodes($report))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.credential_valid']);
+        ->and(spec095SfCodes($report))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.credential_valid', 'cawg.identity.trusted']);
 })->group('SPEC-095');
 
 it('AC19: the list with the bit set is revoked and the file Invalid', function (): void {

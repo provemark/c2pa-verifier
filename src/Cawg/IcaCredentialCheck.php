@@ -197,6 +197,14 @@ final class IcaCredentialCheck
         if ($failed === [] && ! $envelopeFailed && ! $manifestFailed) {
             $codes[StatusCode::CawgIcaCredentialValid->value] = new ValidationStatus(StatusCode::CawgIcaCredentialValid, $url, sprintf('%s: the identity claims aggregation credential of %s passed every check of CAWG 1.4 §8.1.5 this verifier makes, and its issuer is trusted', $label, $issuer));
         }
+        // §7.2: the identity's outcome, as for an X.509 identity (SPEC-095 amendment 28): trusted with the success above;
+        // well-formed when an untrusted issuer is the only failure; neither after any other failure
+        $others = array_filter($failed, static fn (ValidationStatus $s): bool => $s->code !== StatusCode::CawgIcaUntrustedIssuer);
+        if ($others === [] && ! $envelopeFailed && ! $manifestFailed) {
+            $codes[] = $failed === []
+                ? new ValidationStatus(StatusCode::CawgIdentityTrusted, $url, sprintf('the identity in %s is validated and its named actor trusted through its issuer on trusted_ica_issuers (CAWG 1.4 §7.2, §8.1.5.2.3)', $label))
+                : new ValidationStatus(StatusCode::CawgIdentityWellFormed, $url, sprintf('the identity in %s is validated, but its issuer is on no list of trusted issuers, so no root of trust was found for its named actor (CAWG 1.4 §7.2, §8.1.5.2.3)', $label));
+        }
 
         return array_values($codes);
     }

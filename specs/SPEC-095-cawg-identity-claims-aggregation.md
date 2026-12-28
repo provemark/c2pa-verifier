@@ -1312,6 +1312,28 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       `ims_multiple_manifests.jpg`, `adobe_connected_identities.jpg`).
     - One status code more in the contract (305).
 
+28. **2026-12-28, step 675, the identity's outcome for an ICA** (AC1, AC2;
+    CAWG review S2; decided by Maurice van Loon, 2026-12-28, "ja, neem de
+    voorstellen over": after measuring `c2patool`).
+    - **What 1.4 says:** §7.2's two success codes are the outcome of any
+      identity assertion: `cawg.identity.trusted` (validated, the named
+      actor trusted), `cawg.identity.well-formed` (validated, no root of
+      trust found). An X.509 identity had them (SPEC-096); an ICA had only
+      `cawg.ica.credential_valid`.
+    - **`c2patool` 0.29.1, measured:** an ICA gets
+      `cawg.ica.credential_valid` or `cawg.ica.untrusted_issuer`, never
+      either outcome (`tests/Fixtures/c2patool/ica/`, all 96 answers). An
+      outcome left out, not a deliberate choice; this verifier follows the
+      letter, as it does for X.509.
+    - **Now:** `cawg.identity.trusted` beside `credential_valid`;
+      `cawg.identity.well-formed` when `untrusted_issuer` is the only
+      failure; neither after any other failure, a failed envelope or a
+      failed C2PA manifest. `identities()` reads both kinds by the same
+      rule: `Trusted` on `cawg.identity.trusted` without a failure, `Valid`
+      on `well-formed` with only the untrusted code.
+    - **Measured over the corpus:** no file state and no identity's state
+      moves; only the codes of the 45 runs with an ICA.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

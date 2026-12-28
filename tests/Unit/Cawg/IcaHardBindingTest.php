@@ -52,7 +52,7 @@ function spec095HbOracle(string $file): string
 it('AC22: an update manifest\'s identity referencing its parent\'s hard binding is bound to the asset; the file Trusted', function (): void {
     $report = spec095HbReport('ica-update.png');
 
-    expect(spec095HbCodes($report))->toBe(['cawg.ica.credential_valid'])
+    expect(spec095HbCodes($report))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted'])
         ->and($report->result->state->value)->toBe('Trusted');
     // c2patool 0.29.1 looks in the identity's own claim only: assertion.mismatch (amendment 19), never hard_binding_*
     expect(spec095HbOracle('ica-update.png'))->toContain('referenced assertion not in claim')
@@ -85,7 +85,7 @@ it('AC22: an identity in an ingredient\'s update manifest has its hard binding f
     $store = Corpus::manifestStore('ica/ica-update-ingredient.png') ?? throw new RuntimeException('no store');
     $identity = array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => str_starts_with($s->code->value, 'cawg.')));
 
-    expect(spec095HbCodes($report))->toBe(['cawg.ica.credential_valid'])
+    expect(spec095HbCodes($report))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted'])
         ->and($identity[0]->url)->not->toContain($store->active->label)
         ->and($report->result->state->value)->toBe('Trusted');
     expect(spec095HbOracle('ica-update-ingredient.png'))->toContain('referenced assertion not in claim');

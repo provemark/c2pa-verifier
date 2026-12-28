@@ -165,7 +165,7 @@ it('AC17: a revocation list of another type is revocation.unsupported, a failure
 })->group('SPEC-095');
 
 it('AC17: without a credentialStatus the same credential passes, so the code comes from the status alone', function (): void {
-    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, spec095RevStatuses(null, absent: true)))->toBe(['cawg.ica.credential_valid'])
+    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, spec095RevStatuses(null, absent: true)))->toBe(['cawg.ica.credential_valid', 'cawg.identity.trusted'])
         ->and(spec095RevDirect(spec095RevEntry('BitstringStatusListEntry')))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked'])
         ->and(spec095RevDirect([spec095RevEntry('BitstringStatusListEntry')]))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked']);
 })->group('SPEC-095');

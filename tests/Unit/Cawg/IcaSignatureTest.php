@@ -15,7 +15,7 @@ use Provemark\C2paVerifier\Verifier\Verifier;
  * The issuer's trust (amendment 4) is left out here and tested in IcaTrustTest.php.
  */
 
-const SPEC095_SIG_LATER = ['cawg.ica.untrusted_issuer', 'cawg.ica.credential_valid'];
+const SPEC095_SIG_LATER = ['cawg.ica.untrusted_issuer', 'cawg.ica.credential_valid', 'cawg.identity.trusted', 'cawg.identity.well-formed'];   // the last two: amendment 28
 
 const SPEC095_SIG_URL = 'self#jumbf=/c2pa/urn:c2pa:step-626/c2pa.assertions/cawg.identity';
 const SPEC095_SIG_AT = 1_766_145_600;   // 2025-12-19T12:00:00Z
