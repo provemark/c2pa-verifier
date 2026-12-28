@@ -206,11 +206,11 @@ it('AC18: the bit at the index set is credential.revoked, a failure, and validat
     $lists = [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did, [94567]), $secret)];
     $statuses = spec095SlStatuses($did, $secret, spec095SlEntry(), $lists);
 
-    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.credential.revoked'])
+    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.credential.revoked', 'cawg.identity.credential_revoked'])
         ->and(StatusCode::CawgIcaCredentialRevoked->isFailure())->toBeTrue()
         ->and(spec095SlExplanation($statuses, StatusCode::CawgIcaCredentialRevoked))->toContain('revoked')->toContain('94567');
     // a binding that does not match is not reached after revoked; it is when the credential is not revoked
-    expect(spec095SlCodes($did, $secret, spec095SlEntry(), $lists, true))->toBe(['cawg.ica.credential.revoked'])
+    expect(spec095SlCodes($did, $secret, spec095SlEntry(), $lists, true))->toBe(['cawg.ica.credential.revoked', 'cawg.identity.credential_revoked'])
         ->and(spec095SlCodes($did, $secret, spec095SlEntry('94566'), $lists, true))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.signer_payload.mismatch']);
 })->group('SPEC-095');
 
@@ -272,7 +272,7 @@ it('AC18: a list valid at the validation time, its validUntil included, is read'
     [$did, $secret] = spec095SlIssuer();
     $list = spec095SlListJson($did, [94567], static fn (array $l): array => $l + ['validUntil' => '2025-12-19T12:00:00Z']);
 
-    expect(spec095SlCodes($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose($list, $secret)]))->toBe(['cawg.ica.credential.revoked']);
+    expect(spec095SlCodes($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose($list, $secret)]))->toBe(['cawg.ica.credential.revoked', 'cawg.identity.credential_revoked']);
 })->group('SPEC-095');
 
 it('AC18: a list that is not a revocation list of the spec\'s shape is unavailable', function (Closure $change): void {
@@ -297,7 +297,7 @@ it('AC18: a list for revocation among other purposes is read (§3.2 step 5)', fu
     [$did, $secret] = spec095SlIssuer();
     $list = spec095SlListJson($did, [94567], spec095SlSubject('statusPurpose', ['suspension', 'revocation']));
 
-    expect(spec095SlCodes($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose($list, $secret)]))->toBe(['cawg.ica.credential.revoked']);
+    expect(spec095SlCodes($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose($list, $secret)]))->toBe(['cawg.ica.credential.revoked', 'cawg.identity.credential_revoked']);
 })->group('SPEC-095');
 
 it('AC18: an index outside the list, or not a base-10 integer string, is unavailable', function (mixed $index): void {
@@ -340,7 +340,7 @@ it('AC18: the bounds: a given list over MAX_LIST_BYTES, a bitstring over MAX_BIT
 
     expect(spec095SlCodes($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose($big, $secret)]))->toBe(['cawg.ica.revocation.unavailable'])
         ->and(spec095SlCodes($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose($bomb, $secret)]))->toBe(['cawg.ica.revocation.unavailable'])
-        ->and(spec095SlCodes($did, $secret, spec095SlEntry((string) (BitstringStatusList::MAX_BITSTRING_BYTES * 8 - 1)), [SPEC095_SL_LIST => spec095SlCose($largest, $secret)]))->toBe(['cawg.ica.credential.revoked']);
+        ->and(spec095SlCodes($did, $secret, spec095SlEntry((string) (BitstringStatusList::MAX_BITSTRING_BYTES * 8 - 1)), [SPEC095_SL_LIST => spec095SlCose($largest, $secret)]))->toBe(['cawg.ica.credential.revoked', 'cawg.identity.credential_revoked']);
 })->group('SPEC-095');
 
 it('AC18 (decision 1): without ext-zlib a list cannot be read, so it is unavailable', function (): void {
@@ -365,7 +365,7 @@ it('AC19 (amendment 16): a list whose own id is another URL is unavailable; one 
 
     expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.revocation.unavailable'])
         ->and(spec095SlExplanation($statuses, StatusCode::CawgIcaRevocationUnavailable))->toContain('id')
-        ->and(spec095SlCodes($did, $secret, spec095SlEntry('94567', $other), [$other => spec095SlCose($withoutId, $secret)]))->toBe(['cawg.ica.credential.revoked'])
+        ->and(spec095SlCodes($did, $secret, spec095SlEntry('94567', $other), [$other => spec095SlCose($withoutId, $secret)]))->toBe(['cawg.ica.credential.revoked', 'cawg.identity.credential_revoked'])
         // an id that is not a string is not the URL either
         ->and(spec095SlCodes($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did, [94567], static fn (array $l): array => array_merge($l, ['id' => [SPEC095_SL_LIST]])), $secret)]))->toBe(['cawg.ica.revocation.unavailable']);
 })->group('SPEC-095');
@@ -389,4 +389,18 @@ it('AC18 (amendment 26): many entries naming one status list read it once', func
     // the cache never carries one entry's answer to another: index 7 is set in the same list
     $revoked = array_map(static fn (ValidationStatus $s): string => $s->code->value, spec095SlStatuses($did, $secret, [spec095SlEntry('1001'), spec095SlEntry('7')], $lists));
     expect($revoked)->toContain('cawg.ica.credential.revoked');
+})->group('SPEC-095');
+
+it('AC18 (amendment 29): a revoked credential is cawg.identity.credential_revoked too, as an X.509 one is', function (): void {
+    [$did, $secret] = spec095SlIssuer();
+    $lists = [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did, [94567]), $secret)];
+    $statuses = spec095SlStatuses($did, $secret, spec095SlEntry(), $lists);
+    $revoked = array_values(array_filter($statuses, static fn (ValidationStatus $s): bool => $s->code->value === 'cawg.identity.credential_revoked'));
+
+    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.credential.revoked', 'cawg.identity.credential_revoked'])
+        ->and($revoked[0]->code->isFailure())->toBeTrue()
+        ->and($revoked[0]->url)->toBe(SPEC095_SL_URL);
+    // not revoked: neither
+    $good = array_map(static fn (ValidationStatus $s): string => $s->code->value, spec095SlStatuses($did, $secret, spec095SlEntry(), [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did), $secret)]));
+    expect($good)->not->toContain('cawg.identity.credential_revoked');
 })->group('SPEC-095');

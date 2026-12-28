@@ -366,6 +366,9 @@ final class IcaCredentialCheck
             } else {
                 $fail($code, $why);
                 if ($code === StatusCode::CawgIcaCredentialRevoked) {
+                    // §7.2: the identity's own code for a revoked credential, as for X.509 (SPEC-095 amendment 29)
+                    $fail(StatusCode::CawgIdentityCredentialRevoked, 'the identity assertion was signed with a revoked credential (CAWG 1.4 §7.2, §8.1.5.2.7)');
+
                     return true;
                 }
             }

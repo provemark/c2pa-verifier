@@ -89,7 +89,7 @@ it('AC19: the list with the bit set is revoked and the file Invalid', function (
     $report = spec095SfReport(spec095SfSettings()->withStatusLists([SPEC095_SF_URL => spec095SfList('revoked')]));
 
     expect($report->result->state->value)->toBe('Invalid')
-        ->and(spec095SfCodes($report))->toBe(['cawg.ica.credential.revoked']);
+        ->and(spec095SfCodes($report))->toBe(['cawg.ica.credential.revoked', 'cawg.identity.credential_revoked']);
 })->group('SPEC-095');
 
 it('AC19: without a list, or with one under another URL, the status is unavailable and the file Invalid', function (): void {

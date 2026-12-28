@@ -1,2 +1,2 @@
 
-| 675 | 2026-12-28 | **Review S2: the identity's §7.2 outcome for an ICA** (SPEC-095 amendment 28): `cawg.identity.trusted` beside `credential_valid`, `well-formed` with only `untrusted_issuer`; `identities()` reads both kinds by one rule. `c2patool` gives an ICA neither (measured). Corpus: no file or identity state moves; 45 runs' codes | [`notes/step-675-ica-outcome.md`](notes/step-675-ica-outcome.md) |
+| 676 | 2026-12-28 | **Review S3: `cawg.identity.credential_revoked` for a revoked ICA** (SPEC-095 amendment 29), beside `cawg.ica.credential.revoked`, as for X.509. Corpus: nothing moves | [`notes/step-676-ica-identity-revoked.md`](notes/step-676-ica-identity-revoked.md) |

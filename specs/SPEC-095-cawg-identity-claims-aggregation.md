@@ -1334,6 +1334,15 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     - **Measured over the corpus:** no file state and no identity's state
       moves; only the codes of the 45 runs with an ICA.
 
+29. **2026-12-28, step 676, `cawg.identity.credential_revoked` for an ICA**
+    (AC18; CAWG review S3; decided by Maurice van Loon, 2026-12-28, "ja,
+    neem de voorstellen over": beside the ICA code). §7.2 names
+    `cawg.identity.credential_revoked` for an identity "signed using a
+    revoked credential"; an X.509 identity had it (SPEC-096 AC8), a revoked
+    ICA only `cawg.ica.credential.revoked`. Both now, at the identity's URL.
+    `c2patool` 0.29.1 cannot be asked: it is given no status list, and this
+    verifier fetches none. Over the corpus nothing moves (no list given).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
