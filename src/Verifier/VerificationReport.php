@@ -26,6 +26,7 @@ final readonly class VerificationReport
      * @param  \DateTimeImmutable|null  $validationTime  the time judged at where no trusted timestamp gave one: SPEC-073's, or the clock when verify() started (SPEC-075)
      * @param  list<TrustListIdentity>  $trustLists  the lists given to verify() (SPEC-081), read through trustLists()
      * @param  array<int|string, ManifestEvidence>  $evidence  by manifest label (SPEC-082), read through evidence()
+     * @param  list<IdentityReport>  $identities  the CAWG identities checked (SPEC-097), read through identities()
      */
     public function __construct(
         public string $format,
@@ -47,7 +48,20 @@ final readonly class VerificationReport
         public ?\DateTimeImmutable $validationTime = null,
         private array $trustLists = [],
         private array $evidence = [],
+        private array $identities = [],
     ) {}
+
+    /**
+     * Each CAWG identity assertion checked (SPEC-097 AC5, AC6): who it names and its own state, in the order
+     * checked, the active manifest's first, then those of each manifest the ingredient graph reaches. Empty
+     * without an identity or a manifest. Not in toArray(), which shows the content in each assertion's data.
+     *
+     * @return list<IdentityReport>
+     */
+    public function identities(): array
+    {
+        return $this->identities;
+    }
 
     /**
      * What the verdict rested on (SPEC-082), one entry per manifest whose signature was judged, by its

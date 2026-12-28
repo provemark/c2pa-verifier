@@ -161,7 +161,7 @@ final readonly class Verifier
         // SPEC-081: the lists given, named, whether or not the verdict came to need them
         $lists = array_values(array_filter(array_map(static fn (TrustAnchorSet $set): ?TrustListIdentity => $set->identity, $settings->anchorSets ?? [])));
 
-        return new VerificationReport($report->format, $report->hasManifest, $report->store, $report->result, $report->signatureInfo, $report->remoteManifestUrl, $judgedAt, $lists, $report->evidence());
+        return new VerificationReport($report->format, $report->hasManifest, $report->store, $report->result, $report->signatureInfo, $report->remoteManifestUrl, $judgedAt, $lists, $report->evidence(), $report->identities());
     }
 
     /**
@@ -244,6 +244,8 @@ final readonly class Verifier
         $evidence = [];
         $result = $this->check($manifestStore, $stream, $store, $settings, $timestamp, $graphStatuses, $graph, $format, $now, $clock, $evidence);
         $refusals = [];
+        $identities = [];   // SPEC-097 AC5: each identity checked, with the statuses its own checks gave
+        $c2paFailed = $result->state === ValidationState::Invalid;   // before any CAWG code (§9.4.6)
         // SPEC-095 amendment 4: the trusted identity claims aggregators, from the "cawg" entries; none without settings
         $icaIssuers = [];
         foreach ($settings === null ? [] : $settings->anchorSets as $set) {
@@ -270,11 +272,11 @@ final readonly class Verifier
                         : $manifest;
                     $hardBindings = $bound === null ? [] : HardBindings::uris($bound);
                     $envelope = (new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data, $below, $hardBindings);
-                    array_push($refusals, ...$envelope);
+                    $own = $envelope;
                     // an ICA credential, checked in full (SPEC-095 amendments 2–4)
                     $ica = IcaCredentialCheck::credentialOf($data);
                     if ($ica !== null) {
-                        array_push($refusals, ...(new IcaCredentialCheck)->check(
+                        array_push($own, ...(new IcaCredentialCheck)->check(
                             sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label),
                             (string) $label,
                             IcaCredentialCheck::keptSignerPayload(self::cborContent($manifest->assertions[$label]->box)),   // maps kept (amendment 11)
@@ -283,7 +285,7 @@ final readonly class Verifier
                             $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
                             $icaIssuers,
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
-                            $result->state === ValidationState::Invalid,   // the C2PA validation, before any CAWG code (amendment 6)
+                            $c2paFailed,   // the C2PA validation, before any CAWG code (amendment 6)
                             $settings === null ? [] : $settings->didDocuments,   // given, never fetched (amendment 8)
                             $settings,   // the TSA anchors of the credential's own time stamp (amendment 13)
                             $settings === null ? [] : $settings->statusLists,   // given, never fetched (amendment 16)
@@ -292,7 +294,7 @@ final readonly class Verifier
                     // an X.509 credential: its signature, trust and validity, and the outcome (SPEC-096 AC1–AC5, AC10)
                     $x509 = X509IdentityCheck::signatureOf($data);
                     if ($x509 !== null) {
-                        array_push($refusals, ...(new X509IdentityCheck)->check(
+                        array_push($own, ...(new X509IdentityCheck)->check(
                             sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label),
                             (string) $label,
                             X509IdentityCheck::signerPayloadBytes(self::cborContent($manifest->assertions[$label]->box)),   // as held (decision 6)
@@ -301,11 +303,13 @@ final readonly class Verifier
                             $now,
                             $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
-                            $result->state === ValidationState::Invalid,   // the C2PA validation, before any CAWG code (§9.4.6)
+                            $c2paFailed,   // the C2PA validation, before any CAWG code (§9.4.6)
                             OcspCheck::assertionResponses($manifestStore),   // AC8: certificate-status assertions (§8.2.2.3)
                         ));
                     }
                     // no refusal any more (SPEC-095 amendment 21): an unknown sig_type is named by the envelope check
+                    array_push($refusals, ...$own);
+                    $identities[] = IdentityReports::of($manifest->label, (string) $label, $data, $own, $c2paFailed);
                 }
             }
         }
@@ -313,7 +317,7 @@ final readonly class Verifier
             $result = ValidationResult::fromStatuses([...$result->statuses, ...$refusals], $result->checksPerformed);
         }
 
-        return new VerificationReport($format, true, $manifestStore, $result, $this->signatureInfo($manifestStore, $timestamp), evidence: $evidence);
+        return new VerificationReport($format, true, $manifestStore, $result, $this->signatureInfo($manifestStore, $timestamp), evidence: $evidence, identities: $identities);
     }
 
     /**

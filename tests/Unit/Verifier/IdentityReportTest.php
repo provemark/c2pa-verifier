@@ -5,11 +5,15 @@ declare(strict_types=1);
 use Provemark\C2paVerifier\Cawg\IcaCredentialCheck;
 use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Cbor\CborTag;
+use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
+use Provemark\C2paVerifier\Verifier\IdentityReport;
+use Provemark\C2paVerifier\Verifier\IdentityReports;
 use Provemark\C2paVerifier\Verifier\SignatureInfo;
 use Provemark\C2paVerifier\Verifier\VerificationReport;
+use Provemark\C2paVerifier\Verifier\VerifiedIdentity;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
 /*
@@ -398,4 +402,120 @@ it('AC2: showing an identity changes its data only; the manifest around it is as
 })->with([
     'X.509' => ['x509/x509-es256.png', 'x509/x509-cawg.settings.json'],
     'ICA' => ['ica/ica-ed25519.png', 'ica/ica-listed.settings.json'],
+])->group('SPEC-097');
+
+// ---------------------------------------------------------------------------
+// Step 663: identities() (AC5, AC6; amendment 3)
+
+/** @return list<string> each identity as "manifest label sigType state" with the manifest as active/other */
+function spec097Listed(VerificationReport $report): array
+{
+    $active = $report->store?->active->label;
+
+    return array_map(static fn (IdentityReport $i): string => ($i->manifest === $active ? 'active' : 'other').' '.$i->label.' '.$i->sigType.' '.$i->state->value, $report->identities());
+}
+
+it('AC5: an identity claims aggregation credential\'s state follows its codes and the C2PA validation', function (string $file, ?string $settings, string $state): void {
+    expect(spec097Listed(spec097Report("ica/{$file}", $settings)))->toBe(["active cawg.identity cawg.identity_claims_aggregation {$state}"]);
+})->with([
+    'credential_valid' => ['ica-ed25519.png', 'ica/ica-listed.settings.json', 'Trusted'],
+    'only an issuer not listed' => ['ica-ed25519.png', null, 'Valid'],
+    'the content changed, issuer listed' => ['ica-ed25519-pixel.png', 'ica/ica-listed.settings.json', 'Invalid'],
+    'the content changed, only an issuer not listed among its codes' => ['ica-ed25519-pixel.png', null, 'Invalid'],
+    'its signature broken' => ['ica-ed25519-credential-signature.png', 'ica/ica-listed.settings.json', 'Invalid'],
+])->group('SPEC-097');
+
+it('AC5 (amendment 3): an X.509 identity\'s state follows its outcome; an untrusted certificate alone is Valid', function (string $file, string $settings, string $state): void {
+    expect(spec097Listed(spec097Report("x509/{$file}", $settings)))->toBe(["active cawg.identity cawg.x509.cose {$state}"]);
+})->with([
+    'trusted' => ['x509-es256.png', 'x509/x509-cawg.settings.json', 'Trusted'],
+    'well-formed, the certificate untrusted' => ['x509-es256.png', 'x509/x509-none.settings.json', 'Valid'],
+    'its signature broken' => ['x509-es256-signature.png', 'x509/x509-cawg.settings.json', 'Invalid'],
+    'the content changed' => ['x509-es256-pixel.png', 'x509/x509-cawg.settings.json', 'Invalid'],
+])->group('SPEC-097');
+
+it('AC5: every identity, in the order checked: two in one manifest, one in an ingredient\'s', function (): void {
+    expect(spec097Listed(spec097Report('ica/ica-two.png', 'ica/ica-listed.settings.json')))->toBe([
+        'active cawg.identity cawg.identity_claims_aggregation Trusted',
+        'active cawg.identity__1 cawg.identity_claims_aggregation Trusted',
+    ])->and(spec097Listed(spec097Report('ica/ica-update-ingredient.png', 'ica/ica-listed.settings.json')))->toBe([
+        'other cawg.identity cawg.identity_claims_aggregation Trusted',
+    ]);
+})->group('SPEC-097');
+
+it('AC5: an identity claims aggregation credential\'s content: issuer, dates, each verified identity', function (): void {
+    $report = spec097Report('ica/ica-ed25519.png', 'ica/ica-listed.settings.json');
+    $identity = $report->identities()[0] ?? null;
+    $credential = spec097Data(spec097Ours($report));
+    assert($identity instanceof IdentityReport && is_array($credential));
+
+    expect($identity->manifest)->toBe($report->store?->active->label)
+        ->and($identity->roles)->toBe([])
+        ->and($identity->issuer)->toBe($credential['issuer'])
+        ->and($identity->issuer)->toStartWith('did:jwk:')
+        ->and($identity->validFrom)->toBe('2025-12-20T00:00:00Z')
+        ->and($identity->validUntil)->toBeNull()
+        ->and([$identity->commonName, $identity->serialNumber])->toBe([null, null])
+        ->and($identity->verifiedIdentities)->toEqual([new VerifiedIdentity(
+            'cawg.web_site', null, null, null, 'https://example.org/', '2025-12-19T00:00:00Z', null, 'https://example.org/provider', 'Throw-away provider (FOR TESTING ONLY)',
+        )]);
+})->group('SPEC-097');
+
+it('AC5: an X.509 identity\'s content: its roles and its own leaf', function (): void {
+    $report = spec097Report('x509/x509-es256.png', 'x509/x509-cawg.settings.json');
+    $identity = $report->identities()[0] ?? null;
+    $data = spec097Data(spec097Ours($report));
+    assert($identity instanceof IdentityReport && is_array($data) && is_array($data['signature_info']));
+
+    expect($identity->roles)->toBe(['cawg.creator'])
+        ->and($identity->commonName)->toBe('Named Actor (x509 identity, P-256)')
+        ->and([$identity->issuer, $identity->commonName, $identity->serialNumber])->toBe([$data['signature_info']['issuer'], $data['signature_info']['common_name'], $data['signature_info']['cert_serial_number']])
+        ->and([$identity->validFrom, $identity->validUntil, $identity->verifiedIdentities])->toBe([null, null, []]);
+})->group('SPEC-097');
+
+it('AC5: a verified identity\'s members that are not text are null, never cast', function (): void {
+    $credential = json_decode('{"issuer":{"id":"did:example:issuer"},"validFrom":1,"credentialSubject":{"verifiedIdentities":[{"type":"cawg.social_media","name":"N","username":7,"provider":{"id":"https://p.example/","name":["x"]}},"not an object"]}}', false, 512, JSON_THROW_ON_ERROR);
+
+    expect(IdentityReports::verifiedOf($credential))->toEqual([new VerifiedIdentity('cawg.social_media', 'N', null, null, null, null, null, 'https://p.example/', null)])
+        ->and(IdentityReports::issuerOf($credential))->toBe('did:example:issuer');
+})->group('SPEC-097');
+
+it('AC6: no identity, and no manifest, give an empty list', function (string $file): void {
+    expect(spec097Report($file, null)->identities())->toBe([]);
+})->with(['fixture-signed.png', 'fixture-unsigned.png'])->group('SPEC-097');
+
+it('AC6 (amendment 3): an identity not read is listed Invalid, with nothing but which assertion it is', function (string $file, string $sigType): void {
+    $report = spec097Report("cawg-identity/validation_method/{$file}", null);
+    $identity = $report->identities()[0] ?? null;
+    assert($identity instanceof IdentityReport);
+
+    expect(count($report->identities()))->toBe(1)
+        ->and([$identity->label, $identity->sigType, $identity->state->value])->toBe(['cawg.identity', $sigType, 'Invalid'])
+        ->and([$identity->roles, $identity->issuer, $identity->commonName, $identity->serialNumber, $identity->validFrom, $identity->validUntil, $identity->verifiedIdentities])
+        ->toBe([[], null, null, null, null, null, []]);
+})->with([
+    'its CBOR malformed' => ['malformed_cbor.jpg', ''],
+    'an unknown sig_type' => ['invalid_sig_type.jpg', 'INVALID.identity.naive_credential'],
+])->group('SPEC-097');
+
+it('AC5: the state rests on the outcome code, never on the absence of failures alone', function (string $file, array $codes, string $state): void {
+    $store = Corpus::manifestStore($file);
+    assert($store !== null);
+    $statuses = [];
+    foreach ($codes as $code) {
+        assert($code instanceof StatusCode);
+        $statuses[] = new ValidationStatus($code, 'self#jumbf=c2pa.assertions/cawg.identity', 'given');
+    }
+
+    expect(IdentityReports::of('m', 'cawg.identity', $store->active->assertions['cawg.identity']->data, $statuses, false)->state->value)->toBe($state);
+})->with([
+    'ICA, no code at all' => ['ica/ica-ed25519.png', [], 'Invalid'],
+    'ICA, credential_valid' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaCredentialValid], 'Trusted'],
+    'ICA, credential_valid beside a failure' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaCredentialValid, StatusCode::CawgIcaSignatureMismatch], 'Invalid'],
+    'ICA, an untrusted issuer and another failure' => ['ica/ica-ed25519.png', [StatusCode::CawgIcaUntrustedIssuer, StatusCode::CawgIcaSignatureMismatch], 'Invalid'],
+    'X.509, no code at all' => ['x509/x509-es256.png', [], 'Invalid'],
+    'X.509, an untrusted certificate without well-formed' => ['x509/x509-es256.png', [StatusCode::CawgX509CredentialUntrusted], 'Invalid'],
+    'X.509, an untrusted certificate, well-formed' => ['x509/x509-es256.png', [StatusCode::CawgX509CredentialUntrusted, StatusCode::CawgIdentityWellFormed], 'Valid'],
+    'X.509, well-formed and no failure' => ['x509/x509-es256.png', [StatusCode::CawgIdentityWellFormed], 'Valid'],
+    'X.509, an ICA issuer not listed' => ['x509/x509-es256.png', [StatusCode::CawgIcaUntrustedIssuer, StatusCode::CawgIdentityWellFormed], 'Invalid'],
 ])->group('SPEC-097');

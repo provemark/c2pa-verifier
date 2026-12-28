@@ -186,8 +186,10 @@ function apiContract(): array
         'Trust\TrustListIdentity',
         'Trust\TrustSettings',
         'Verifier\FragmentedVerifier',
+        'Verifier\IdentityReport',
         'Verifier\ManifestEvidence',
         'Verifier\VerificationReport',
+        'Verifier\VerifiedIdentity',
         'Verifier\Verifier',
     ];
 }

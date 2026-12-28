@@ -140,6 +140,14 @@ verdict and now name what is wrong with it.
   `signer_payload`, where it held the raw signature and padding. As
   `c2patool` shows it, but a failing one is shown too, where `c2patool`
   shows it raw.
+- **`VerificationReport::identities()`** (SPEC-097 AC5, AC6, step 663):
+  one `IdentityReport` per CAWG identity checked, with who it names and
+  its own state. An identity claims aggregation credential gives its
+  issuer, dates and each `VerifiedIdentity`; an X.509 one its leaf's
+  names. `Trusted` when its credential is valid and trusted, `Valid` when
+  the only failure is an issuer or certificate that is not trusted,
+  `Invalid` otherwise and wherever the C2PA validation failed. Two new
+  classes and one method in the contract (304).
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,

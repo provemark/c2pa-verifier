@@ -272,6 +272,34 @@ public function identities(): array;
    codes (`cawg.x509.signature.mismatch`). The difference is recorded in
    `docs/comparison.md`.
 
+3. **2026-12-28, step 663, reasoned: AC5's states read with SPEC-096
+   Q1, and what "the order" and "content" are** (AC5, AC6; no new
+   decision, each follows one taken).
+   - **X.509 `Valid`.** AC5 says `Valid` "with `cawg.identity.well-formed`
+     and no failure". SPEC-096 Q1 (decided 2026-12-24) makes a certificate
+     without a chain to a `"cawg"` anchor a failure,
+     `cawg.x509.credential.untrusted`, beside `well-formed`, with the file's
+     state `Valid`. Read literally, AC5 would call that identity `Invalid`
+     where the file is `Valid`. It is read as the ICA rule is written:
+     `Valid` with `well-formed` when the only failure is
+     `cawg.x509.credential.untrusted`.
+   - **The C2PA validation.** An identity is `Invalid` wherever the C2PA
+     validation failed before any CAWG code (§9.4.6, the flag the checks
+     already take), also when its own codes show only an untrusted issuer
+     (`ica-ed25519-pixel.png` without settings: `cawg.ica.untrusted_issuer`
+     alone, the content changed). The verifier, which holds that flag,
+     builds the list; the report carries it.
+   - **The order.** The order the identities are checked in: the active
+     manifest's first, then those of each manifest the ingredient graph
+     reaches, each in the order of its assertions. An identity in a
+     manifest nothing reaches is not checked and not listed.
+   - **Content (AC6).** `manifest`, `label` and `sigType` say which
+     assertion it is; `sigType` is the one the envelope names where the
+     envelope parses, else empty. Every other field (roles, issuer, names,
+     dates, verified identities) is filled only for a credential this
+     verifier reads (an ICA or X.509 one, as AC1 and AC2 show it), else
+     null or empty.
+
 ## Build order (proposed, each its own step)
 
 1. AC1, AC3 (ICA part), AC4 (ICA part): the JSON for an ICA.
