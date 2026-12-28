@@ -13452,3 +13452,10 @@ README are where the disclosure lives.
 - Measured: `pest --parallel` before the push of 659 (2,324 passed); CAWG 1.4 `validating.adoc` §8.1.5.4 and `tech.adoc` (the verified identity fields) read; `c2patool` 0.29.1's recorded answers for an ICA, an X.509 and a failing identity read; this verifier's CLI output for `ica-ed25519.png` and `x509-es256.png`. / Reasoned: that content without a state misleads a caller that shows only the name.
 - Decided by Maurice: push 659; draft SPEC-097 with three build steps and a failing identity shown in the JSON.
 
+## 2026-12-28 — Step 661: SPEC-097 approved, an ICA credential in the JSON report
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "ja, keur SPEC-097 goed, push 660 en bouw 661"; after a measurement contradicted AC1, "ja, toon de credential zoals ondertekend en bouw 661".
+- Produced: pushed step 660; `specs/SPEC-097-cawg-identity-in-report.md` (approved, amendment 1, open questions given a status); `src/Cawg/IcaCredentialCheck.php` (`shownCredential()`), `src/Verifier/VerificationReport.php` (`withIdentities()`); `tests/Unit/Verifier/IdentityReportTest.php`; `CHANGELOG.md`, `docs/comparison.md`, `docs/milestones.md`; `notes/step-661-ica-in-report.md`, `NOTES.md`.
+- Measured: `c2pa-rs` 0.92.1 `ica_credential.rs` read (the credential parsed into its own types); `c2patool` 0.29.1's recorded `data` against ours over the run-time ICA files (equal in 18 once ours is put in `c2pa-rs`'s form); red on purpose after the rewrite (three mutations caught); JSON report before/after over 1,294 corpus files (only identity `data` moves, in 48); `composer check` (2,341 passed, 1 skipped). / Reasoned: that the credential as signed is the content, and a rebuilt `c2pa-rs` form would drop what an issuer adds.
+- Decided by Maurice: approve SPEC-097 with the five proposals; push 660; show the credential as signed (amendment 1).
+

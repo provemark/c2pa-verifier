@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-28                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -84,8 +84,11 @@ COSE and the credential again, without the bounds and checks of SPEC-095.
   - Then the `data` of `cawg.identity` is the verifiable credential, the JSON
     object of the COSE_Sign1 payload as decoded (its members, in its order,
     its values as JSON gives them), and nothing else
-  - And its members and values equal those of `c2patool` 0.29.1's `data`,
-    but for `c2paAsset.referenced_assertions[].hash` (Q1)
+  - And (amendment 1) where `c2patool` 0.29.1 shows the credential, its
+    content equals ours once ours is put in `c2pa-rs`'s form (the first
+    `credentialSubject`'s members lifted beside the others, keys sorted,
+    hashes as byte values); `ica-es256.jpg`, which `c2patool` shows raw, is
+    shown here
 
 - **AC2 — an X.509 identity, shown as `c2patool` shows it**
   - Given `tests/Fixtures/x509/x509-es256.png` and `x509-ed25519.png`
@@ -99,7 +102,7 @@ COSE and the credential again, without the bounds and checks of SPEC-095.
   - Given `ica-ed25519-pixel.png`, `ica-ed25519-credential-signature.png`
     and `x509-es256-signature.png`
   - When the report is made
-  - Then `data` has the shape of AC1 or AC2, as in `c2patool`, and the
+  - Then `data` has the shape of AC1 (as signed, amendment 1) or AC2, and the
     failure codes are on the assertion as today; the content says nothing
     about validity, the codes do
 
@@ -203,24 +206,57 @@ public function identities(): array;
    Proposal: show the credential as signed, the base64 text, and record the
    difference in `docs/comparison.md`. Turning text into numbers would be a
    rendering of our own, and the bytes it shows were not signed in that form.
+   *Status 2026-12-28:* settled by amendment 1: the credential as signed, decided by Maurice.
+
 2. **Key order of the X.509 `data`** (non-blocker). `c2patool` sorts
    `signature_info`'s keys (`alg`, `cert_serial_number`, `common_name`,
    `issuer`); this verifier's manifest `signature_info` keeps SPEC-015's
    order (`alg`, `issuer`, `common_name`, `cert_serial_number`). Proposal:
    SPEC-015's order, for one shape in one report; JSON objects are
    unordered, and the comparison is by member.
+   *Status 2026-12-28:* as proposed, decided by Maurice with the spec's approval.
+
 3. **Identities in ingredient manifests** (non-blocker). Proposal: in the
    JSON wherever the manifest is listed (as today), and in `identities()`
    for every manifest the report validates them in (the active one and
    those its ingredients reach, as SPEC-021 amendment 8), each with its
    manifest label.
+   *Status 2026-12-28:* as proposed, decided by Maurice with the spec's approval.
+
 4. **The contract** (non-blocker). Two new classes and one method; the
    count goes up by their public members (about 23). It is one more
    reason for the 0.14 minor, which is already a minor.
+   *Status 2026-12-28:* as proposed, decided by Maurice with the spec's approval.
+
 5. **The reader library** (non-blocker). Its SPEC-019 AC2 equivalence test
    compares accessors with the service's report; the identity `data` moves
    towards the service's (`c2pa-rs` writes the same shape). Checked when
    the library takes 0.14, not here.
+   *Status 2026-12-28:* as proposed, decided by Maurice with the spec's approval.
+
+## Amendments
+
+1. **2026-12-28, step 661, measured: `c2patool` shows its own reading, not
+   the credential** (AC1, AC3, Q1; decided by Maurice van Loon, 2026-12-28,
+   "ja, toon de credential zoals ondertekend en bouw 661").
+   - **Measured:** `c2pa-rs` 0.92.1 parses the credential into its own
+     types (`IdentityClaimsAggregationVc`, `ica_credential.rs`) and writes
+     those out again: the first `credentialSubject`'s members
+     (`verifiedIdentities`, `c2paAsset`) lifted beside `@context`, `type`,
+     `issuer`, `validFrom`, `credentialStatus`; keys sorted; hashes as byte
+     values; members its types do not know left out. Where that parse
+     fails, `c2patool` shows the raw bytes (`ica-es256.jpg`, an ES256
+     `did:jwk` credential that is valid here; `ica-empty-role.png` the
+     other way round). Over the run-time ICA files, ours put in that form
+     equals `c2patool`'s in 18; the rest differ in members `c2pa-rs` drops,
+     or where one of the two does not show the credential.
+   - **Decided:** the credential as its issuer signed it, its
+     `credentialSubject` kept, in its order, its hashes in the base64 it
+     holds, every member kept. That is the content itself, not a reading of
+     it; rebuilding `c2pa-rs`'s types would drop what an issuer adds. The
+     difference is recorded in `docs/comparison.md`.
+   - AC1's "equal to `c2patool`'s but for the hashes" is replaced by the
+     comparison in `c2pa-rs`'s form above; Q1 is settled with it.
 
 ## Build order (proposed, each its own step)
 

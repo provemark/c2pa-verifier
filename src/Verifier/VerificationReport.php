@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Provemark\C2paVerifier\Verifier;
 
+use Provemark\C2paVerifier\Cawg\IcaCredentialCheck;
 use Provemark\C2paVerifier\Manifest\ManifestStore;
 use Provemark\C2paVerifier\Report\ValidationResult;
 use Provemark\C2paVerifier\Trust\TrustListIdentity;
@@ -93,6 +94,7 @@ final readonly class VerificationReport
     public function toArray(): array
     {
         $store = $this->store?->toArray() ?? ['active_manifest' => null, 'manifests' => []];
+        $store['manifests'] = self::withIdentities($this->store, $store['manifests']);
         if ($this->signatureInfo !== null && $this->store !== null && is_array($store['manifests']) && is_array($store['manifests'][$this->store->active->label] ?? null)) {
             $store['manifests'][$this->store->active->label]['signature_info'] = $this->signatureInfo;
         }
@@ -109,6 +111,44 @@ final readonly class VerificationReport
         ] + ($this->remoteManifestUrl === null ? [] : ['remote_manifest' => $this->remoteManifestUrl]) + [
             'checks_performed' => $result['checks_performed'],
         ];
+    }
+
+    /**
+     * The manifests of toArray() with each CAWG identity assertion's data shown as c2patool 0.29.1 shows it
+     * (SPEC-097): an identity claims aggregation credential as its verifiable credential, a failing one too, its
+     * failure in the status codes beside it. What cannot be read keeps SPEC-007's rendering.
+     */
+    private static function withIdentities(?ManifestStore $store, mixed $manifests): mixed
+    {
+        if ($store === null || ! is_array($manifests)) {
+            return $manifests;
+        }
+        foreach ($store->manifests as $label => $manifest) {
+            $rendered = $manifests[$label] ?? null;
+            if (! is_array($rendered) || ! is_array($rendered['assertions'] ?? null)) {
+                continue;
+            }
+            $assertions = $rendered['assertions'];
+            foreach ($assertions as $i => $assertion) {
+                $name = is_array($assertion) ? ($assertion['label'] ?? null) : null;
+                if (! is_array($assertion) || ! is_string($name) || ! isset($manifest->assertions[$name])) {
+                    continue;
+                }
+                $base = (string) preg_replace('/__\d+\z/', '', $name);
+                if ($base !== 'cawg.identity' && ! str_starts_with($base, 'cawg.identity.')) {
+                    continue;
+                }
+                $credential = IcaCredentialCheck::shownCredential($manifest->assertions[$name]->data);
+                if ($credential !== null) {
+                    $assertion['data'] = $credential;
+                    $assertions[$i] = $assertion;
+                }
+            }
+            $rendered['assertions'] = $assertions;
+            $manifests[$label] = $rendered;
+        }
+
+        return $manifests;
     }
 
     public function toJson(): string

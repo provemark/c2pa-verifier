@@ -384,6 +384,32 @@ final class IcaCredentialCheck
     }
 
     /**
+     * The verifiable credential of an identity claims aggregation credential, for the report (SPEC-097 AC1, AC3,
+     * AC4): the JSON object of the COSE_Sign1's attached payload as decoded, within MAX_CREDENTIAL_BYTES and
+     * MAX_DEPTH, whatever it holds; whether it holds is for check() to say. Null for any other sig_type, an envelope
+     * that does not parse, a signature that is not a COSE_Sign1, a detached payload, or one that is not one JSON
+     * object: the report then renders the assertion as it renders any CBOR, nothing invented.
+     */
+    public static function shownCredential(mixed $data): ?\stdClass
+    {
+        $ica = self::credentialOf($data);
+        if ($ica === null) {
+            return null;
+        }
+        $cose = self::coseSign1($ica[1]);
+        if (! is_array($cose) || ! $cose[1] instanceof CborBytes || strlen($cose[1]->bytes) > self::MAX_CREDENTIAL_BYTES) {
+            return null;
+        }
+        try {
+            $vc = json_decode($cose[1]->bytes, false, self::MAX_DEPTH, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+
+        return $vc instanceof \stdClass ? $vc : null;
+    }
+
+    /**
      * The `signer_payload` of an identity assertion's CBOR content, decoded again with its maps kept (SPEC-095
      * amendment 11), so that the binding (§8.1.2.6, §8.1.5.3) can tell an array from a map, an empty one too.
      * Null when $cbor is null (the assertion is not one CBOR content box), does not decode, or has no such field:

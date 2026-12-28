@@ -125,6 +125,14 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **Who signed, in the JSON report** (SPEC-097 AC1, AC3, AC4, step 661):
+  the `data` of an identity assertion with an identity claims aggregation
+  credential is now that verifiable credential, as its issuer signed it
+  (`credentialSubject` with `verifiedIdentities` and `c2paAsset`, in its
+  own order), where it was the raw `signature` in base64. A failing one is
+  shown too; its failure is in the status codes beside it. What cannot be
+  read keeps the old rendering. `c2patool` shows its own reading of the
+  credential instead (flattened, sorted); the content is the same.
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,
