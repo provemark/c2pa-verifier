@@ -253,7 +253,8 @@ final readonly class Verifier
                 && str_starts_with($s->url, "self#jumbf=/c2pa/{$manifest}/")) !== [];
         // SPEC-095 amendment 4: the trusted identity claims aggregators, from the "cawg" entries; none without settings
         $icaIssuers = [];
-        foreach ($settings === null ? [] : $settings->anchorSets as $set) {
+        // verify_trust false judges no trust, an issuer's neither (SPEC-014 amendment 1, SPEC-095 amendment 25)
+        foreach ($settings === null || ! $settings->verifyTrust ? [] : $settings->anchorSets as $set) {
             array_push($icaIssuers, ...$set->icaIssuers);
         }
         // a CAWG identity assertion carries a credential of its own; this verifier validates an identity claims

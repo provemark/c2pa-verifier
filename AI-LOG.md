@@ -13508,3 +13508,10 @@ README are where the disclosure lives.
 - Measured: `c2patool` 0.29.1 on the new files (`cawg.ica.valid_from.invalid` for the ICA one; `cawg.x509.time_stamp.trusted` and `credential.trusted` for the X.509 one); the 225 earlier `c2patool` answers for ICA and X.509 unmoved; red first (2 tests); two mutations, one surviving until the explanation was pinned; the corpus before/after at clock 2030-01-01 (3,915 runs a side at three settings: nothing moves; 2,610 at the two TSA settings: only the two new files); `composer check` (2,396 passed, 1 skipped). / Reasoned: that the explanation of step 668 was wrong to say `c2patool` gives no CAWG code for an identity in an ingredient; measured, it does.
 - Decided by Maurice: build 668.
 
+## 2026-12-28 — Step 668 pushed, review findings 2 to 6 (steps 669 to 673)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 668 en doe F2 tm F6".
+- Produced: pushed step 668; step 669 (finding 2): `src/Verifier/Verifier.php`, `tests/Unit/Cawg/IdentityVerifyTrustTest.php`, SPEC-095 amendment 25, `CHANGELOG.md`, `docs/comparison.md`, `notes/step-669-verify-trust-issuer.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1 with `verify_trust` false (both CAWG lists still applied); red first (1 test); the corpus before/after, 5,220 runs a side (only the 32 runs with the list and trust off move, no file state); `composer check` (2,399 passed, 1 skipped).
+- Decided by Maurice: build findings 2 to 6. That `verify_trust` false holds for the ICA list (one meaning for the setting, never `Trusted` with trust judging off) is my reading, put to him in the report after the step.
+

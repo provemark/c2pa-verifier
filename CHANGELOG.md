@@ -125,6 +125,11 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **`verify_trust: false` now holds for an ICA issuer** (SPEC-095
+  amendment 25, step 669): a listed issuer no longer makes the identity
+  `Trusted` when trust is not judged; it is `cawg.ica.untrusted_issuer`,
+  as an X.509 identity already was `cawg.x509.credential.untrusted`.
+  `c2patool` applies the CAWG lists regardless.
 - **An identity in an ingredient manifest is judged at its own manifest's
   time stamp** (SPEC-095 amendment 24, SPEC-096 amendment 8, step 668), as
   `c2patool` does. Before, only the active manifest's trusted time stamp

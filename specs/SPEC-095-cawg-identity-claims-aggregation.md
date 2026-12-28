@@ -1259,12 +1259,30 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       `cawg.x509.time_stamp.*` code for a manifest's stamp (SPEC-096
       amendment 1).
 
+25. **2026-12-28, step 669, `verify_trust` false for an issuer too** (AC2;
+    review finding 2; on Maurice van Loon's word, 2026-12-28, "doe F2 tm
+    F6").
+    - **What went wrong:** `verify_trust: false` (SPEC-014 amendment 1:
+      trust is not judged) left `trusted_ica_issuers` in force, so a listed
+      issuer still gave `cawg.ica.credential_valid` and `Trusted` in
+      `identities()`. An X.509 identity already took no anchor then
+      (SPEC-096 build 3), so the two identity kinds disagreed.
+    - **Now:** with `verify_trust` false no issuer is on a list; a sound
+      credential is `cawg.ica.untrusted_issuer` and `Valid` at most, as an
+      X.509 identity is `cawg.x509.credential.untrusted`.
+    - **`c2patool` 0.29.1, measured:** it applies both CAWG lists whatever
+      `verify_trust` says (`cawg.ica.credential_valid`,
+      `cawg.x509.credential.trusted`). CAWG 1.4 has no such setting; this
+      verifier keeps one meaning for it, and never says `Trusted` where
+      the caller asked for no trust judging. A deliberate difference,
+      named in `docs/comparison.md`.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
 | AC1 (amendment 6)    | `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `bin/make-ica-variants.php`, `src/Verifier/Verifier.php` |
-| AC2 (amendments 4 and 6) | `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Report/ValidationResult.php`, `src/Trust/TrustSettings.php` |
+| AC2 (amendments 4, 6, 25) | `tests/Unit/Cawg/IcaTrustTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php`, `tests/Unit/Cawg/IdentityVerifyTrustTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php`, `src/Report/ValidationResult.php`, `src/Trust/TrustSettings.php` |
 | AC3 (amendments 3 and 6) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/IcaCredentialCheck.php` |
 | AC4 (amendment 8)    | `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `TrustSettings::withDidDocuments()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
 | AC5 (amendments 3 and 8) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/IcaCredentialCheck.php` |
