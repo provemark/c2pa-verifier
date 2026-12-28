@@ -34,7 +34,7 @@ script ended; only the two roots are here. The identity references
 | `x509-ocsp-removed.png` | the same, revoked with the reason removeFromCRL | `Valid` | `Trusted`, also with `x509-cawg-tsa` |
 | `x509-ocsp-nostamp.png` | `x509-es256.png`'s identity, a stapled good response, no time stamp | `Valid` | `Trusted` |
 | `x509-ocsp-revoked-nostamp.png` | the same, revoked | `Valid` | `Trusted` |
-| `x509-ocsp-ca.png` | the same, a stapled response revoking the intermediate (from the root) | `Valid` | `Trusted` |
+| `x509-ocsp-ca.png` | the same, a stapled response revoking the intermediate (from the root); here `Invalid` with `x509-cawg` (`cawg.identity.credential_revoked`, step 679) | `Valid` | `Trusted` |
 | `x509-ingredient.png` | `x509-es256.png` as the `parentOf` ingredient of a plain manifest: the identity in an ingredient manifest (step 667) | `Valid` | `Trusted` |
 | `x509-ingredient-failed-signature.png` | the same, the ingredient's claim signature broken; `c2patool` records that failure in the ingredient assertion, so it is acknowledged | `Valid` | `Trusted` |
 | `x509-ingredient-changed-reference.png` | the same, the hash inside the ingredient's `c2pa.hash.data` changed, an assertion the identity references | `Valid` | `Trusted` |

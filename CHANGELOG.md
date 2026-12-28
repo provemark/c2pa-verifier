@@ -125,6 +125,11 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **A revoked CA in an X.509 identity's chain makes it `Invalid`**
+  (SPEC-096 amendment 11, step 679): `cawg.identity.credential_revoked`
+  beside `cawg.x509.credential.untrusted`, as for a revoked leaf. Before,
+  the file stayed `Valid`. One verdict moves: `x509-ocsp-ca.png` with the
+  CAWG anchor.
 - **Every bad `verifiedIdentities` entry is named** (SPEC-095 amendment 30,
   step 678) in the explanation of `cawg.ica.verified_identities.invalid`,
   not only the first.

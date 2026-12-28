@@ -110,11 +110,15 @@ it('takes a revoked response without a time stamp as revoked at the validation t
         ->and($report->result->state)->toBe(ValidationState::Invalid);
 })->group('SPEC-096');
 
-it('rejects the identity with credential.untrusted when a stapled response revokes a CA of its chain', function (): void {
-    $statuses = spec096OcspReport('x509-ocsp-ca.png', 'cawg')->result->statuses;
+it('rejects the identity when a stapled response revokes a CA of its chain: revoked, and Invalid as for a revoked leaf (amendment 11)', function (): void {
+    $report = spec096OcspReport('x509-ocsp-ca.png', 'cawg');
+    $statuses = $report->result->statuses;
 
-    expect(spec096OcspCodes($statuses))->toBe(['cawg.x509.credential.untrusted', 'cawg.x509.ocsp.skipped', 'cawg.x509.signature.inside_validity', 'cawg.x509.signature.validated'])
-        ->and(spec096OcspExplanation($statuses, StatusCode::CawgX509CredentialUntrusted))->toContain('revoked');
+    expect(spec096OcspCodes($statuses))->toBe(['cawg.identity.credential_revoked', 'cawg.x509.credential.untrusted', 'cawg.x509.ocsp.skipped', 'cawg.x509.signature.inside_validity', 'cawg.x509.signature.validated'])
+        ->and(spec096OcspExplanation($statuses, StatusCode::CawgX509CredentialUntrusted))->toContain('revoked')
+        ->and(spec096OcspExplanation($statuses, StatusCode::CawgIdentityCredentialRevoked))->toContain('Throw-away Intermediate')
+        ->and($report->result->state)->toBe(ValidationState::Invalid)
+        ->and(array_map(static fn ($i): string => $i->state->value, $report->identities()))->toBe(['Invalid']);
 })->group('SPEC-096');
 
 it('reads a response from a certificate-status assertion as a stapled one', function (): void {

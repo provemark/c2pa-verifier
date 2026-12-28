@@ -408,6 +408,20 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     corpus only the three files with an X.509 identity in a failed manifest
     move, and only their codes.
 
+11. **2026-12-28, step 679, a revoked CA is a revoked credential** (AC8;
+    CAWG review A3; decided by Maurice van Loon, 2026-12-28, "ja, neem de
+    voorstellen over": `Invalid`). A stapled response revoking a CA of the
+    identity's chain rejected the identity with
+    `cawg.x509.credential.untrusted` only: a failure that keeps the state at
+    `Valid` at most (decision 5, Q1), while a revoked leaf was
+    `cawg.identity.credential_revoked` and `Invalid`. A revoked CA revokes
+    what it vouched for, so the identity now gets
+    `cawg.identity.credential_revoked` beside `credential.untrusted` (which
+    says why), and the file is `Invalid` (§7.2, §8.2.2.3). `c2patool`
+    0.29.1 checks no CAWG revocation (`Trusted` with `x509-cawg`). Over the
+    corpus one run moves: `x509-ocsp-ca.png` with `x509-cawg`, `Valid` to
+    `Invalid`; its identity was `Invalid` in `identities()` already.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

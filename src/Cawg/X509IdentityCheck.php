@@ -123,7 +123,14 @@ final readonly class X509IdentityCheck
             ...$this->revocation($chain, $trust->code === StatusCode::CawgX509CredentialTrusted, $issuer, $anchored, $rVals, $extra, $stamped, $at ?? time(), $url, $label),
         ];
 
-        if ($envelopeFailed || $manifestFailed || $rejected) {
+        if ($rejected) {
+            // a revoked CA revokes what it vouched for: the identity's own code, a failure, as for a revoked leaf
+            // (§7.2, §8.2.2.3; SPEC-096 amendment 11), beside credential.untrusted, which says why
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityCredentialRevoked, $url, sprintf('the identity in %s was signed with a credential whose chain holds a revoked CA certificate: %s (CAWG 1.4 §7.2, §8.2.2.3)', $label, (string) preg_replace('/^the identity in .*? is rejected: a CA certificate of its chain is revoked \\(CAWG 1\\.4 §8\\.2\\.2\\.3\\): /', '', $trust->explanation ?? '')));
+
+            return $statuses;
+        }
+        if ($envelopeFailed || $manifestFailed) {
             return $statuses;
         }
         foreach ($statuses as $status) {
