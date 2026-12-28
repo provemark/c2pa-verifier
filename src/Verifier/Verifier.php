@@ -6,7 +6,6 @@ namespace Provemark\C2paVerifier\Verifier;
 
 use Provemark\C2paVerifier\Cawg\IcaCredentialCheck;
 use Provemark\C2paVerifier\Cawg\IdentityEnvelopeCheck;
-use Provemark\C2paVerifier\Cawg\IdentityRefusal;
 use Provemark\C2paVerifier\Cawg\X509IdentityCheck;
 use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Container\AviManifestStoreExtractor;
@@ -251,8 +250,8 @@ final readonly class Verifier
             array_push($icaIssuers, ...$set->icaIssuers);
         }
         // a CAWG identity assertion carries a credential of its own; this verifier validates an identity claims
-        // aggregation credential (SPEC-095) and refuses every other, never calling Trusted what it has not looked
-        // at (SPEC-013 amendments 7 and 29). Known by its
+        // aggregation credential (SPEC-095) and an X.509 one (SPEC-096), and names any other sig_type unknown, a
+        // failure (SPEC-095 amendment 21), never calling Trusted what it has not looked at. Known by its
         // base label, an `__n` instance included (amendment 24), in the active manifest and in every manifest the
         // graph reaches (SPEC-021 amendment 8); never scoped to an ingredient, so no record acknowledges it away
         $reached = [$manifestStore->active, ...array_map(static fn (int|string $label): ?Manifest => $manifestStore->manifests[(string) $label] ?? null, array_keys($graph->referenced ?? []))];
@@ -306,11 +305,7 @@ final readonly class Verifier
                             OcspCheck::assertionResponses($manifestStore),   // AC8: certificate-status assertions (§8.2.2.3)
                         ));
                     }
-                    // lifted only where the credential is validated in full (SPEC-095 amendment 5); else kept, its reason named
-                    $reason = IdentityRefusal::reason($manifest, $data);
-                    if ($reason !== null) {
-                        $refusals[] = new ValidationStatus(StatusCode::GeneralError, sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label), sprintf('the assertion %s %s; refused rather than trusted unseen', $label, $reason));
-                    }
+                    // no refusal any more (SPEC-095 amendment 21): an unknown sig_type is named by the envelope check
                 }
             }
         }

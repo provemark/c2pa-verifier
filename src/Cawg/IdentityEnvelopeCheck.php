@@ -27,6 +27,9 @@ use Provemark\C2paVerifier\Report\ValidationStatus;
  */
 final class IdentityEnvelopeCheck
 {
+    /** The sig_types whose credential this verifier validates: SPEC-095 and SPEC-096 */
+    public const SIG_TYPES = ['cawg.identity_claims_aggregation', X509IdentityCheck::SIG_TYPE];
+
     /**
      * @param  list<Manifest>  $reachable  the manifests reached from $manifest through ingredient assertions, at
      *                                     any depth (C2PA 2.4 §18.16); their claims count as $manifest's own does
@@ -45,6 +48,11 @@ final class IdentityEnvelopeCheck
         }
 
         $statuses = [];
+        // the sig_types this verifier validates (1.4 §7.1: a list it MUST keep); any other is named, never refused, and
+        // the rest of the envelope still judged (amendment 21)
+        if (! in_array($assertion->sigType, self::SIG_TYPES, true)) {
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentitySigTypeUnknown, $url, sprintf('%s has the sig_type %s, which this verifier does not know (CAWG 1.4 §7.1)', $label, self::printable($assertion->sigType)));
+        }
         if (! $assertion->padIsZero()) {
             $statuses[] = new ValidationStatus(StatusCode::CawgIdentityPadInvalid, $url, sprintf('%s: pad1 or pad2 holds a byte that is not zero (CAWG 1.4 §6.2)', $label));
         }
@@ -100,6 +108,14 @@ final class IdentityEnvelopeCheck
         }
 
         return $statuses;
+    }
+
+    /** Text from the file for an explanation: printable ASCII only, at most 64 bytes. */
+    private static function printable(string $text): string
+    {
+        $clean = (string) preg_replace('/[^\x20-\x7E]/', '?', $text);
+
+        return strlen($clean) > 64 ? substr($clean, 0, 64).'…' : $clean;
     }
 
     /** An alg for the explanation: absent named so, text from the file printable ASCII only. */

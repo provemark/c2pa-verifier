@@ -641,11 +641,12 @@ it('AC19: a hard binding listed only in gathered_assertions is claim.hardBinding
     expect($control->result->state)->toBe(ValidationState::Trusted);
 })->group('SPEC-013');
 
-it('AC20: a CAWG identity assertion is refused under an instance label too', function (): void {
+it('AC20: a CAWG identity assertion is judged under an instance label too', function (): void {
     // amendment 24: C2PA 2.4 §6.2.2 and §6.4 let a further instance carry `__n`; step 502's probe was Trusted here
     // and is Invalid in c2patool 0.28.3 (assertion.required.missing). bin/make-cawg-variants.php made both files.
+    // Since SPEC-095 amendment 21 (amendment 30 here) its failure is cawg.identity.cbor.invalid, the refusal gone.
     $report = spec020Verify('cawg/cawg-instance.png', 'cawg/throw-away-root.settings.json');
-    $refused = array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::GeneralError));
+    $refused = array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::CawgIdentityCborInvalid));
     $codes = spec013Codes($report);
 
     expect($report->result->state)->toBe(ValidationState::Invalid)

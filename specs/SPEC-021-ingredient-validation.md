@@ -560,6 +560,13 @@ instead, beside the orchestration that already holds those collaborators.
    **Weight A.** No status and no verdict moves; a file that took
    seconds per reference takes one hash per manifest.
 
+10. **2026-12-28, step 659, with SPEC-095 amendment 21.** Amendment 8's
+    rule holds through CAWG's own codes now that no identity assertion is
+    refused: an identity assertion in a reached manifest is judged, its
+    failure (AC13's files: `cawg.identity.cbor.invalid`) not scoped to an
+    ingredient and never acknowledged away, where it was `general.error`.
+    Confirmed by Maurice van Loon, 2026-12-28.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

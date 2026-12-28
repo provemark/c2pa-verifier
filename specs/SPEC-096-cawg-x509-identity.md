@@ -365,6 +365,11 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
    (CAWG 1.4 §5.1.1, §7.1). This holds for `cawg.x509.cose` alike.
    Confirmed by Maurice van Loon, 2026-12-28 ("ja, bouw 658").
 
+6. **2026-12-28, step 659, with SPEC-095 amendment 21.** The shared refusal
+   is removed; an unknown `sig_type` is `cawg.identity.sig_type.unknown`
+   from the shared envelope check (CAWG 1.4 §7.1). Confirmed by Maurice van
+   Loon, 2026-12-28.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

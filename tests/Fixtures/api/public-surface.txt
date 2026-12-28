@@ -74,6 +74,7 @@ Report\StatusCode :: const CawgIdentityCredentialRevoked
 Report\StatusCode :: const CawgIdentityHardBindingIncorrect
 Report\StatusCode :: const CawgIdentityHardBindingMissing
 Report\StatusCode :: const CawgIdentityPadInvalid
+Report\StatusCode :: const CawgIdentitySigTypeUnknown
 Report\StatusCode :: const CawgIdentityTrusted
 Report\StatusCode :: const CawgIdentityWellFormed
 Report\StatusCode :: const CawgX509AlgorithmUnsupported

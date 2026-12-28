@@ -769,6 +769,16 @@ final class ManifestException extends \RuntimeException
     Approved with step 628 by Maurice van Loon, 2026-12-20 ("ja, bouw
     628").
 
+30. **2026-12-28, step 659, with SPEC-095 amendment 21.** No CAWG identity
+    assertion is refused any more: an unknown `sig_type` is
+    `cawg.identity.sig_type.unknown`, one that is not the map of CAWG 1.4
+    §5.2 `cawg.identity.cbor.invalid`, both failures from the envelope
+    check. Amendment 24's rule holds through them: under an instance label
+    (`cawg.identity__1`) the identity is judged as under the plain one, and
+    AC20's file is `Invalid` with `cawg.identity.cbor.invalid` on
+    `cawg.identity__1` where it had `general.error`. Confirmed by Maurice van
+    Loon, 2026-12-28.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

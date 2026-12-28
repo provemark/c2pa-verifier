@@ -118,6 +118,13 @@ verdict and now name what is wrong with it.
   `cawg.identity.hard_binding_incorrect`, a failure. Without it, an
   identity that signed only an ingredient's hash would pass on any file
   with that ingredient. One new status code in the contract (280).
+- **No CAWG identity assertion refused any more** (SPEC-095 amendment 21,
+  SPEC-096 amendment 6, step 659): an unknown `sig_type` is the new
+  `cawg.identity.sig_type.unknown`, a failure, with the rest of the
+  envelope still judged (CAWG 1.4 §7.1); an assertion that is not the map
+  of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
+  beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
+  is not built, by decision. One new status code in the contract (281).
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,

@@ -2,22 +2,26 @@
 
 declare(strict_types=1);
 
-use Provemark\C2paVerifier\Cawg\IdentityRefusal;
+use Provemark\C2paVerifier\Cawg\IdentityEnvelopeCheck;
 use Provemark\C2paVerifier\Cbor\CborBytes;
-use Provemark\C2paVerifier\Cbor\CborTag;
 use Provemark\C2paVerifier\Manifest\Manifest;
+use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Verifier\VerificationReport;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
 /*
- * SPEC-095 AC8 and amendment 5 (SPEC-013 amendment 29): the general.error refusal of a CAWG identity assertion is
- * lifted where this verifier validates the credential in full, and kept, with its reason named, where it does not.
- * The files are c2pa-rs's (tests/Fixtures/cawg-identity/, step 620); the variations are made here, in memory.
+ * SPEC-095 AC8 and AC23 (amendments 5 and 21; SPEC-013 amendment 29): the general.error refusal of a CAWG identity
+ * assertion was lifted step by step where this verifier validates the credential in full, and is gone since step
+ * 659: an unknown sig_type is cawg.identity.sig_type.unknown, an assertion that is not the map of §5.2
+ * cawg.identity.cbor.invalid (CAWG 1.4 §7.1). The files are c2pa-rs's (tests/Fixtures/cawg-identity/, step 620);
+ * the variations are made here, in memory.
  */
 
 const SPEC095_REFUSAL_ICA = 'cawg-identity/claim_aggregation/ica_validation/';
+
+const SPEC095_REFUSAL_VM = 'cawg-identity/validation_method/';
 
 function spec095RefusalReport(string $relative): VerificationReport
 {
@@ -33,6 +37,20 @@ function spec095RefusalGeneral(VerificationReport $report): array
     return array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code->value === 'general.error'));
 }
 
+/** @return list<string> the cawg.identity.* codes of a report, sorted */
+function spec095RefusalIdentityCodes(VerificationReport $report): array
+{
+    $codes = [];
+    foreach ($report->result->statuses as $status) {
+        if (str_starts_with($status->code->value, 'cawg.identity.')) {
+            $codes[] = $status->code->value;
+        }
+    }
+    sort($codes);
+
+    return $codes;
+}
+
 function spec095RefusalManifest(): Manifest
 {
     $store = Corpus::manifestStore(SPEC095_REFUSAL_ICA.'success.jpg') ?? throw new RuntimeException('no store in success.jpg');
@@ -41,72 +59,36 @@ function spec095RefusalManifest(): Manifest
 }
 
 /**
- * success.jpg's identity assertion, as decoded, with $fields added to its signer_payload and $references to its
- * referenced_assertions.
+ * success.jpg's identity assertion, as decoded, with $fields replacing those of its signer_payload.
  *
  * @param  array<string, mixed>  $fields
- * @param  list<array<string, mixed>>  $references
  * @return array<int|string, mixed>
  */
-function spec095RefusalData(array $fields = [], array $references = []): array
+function spec095RefusalData(array $fields = []): array
 {
     $data = spec095RefusalManifest()->assertions['cawg.identity']->data;
     assert(is_array($data));
     $payload = $data['signer_payload'] ?? null;
     assert(is_array($payload));
-    $existing = $payload['referenced_assertions'] ?? null;
-    assert(is_array($existing));
-    $payload['referenced_assertions'] = [...$existing, ...$references];
     $data['signer_payload'] = [...$payload, ...$fields];
 
     return $data;
 }
 
-/** A small CBOR encoder for the test's own COSE_Sign1. */
-function spec095RefusalCbor(mixed $value): string
-{
-    $head = static fn (int $major, int $n): string => match (true) {
-        $n < 24 => pack('C', $major << 5 | $n),
-        $n < 0x100 => pack('CC', $major << 5 | 24, $n),
-        $n < 0x10000 => pack('Cn', $major << 5 | 25, $n),
-        default => pack('CN', $major << 5 | 26, $n),
-    };
-
-    return match (true) {
-        is_int($value) => $value >= 0 ? $head(0, $value) : $head(1, -1 - $value),
-        is_string($value) => $head(3, strlen($value)).$value,
-        $value instanceof CborBytes => $head(2, strlen($value->bytes)).$value->bytes,
-        $value instanceof CborTag => $head(6, $value->number).spec095RefusalCbor($value->value),
-        is_array($value) && array_is_list($value) && $value !== [] => $head(4, count($value)).implode('', array_map(spec095RefusalCbor(...), $value)),
-        is_array($value) => $head(5, count($value)).implode('', array_map(static fn (int|string $k, mixed $v): string => spec095RefusalCbor($k).spec095RefusalCbor($v), array_keys($value), $value)),
-        default => throw new RuntimeException('cannot encode '.get_debug_type($value)),
-    };
-}
-
 /**
- * A COSE_Sign1 around an ICA credential, its signature not a real one (the refusal does not verify it).
- *
- * @param  array<string, mixed>  $extra  members added to the credential
- * @param  array<int|string, mixed>  $unprotected
+ * @param  array<int|string, mixed>  $data
+ * @return list<string>
  */
-function spec095RefusalCose(array $extra = [], array $unprotected = []): CborBytes
+function spec095RefusalEnvelope(array $data): array
 {
-    $credential = [
-        '@context' => ['https://www.w3.org/ns/credentials/v2', 'https://cawg.io/identity/1.1/ica/context/'],
-        'type' => ['VerifiableCredential', 'IdentityClaimsAggregationCredential'],
-        'issuer' => 'did:web:example.org',
-        'validFrom' => '2025-01-01T00:00:00Z',
-        'credentialSubject' => ['verifiedIdentities' => [], 'c2paAsset' => []],
-        ...$extra,
-    ];
-    $protected = spec095RefusalCbor([1 => -8, 3 => 'application/vc']);
-    $payload = (string) json_encode($credential, JSON_UNESCAPED_SLASHES);
+    $codes = array_map(static fn (ValidationStatus $s): string => $s->code->value, (new IdentityEnvelopeCheck)->check(spec095RefusalManifest(), 'cawg.identity', $data));
+    sort($codes);
 
-    return new CborBytes(spec095RefusalCbor(new CborTag(18, [new CborBytes($protected), $unprotected, new CborBytes($payload), new CborBytes(str_repeat("\0", 64))])));
+    return $codes;
 }
 
 // ---------------------------------------------------------------------------
-// Lifted: the verdict is what the checks find
+// Lifted (amendment 5): the verdict is what the checks find
 
 it('AC8 (amendment 5): an ICA credential validated in full is not refused; its own failures make it Invalid', function (string $name): void {
     $report = spec095RefusalReport(SPEC095_REFUSAL_ICA.$name.'.jpg');
@@ -122,62 +104,45 @@ it('AC8 (amendment 5): an ICA credential validated in full is not refused; its o
     'signature_mismatch', 'signer_payload_mismatch', 'valid_from_missing', 'valid_from_in_future', 'valid_until_in_past',
 ])->group('SPEC-095');
 
-it('AC8 (amendment 5): an assertion validated in full has no refusal reason', function (): void {
-    expect(IdentityRefusal::reason(spec095RefusalManifest(), spec095RefusalData()))->toBeNull();
-})->group('SPEC-095');
-
 // ---------------------------------------------------------------------------
-// Kept: what is not validated here, each by name
+// Nothing refused any more (amendment 21): CAWG's own codes
 
-it('AC8 (amendment 5): what is not validated here keeps the refusal, its reason named', function (string $relative, string $named): void {
-    $report = spec095RefusalReport($relative);
-    $general = spec095RefusalGeneral($report);
+it('AC23: an unknown sig_type is cawg.identity.sig_type.unknown, not refused; Invalid, where c2patool names it and keeps Valid', function (): void {
+    $report = spec095RefusalReport(SPEC095_REFUSAL_VM.'invalid_sig_type.jpg');
+    $unknown = array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::CawgIdentitySigTypeUnknown));
+    $oracle = (string) file_get_contents(Corpus::fixtures().'/c2patool/'.SPEC095_REFUSAL_VM.'invalid_sig_type--0.29.1.json');
 
-    expect($general)->toHaveCount(1)
-        ->and($general[0]->url)->toEndWith('/c2pa.assertions/cawg.identity')
-        ->and($general[0]->explanation)->toContain($named)
+    expect(spec095RefusalGeneral($report))->toBe([])
+        ->and(spec095RefusalIdentityCodes($report))->toBe(['cawg.identity.sig_type.unknown'])
+        ->and($unknown[0]->url)->toEndWith('/c2pa.assertions/cawg.identity')
+        ->and($unknown[0]->explanation)->toContain('INVALID.identity.naive_credential')
         ->and($report->result->state->value)->toBe('Invalid');
-})->with([
-    // cawg.x509.cose was here until SPEC-096 validated it (step 646); one with sigTst2 or rVals stays refused (X509TrustTest)
-    // an ICA's sigTst2 was here until amendment 13 validated it (step 651, IcaTimeStampTest)
-    'an unknown sig_type' => ['cawg-identity/validation_method/invalid_sig_type.jpg', 'sig_type'],
-    'an envelope that does not parse' => ['cawg-identity/validation_method/malformed_cbor.jpg', 'does not parse'],
-])->group('SPEC-095');
-
-it('AC14 (amendment 10): an expected_* field is ignored, whatever it holds, not refused (CAWG 1.4 §5.2)', function (string $field, mixed $value): void {
-    expect(IdentityRefusal::reason(spec095RefusalManifest(), spec095RefusalData()))->toBeNull()
-        ->and(IdentityRefusal::reason(spec095RefusalManifest(), spec095RefusalData([$field => $value])))->toBeNull();
-})->with(['expected_partial_claim', 'expected_claim_generator', 'expected_countersigners'])->with(['a hash map' => [['alg' => 'sha256', 'hash' => new CborBytes(str_repeat("\1", 32))]], 'text' => ['anything'], 'null' => [null]])->group('SPEC-095');
-
-it('AC8 (amendment 17): a reference to another identity assertion of the manifest is no longer refused (CAWG 1.4 §5.1.1)', function (string $url): void {
-    $data = spec095RefusalData([], [['url' => $url, 'hash' => new CborBytes(str_repeat("\1", 32))]]);
-
-    expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toBeNull();
-})->with(['self#jumbf=c2pa.assertions/cawg.identity__1', 'self#jumbf=c2pa.assertions/cawg.identity'])->group('SPEC-095');
-
-it('AC8 (amendment 19): a reference into another manifest is no longer refused (CAWG 1.4 §5.1.1)', function (): void {
-    $data = spec095RefusalData([], [['url' => 'self#jumbf=/c2pa/urn:c2pa:an-ingredient/c2pa.assertions/c2pa.actions.v2', 'hash' => new CborBytes(str_repeat("\1", 32))]]);
-
-    expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toBeNull();
+    expect($oracle)->toContain('"code": "cawg.identity.sig_type.unknown"')->toContain('"validation_state": "Valid"');
 })->group('SPEC-095');
 
-it('AC8 (amendments 5, 13 and 14): neither a sigTst2 nor a credentialStatus is refused any more', function (): void {
-    $manifest = spec095RefusalManifest();
-    $with = static function (CborBytes $signature): array {
-        $data = spec095RefusalData();
-        $data['signature'] = $signature;
+it('AC23: an assertion that is not the map of §5.2 is cbor.invalid alone, not refused beside it', function (): void {
+    $report = spec095RefusalReport(SPEC095_REFUSAL_VM.'malformed_cbor.jpg');
 
-        return $data;
-    };
-
-    expect(IdentityRefusal::reason($manifest, $with(spec095RefusalCose())))->toBeNull()
-        ->and(IdentityRefusal::reason($manifest, $with(spec095RefusalCose([], ['sigTst2' => ['tstTokens' => []]]))))->toBeNull()
-        ->and(IdentityRefusal::reason($manifest, $with(spec095RefusalCose(['credentialStatus' => ['type' => 'BitstringStatusListEntry']]))))->toBeNull();
+    expect(spec095RefusalGeneral($report))->toBe([])
+        ->and(spec095RefusalIdentityCodes($report))->toBe(['cawg.identity.cbor.invalid'])
+        ->and($report->result->state->value)->toBe('Invalid');
 })->group('SPEC-095');
 
-it('AC8 (amendment 5): a credential that does not parse is no refusal reason; the check stops on it', function (): void {
-    $data = spec095RefusalData();
-    $data['signature'] = new CborBytes('not CBOR at all');
+it('AC23: beside an unknown sig_type the rest of the envelope is still judged', function (): void {
+    $data = spec095RefusalData(['sig_type' => "cawg.made-up\x07"]);
+    $data['pad1'] = new CborBytes("\0\1");
 
-    expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toBeNull();
+    expect(spec095RefusalEnvelope($data))->toBe(['cawg.identity.pad.invalid', 'cawg.identity.sig_type.unknown']);
+})->group('SPEC-095');
+
+it('AC23: the two sig_types this verifier validates are not unknown', function (string $sigType): void {
+    expect(spec095RefusalEnvelope(spec095RefusalData(['sig_type' => $sigType])))->toBe([]);
+})->with(['cawg.identity_claims_aggregation', 'cawg.x509.cose'])->group('SPEC-095');
+
+it('AC23: the unknown sig_type is named printable in the explanation', function (): void {
+    $statuses = (new IdentityEnvelopeCheck)->check(spec095RefusalManifest(), 'cawg.identity', spec095RefusalData(['sig_type' => "cawg.made-up\x07\u{202E}"]));
+
+    expect($statuses[0]->code)->toBe(StatusCode::CawgIdentitySigTypeUnknown)
+        ->and($statuses[0]->explanation)->toContain('cawg.made-up??')
+        ->and(str_contains($statuses[0]->explanation, "\x07") || str_contains($statuses[0]->explanation, "\u{202E}"))->toBeFalse();
 })->group('SPEC-095');

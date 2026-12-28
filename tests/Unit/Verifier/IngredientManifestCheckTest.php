@@ -414,11 +414,12 @@ it('AC12: the controls — one reference with a wrong hash, and no fault at all 
     ['ingredient-wrong-hash', 'Invalid'],
 ])->group('SPEC-021');
 
-it('AC13: a CAWG identity assertion in a reached manifest is refused, unscoped', function (string $file, string $label): void {
-    // amendment 8: the ingredient manifest is held to SPEC-013 amendment 24's rule; the refusal is not scoped to
-    // an ingredient, so no recorded validationResults can acknowledge it away. bin/make-cawg-variants.php.
+it('AC13: a CAWG identity assertion in a reached manifest is judged, unscoped', function (string $file, string $label): void {
+    // amendment 8: the ingredient manifest is held to SPEC-013 amendment 24's rule; its failure is not scoped to
+    // an ingredient, so no recorded validationResults can acknowledge it away. bin/make-cawg-variants.php. Since
+    // SPEC-095 amendment 21 (amendment 10 here) the failure is cawg.identity.cbor.invalid, the refusal gone.
     $report = spec020Verify("cawg/{$file}.png", 'cawg/throw-away-root.settings.json');
-    $refused = array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::GeneralError));
+    $refused = array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::CawgIdentityCborInvalid));
     $validated = array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->code === StatusCode::IngredientManifestValidated);
     $ingredient = array_keys(array_filter($report->store->manifests ?? [], static fn ($m): bool => $m !== $report->store?->active))[0] ?? '';
 
