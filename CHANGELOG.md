@@ -125,6 +125,10 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **The command reads every named file with a bound** (SPEC-019
+  amendment 7, step 673): `/dev/zero` given to `--settings`,
+  `--trust-list`, `--did-document` or `--status-list` exhausted PHP's
+  memory (exit 255); now exit 2, naming the bound.
 - **A status list is read once per credential** (SPEC-095 amendment 26,
   step 672): many `credentialStatus` entries naming one list each
   verified and decompressed it again (0.27 s for 300 entries and 2 MB).

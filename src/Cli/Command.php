@@ -28,6 +28,9 @@ use Provemark\C2paVerifier\Verifier\Verifier;
  */
 final readonly class Command
 {
+    /** The most a settings file or a trust list may hold here (step 673); the C2PA trust list is far below it. */
+    private const int MAX_READ_BYTES = 16_777_216;
+
     public const string USAGE = "Usage: c2pa-verify [--settings <path> [--did-document <path>]... [--status-list <url>=<path>]...] [--text] [--ml-dsa] [--] <file>\n"
         ."  Prints the verification report as JSON on standard output.\n"
         ."  --settings <path>  trust settings in c2patool's JSON shape (anchors, EKUs, allowed list)\n"
@@ -274,7 +277,7 @@ final readonly class Command
 
                         return 2;
                     }
-                    $document = $this->read($path);
+                    $document = $this->read($path, TrustSettings::MAX_DID_DOCUMENT_BYTES);
                     if (is_array($document)) {
                         fwrite($stderr, self::shown(sprintf("Error: cannot read DID document %s: %s\n", $path, $document['reason'])));
 
@@ -300,7 +303,7 @@ final readonly class Command
 
                         return 2;
                     }
-                    $list = $this->read($path);
+                    $list = $this->read($path, TrustSettings::MAX_STATUS_LIST_BYTES);
                     if (is_array($list)) {
                         fwrite($stderr, self::shown(sprintf("Error: cannot read status list %s: %s\n", $path, $list['reason'])));
 
@@ -469,11 +472,14 @@ final readonly class Command
     }
 
     /**
-     * Read the settings file whole (a small JSON document, SPEC-014 bounds the certificates).
+     * Read a file the caller named, whole but never past $max bytes: a settings file or a trust list
+     * (MAX_READ_BYTES), a DID document or a status list (their own bounds). A device such as /dev/zero
+     * has no size to check first, so the bound is in the read itself (step 673).
      *
+     * @param  positive-int  $max
      * @return string|array{reason: string}
      */
-    private function read(string $path): string|array
+    private function read(string $path, int $max = self::MAX_READ_BYTES): string|array
     {
         $local = self::local($path);
         if ($local === null) {
@@ -489,9 +495,12 @@ final readonly class Command
             return true;
         });
         try {
-            $json = file_get_contents($local);
+            $json = file_get_contents($local, false, null, 0, $max + 1);
         } finally {
             restore_error_handler();
+        }
+        if (is_string($json) && strlen($json) > $max) {
+            return ['reason' => sprintf('over the %d bytes this command reads', $max)];
         }
 
         return $json === false ? ['reason' => $reason] : $json;

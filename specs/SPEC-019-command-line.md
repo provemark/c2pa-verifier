@@ -401,6 +401,18 @@ files could disagree and the command would have to pick one.
 6. **2026-12-28, step 654, with SPEC-095 amendment 16** — `--status-list <url>=<path>`, repeatable: a bitstring status list credential the caller fetched, given under the URL it names and passed through `TrustSettings::withStatusLists()`. The argument is split at its last `=`, as a URL may hold one. Only with `--settings`, as `--did-document`; without it, without `=`, or with one URL twice, a usage fault. A file over 1,048,576 bytes is refused before it is read, a list the settings refuse is exit 2 with the reason. Confirmed by Maurice van Loon, 2026-12-28 ("ja, bouw 654 met de URL door de aanroeper genoemd").
    - **AC19 — a status list on the command line**: with `--settings` and `--status-list`, SPEC-095's `ica-status.png` is `Trusted` with `cawg.ica.credential.not_revoked` for the list with its bit unset, exit 0, and `cawg.ica.credential.revoked` for the other; without `--settings`, without `=` or unreadable it is exit 2 naming the fault.
 
+7. **2026-12-28, step 673, every file read with a bound** (AC9; CAWG
+   review finding 6; on Maurice van Loon's word, 2026-12-28, "doe F2 tm
+   F6"). The size checks of amendments 5 and 6 asked `filesize()` of a
+   regular file only; a device such as `/dev/zero` has no size, and was
+   then read whole: PHP's memory ran out and the command ended in a fatal
+   error (exit 255, measured with `memory_limit` 128M), for `--settings`,
+   `--trust-list`, `--did-document` and `--status-list` alike (the first
+   two older than CAWG). Now the read itself is bounded: 65,536 bytes for
+   a DID document, 1,048,576 for a status list, 16,777,216 for a settings
+   file or a trust list (the C2PA trust list is far below it). Past it,
+   exit 2 with "over the N bytes this command reads".
+
 ## Traceability
 
 

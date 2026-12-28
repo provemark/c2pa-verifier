@@ -1,2 +1,2 @@
 
-| 672 | 2026-12-28 | **Review finding 5: a status list read once per credential** (SPEC-095 amendment 26). Each entry verified and decompressed its list again: 300 entries and a 2 MB list took 0.27 s per credential; now once, the index per entry. Verdicts unchanged | [`notes/step-672-status-list-once.md`](notes/step-672-status-list-once.md) |
+| 673 | 2026-12-28 | **Review finding 6: every file the command names read with a bound** (SPEC-019 amendment 7). `/dev/zero` for `--settings`, `--trust-list`, `--did-document` or `--status-list` exhausted PHP's memory (exit 255, measured); now exit 2 naming the bound (64 KiB, 1 MiB, 16 MiB) | [`notes/step-673-bounded-reads.md`](notes/step-673-bounded-reads.md) |
