@@ -58,6 +58,17 @@ final class HardBindings
         return array_values(array_filter($manifest->assertionStore->superboxes(), static fn (Superbox $box): bool => self::isHardBinding($box->description->label)));
     }
 
+    /**
+     * The absolute URI of every hard binding in the manifest, in store order: what a CAWG identity
+     * assertion must reference (SPEC-095 amendment 20).
+     *
+     * @return list<string>
+     */
+    public static function uris(Manifest $manifest): array
+    {
+        return array_map(static fn (Superbox $box): string => sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $box->description->label), self::in($manifest));
+    }
+
     /** "c2pa.hash.data at 32831, c2pa.hash.data__1 at 33026": for an explanation. */
     public static function describe(Superbox ...$boxes): string
     {

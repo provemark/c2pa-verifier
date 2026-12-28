@@ -49,6 +49,13 @@ declare(strict_types=1);
  *   ica-ingredient-deep.png    G's c2pa.actions.v2 as G's claim lists it (an ingredient of the ingredient)
  *   ica-ingredient-hash.png    M's c2pa.actions.v2 with another hash
  *   ica-ingredient-absent.png  an assertion of a manifest the store does not hold
+ * Step 658 (SPEC-095 amendment 20, AC22): the specific hard binding (CAWG 1.4 §5.1.1, C2PA §15.12):
+ *   ica-update.png             an update manifest; the identity references its parent's c2pa.hash.data
+ *   ica-update-none.png        an update manifest; the identity references its own c2pa.actions.v2, no hard binding
+ *   ica-binding-ingredient.png a standard manifest; the identity references only its ingredient M's c2pa.hash.data
+ *   ica-binding-both.png       a standard manifest; its own c2pa.hash.data and M's
+ *   ica-update-ingredient.png  a standard manifest whose parentOf ingredient is ica-update.png's: the identity sits in
+ *                              an ingredient's update manifest, so its hard binding is found from there, not the active
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
@@ -72,6 +79,7 @@ use Provemark\C2paVerifier\Container\PngManifestStoreExtractor;
 use Provemark\C2paVerifier\Cose\CoseSign1;
 use Provemark\C2paVerifier\Jumbf\JumbfParser;
 use Provemark\C2paVerifier\Jumbf\Superbox;
+use Provemark\C2paVerifier\Manifest\HashedUri;
 use Provemark\C2paVerifier\Manifest\Manifest;
 use Provemark\C2paVerifier\Manifest\ManifestGraph;
 use Provemark\C2paVerifier\Manifest\ManifestStore;
@@ -160,6 +168,17 @@ function icSignWithParent(string $keys, string $tool, string $source, string $pa
         'assertions' => [['label' => IC_PLACEHOLDER, 'data' => ['pad' => str_repeat('x', 4000)]]],
     ], JSON_UNESCAPED_SLASHES));
     icRun(icSh($tool, $source, '-m', "{$keys}/m1.json", '-p', $parent, '-o', $out, '-f'));
+}
+
+/** $source (signed) given an update manifest with the placeholder assertion: no hard binding of its own (step 658). */
+function icSignUpdate(string $keys, string $tool, string $source, string $out): void
+{
+    file_put_contents("{$keys}/mu.json", (string) json_encode([
+        'alg' => 'es256', 'private_key' => "{$keys}/signer.pk8", 'sign_cert' => "{$keys}/signer-chain.pem",
+        'claim_generator_info' => [['name' => 'c2pa-verifier ica probes', 'version' => '1']],
+        'assertions' => [['label' => IC_PLACEHOLDER, 'data' => ['pad' => str_repeat('x', 4000)]]],
+    ], JSON_UNESCAPED_SLASHES));
+    icRun(icSh($tool, $source, '-m', "{$keys}/mu.json", '--update', '-o', $out, '-f'));
 }
 
 /** $source signed with two placeholder assertions, which c2patool labels cawg.identitx and cawg.identitx__1. */
@@ -368,8 +387,10 @@ function icToken(string $keys, string $data, bool $withCert): string
  * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
  * @param  array<string, string>|null  $status
  * @param  list<array{0: string, 1: string}>  $more  url and hash of each reference beyond the hard binding (step 657)
+ * @param  array{0: string, 1: string}|false|null  $hardBinding  null: the claim's own c2pa.hash.data; url and hash: that one
+ *                                                               instead; false: no hard binding (step 658)
  */
-function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false, bool $expectedFields = false, bool $emptyContainers = false, bool $emptyRole = false, ?Closure $header = null, string $validFrom = '2025-12-20T00:00:00Z', ?array $status = null, array $more = []): string
+function icReplace(string $file, array $issuer, string $key, bool $breakCredential = false, bool $expectedFields = false, bool $emptyContainers = false, bool $emptyRole = false, ?Closure $header = null, string $validFrom = '2025-12-20T00:00:00Z', ?array $status = null, array $more = [], array|false|null $hardBinding = null): string
 {
     [$manifest, $store] = icManifest($file);
     $payload = null;
@@ -387,16 +408,20 @@ function icReplace(string $file, array $issuer, string $key, bool $breakCredenti
         throw new RuntimeException('the placeholder is not one CBOR content box');
     }
 
-    // the hard binding, as the claim lists it (§5.1.1: the same url, alg and hash)
+    // the hard binding, as the claim lists it (§5.1.1: the same url, alg and hash); step 658: another, or none
     $binding = null;
     foreach ($manifest->claim->createdAssertions as $uri) {
         if (str_ends_with($uri->url, '/c2pa.hash.data')) {
             $binding = $uri;
         }
     }
-    if ($binding === null) {
+    if (is_array($hardBinding)) {
+        $binding = new HashedUri($hardBinding[0], new CborBytes($hardBinding[1]), null);
+    }
+    if ($binding === null && $hardBinding !== false) {
         throw new RuntimeException('no c2pa.hash.data in the claim');
     }
+    $binding ??= new HashedUri('', new CborBytes(''), null);
     $reference = ['url' => $binding->url, 'hash' => new CborBytes($binding->hash->bytes)];
     if ($binding->alg !== null) {
         $reference['alg'] = $binding->alg;
@@ -406,8 +431,7 @@ function icReplace(string $file, array $issuer, string $key, bool $breakCredenti
         $jsonReference['alg'] = $binding->alg;
     }
     // step 657: references beyond the hard binding, each url and hash as given (no alg, as the claims write them)
-    $references = [$reference];
-    $jsonReferences = [$jsonReference];
+    [$references, $jsonReferences] = $hardBinding === false ? [[], []] : [[$reference], [$jsonReference]];
     foreach ($more as [$url, $hash]) {
         $references[] = ['url' => $url, 'hash' => new CborBytes($hash)];
         $jsonReferences[] = ['url' => $url, 'hash' => base64_encode($hash)];
@@ -675,6 +699,36 @@ foreach ([
     file_put_contents("{$dir}/{$name}", icReplace($pi, $ed25519, $key, more: $more));
 }
 
+// the specific hard binding (step 658)
+$hashDataOf = static function (Manifest $m): array {
+    foreach ($m->claim->createdAssertions as $uri) {
+        if (str_ends_with($uri->url, '/c2pa.hash.data')) {
+            return [sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/c2pa.hash.data', $m->label), $uri->hash->bytes];
+        }
+    }
+    throw new RuntimeException("no c2pa.hash.data in {$m->label}");
+};
+file_put_contents("{$dir}/ica-binding-ingredient.png", icReplace($pi, $ed25519, $key, hardBinding: $hashDataOf($mManifest)));
+file_put_contents("{$dir}/ica-binding-both.png", icReplace($pi, $ed25519, $key, more: [$hashDataOf($mManifest)]));
+icSignPlain($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/s.png", null);
+icSignUpdate($keys, $tool, "{$keys}/s.png", "{$keys}/u.png");
+$u = (string) file_get_contents("{$keys}/u.png");
+[$updateManifest, $uStore] = icManifest($u);
+$uTree = ManifestStore::fromTree((new JumbfParser)->parse($uStore));
+if (! $updateManifest->isUpdateManifest || count($uTree->manifests) !== 2) {
+    throw new RuntimeException('not an update manifest over one standard manifest');
+}
+$standard = null;
+foreach ($uTree->manifests as $other) {
+    if ($other->label !== $updateManifest->label) {
+        $standard = $other;
+    }
+}
+assert($standard instanceof Manifest);
+file_put_contents("{$dir}/ica-update.png", icReplace($u, $ed25519, $key, hardBinding: $hashDataOf($standard)));
+file_put_contents("{$dir}/ica-update-none.png", icReplace($u, $ed25519, $key, hardBinding: false, more: [$actionsOf($updateManifest)]));
+icSignPlain($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$dir}/ica-update-ingredient.png", "{$dir}/ica-update.png");
+
 // two identity assertions in one manifest (step 655)
 icSignTwo($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/p2.png");
 foreach (['ica-two.png' => 'sound', 'ica-two-hash.png' => 'hash', 'ica-two-cycle.png' => 'cycle'] as $name => $mode) {
@@ -694,7 +748,7 @@ foreach (['ica-unlisted' => $base, 'ica-listed' => $listed, 'ica-listed-tsa' => 
 }
 
 // ---- the oracle ----
-foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png', 'ica-two.png', 'ica-two-hash.png', 'ica-two-cycle.png', 'ica-ingredient.png', 'ica-ingredient-deep.png', 'ica-ingredient-hash.png', 'ica-ingredient-absent.png'] as $name) {
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png', 'ica-two.png', 'ica-two-hash.png', 'ica-two-cycle.png', 'ica-ingredient.png', 'ica-ingredient-deep.png', 'ica-ingredient-hash.png', 'ica-ingredient-absent.png', 'ica-update.png', 'ica-update-none.png', 'ica-binding-ingredient.png', 'ica-binding-both.png', 'ica-update-ingredient.png'] as $name) {
     foreach (['ica-unlisted', 'ica-listed', 'ica-listed-tsa'] as $settings) {
         $lines = [];
         exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);

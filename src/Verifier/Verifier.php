@@ -264,7 +264,13 @@ final readonly class Verifier
                     $data = $manifest->assertions[$label]->data;
                     // the claims its ingredients reach count as its own (SPEC-095 amendment 19, CAWG 1.4 §5.1.1)
                     $below = $graph === null ? [] : array_values(array_filter(array_map(static fn (string $l): ?Manifest => $manifestStore->manifests[$l] ?? null, $graph->below($manifest->label))));
-                    $envelope = (new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data, $below);
+                    // the specific hard binding of §15.12 for the identity's own manifest (amendment 20): a standard
+                    // manifest's own; an update manifest's from the first standard manifest up its parentOf chain
+                    $bound = $manifest->isUpdateManifest
+                        ? ($graph === null ? null : UpdateManifestCheck::bindingManifest($manifestStore, $graph->ingredients, self::hasOwnHardBinding(...), $manifest->label))
+                        : $manifest;
+                    $hardBindings = $bound === null ? [] : HardBindings::uris($bound);
+                    $envelope = (new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data, $below, $hardBindings);
                     array_push($refusals, ...$envelope);
                     // an ICA credential, checked in full (SPEC-095 amendments 2–4)
                     $ica = IcaCredentialCheck::credentialOf($data);

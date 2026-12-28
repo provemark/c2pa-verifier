@@ -71,6 +71,7 @@ Report\StatusCode :: const CawgIdentityAssertionDuplicate
 Report\StatusCode :: const CawgIdentityAssertionMismatch
 Report\StatusCode :: const CawgIdentityCborInvalid
 Report\StatusCode :: const CawgIdentityCredentialRevoked
+Report\StatusCode :: const CawgIdentityHardBindingIncorrect
 Report\StatusCode :: const CawgIdentityHardBindingMissing
 Report\StatusCode :: const CawgIdentityPadInvalid
 Report\StatusCode :: const CawgIdentityTrusted

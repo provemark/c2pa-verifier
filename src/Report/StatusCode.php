@@ -122,6 +122,7 @@ enum StatusCode: string
     case CawgIdentityAssertionMismatch = 'cawg.identity.assertion.mismatch';
     case CawgIdentityAssertionDuplicate = 'cawg.identity.assertion.duplicate';
     case CawgIdentityHardBindingMissing = 'cawg.identity.hard_binding_missing';
+    case CawgIdentityHardBindingIncorrect = 'cawg.identity.hard_binding_incorrect';   // SPEC-095 amendment 20
     // SPEC-095 amendment 2: the ICA credential (CAWG Identity Assertion 1.4 §8.1.5.6)
     case CawgIcaInvalidCoseSign1 = 'cawg.ica.invalid_cose_sign1';
     case CawgIcaInvalidAlg = 'cawg.ica.invalid_alg';

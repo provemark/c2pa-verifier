@@ -30,9 +30,12 @@ final class IdentityEnvelopeCheck
     /**
      * @param  list<Manifest>  $reachable  the manifests reached from $manifest through ingredient assertions, at
      *                                     any depth (C2PA 2.4 §18.16); their claims count as $manifest's own does
+     * @param  list<string>|null  $hardBindings  the absolute URIs of the specific hard binding of C2PA 2.4 §15.12 for
+     *                                           $manifest (amendment 20): a standard manifest's own, an update manifest's
+     *                                           from up its parentOf chain; null: $manifest's own hard bindings
      * @return list<ValidationStatus>
      */
-    public function check(Manifest $manifest, string $label, mixed $data, array $reachable = []): array
+    public function check(Manifest $manifest, string $label, mixed $data, array $reachable = [], ?array $hardBindings = null): array
     {
         $url = sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label);
         try {
@@ -53,10 +56,12 @@ final class IdentityEnvelopeCheck
                 $claimed[$holder->absoluteUri($uri->url)] ??= $uri;
             }
         }
+        $hardBindings ??= HardBindings::uris($manifest);
         $mismatches = [];
         $seen = [];
         $duplicates = [];
-        $binding = false;
+        $specific = [];
+        $other = [];
         foreach ($assertion->referencedAssertions as $reference) {
             $absolute = $manifest->absoluteUri($reference->url);
             $inClaim = $claimed[$absolute] ?? null;
@@ -72,7 +77,14 @@ final class IdentityEnvelopeCheck
                 $duplicates[] = $reference->url;
             }
             $seen[$absolute] = true;
-            $binding = $binding || HardBindings::isHardBinding(self::lastSegment($reference));
+            if (HardBindings::isHardBinding(self::lastSegment($reference))) {
+                // the specific one of §15.12 by its absolute URI (1.4 §5.1.1); its hash is judged above
+                if (in_array($absolute, $hardBindings, true)) {
+                    $specific[] = $reference->url;
+                } else {
+                    $other[] = $reference->url;
+                }
+            }
         }
 
         if ($mismatches !== []) {
@@ -81,8 +93,10 @@ final class IdentityEnvelopeCheck
         if ($duplicates !== []) {
             $statuses[] = new ValidationStatus(StatusCode::CawgIdentityAssertionDuplicate, $url, sprintf('%s references an assertion more than once: %s (CAWG 1.4 §7.1)', $label, implode(', ', $duplicates)));
         }
-        if (! $binding) {
+        if ($specific === [] && $other === []) {
             $statuses[] = new ValidationStatus(StatusCode::CawgIdentityHardBindingMissing, $url, sprintf('%s references no hard binding, so it is not bound to the content (CAWG 1.4 §5.1.1)', $label));
+        } elseif ($other !== []) {
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityHardBindingIncorrect, $url, sprintf('%s references %s, where the hard binding of this asset is %s and no other may be referenced (CAWG 1.4 §5.1.1, C2PA 2.4 §15.12)', $label, implode(', ', $other), $hardBindings === [] ? 'none' : implode(', ', $hardBindings)));
         }
 
         return $statuses;

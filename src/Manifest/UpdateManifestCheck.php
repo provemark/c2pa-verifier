@@ -132,10 +132,12 @@ final readonly class UpdateManifestCheck
      * @param  \Closure(Manifest): bool  $binds  whether a manifest carries a hard binding of any kind; handed in, because
      *                                           the Manifest layer may not depend on Hash (Deptrac). Until amendment 9 it
      *                                           looked for `c2pa.hash.data` alone and passed over every other kind.
+     * @param  string|null  $from  the manifest to start from in place of the active one (SPEC-095 amendment 20: the
+     *                             manifest a CAWG identity assertion is in)
      */
-    public static function bindingManifest(ManifestStore $store, array $ingredients, \Closure $binds): ?Manifest
+    public static function bindingManifest(ManifestStore $store, array $ingredients, \Closure $binds, ?string $from = null): ?Manifest
     {
-        $label = $store->active->label;
+        $label = $from ?? $store->active->label;
         $seen = [];
         while (! array_key_exists($label, $seen)) {
             $seen[$label] = true;

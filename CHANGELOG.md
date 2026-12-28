@@ -109,6 +109,15 @@ verdict and now name what is wrong with it.
   identity's own claim only, so a sound reference is `Trusted` here and
   `Valid` with a mismatch there. Nothing in `referenced_assertions` is
   refused any more.
+- **The specific hard binding** (SPEC-095 amendment 20, SPEC-096
+  amendment 5, step 658): an identity assertion must reference the hard
+  binding that C2PA §15.12 picks for its own manifest, and no other (CAWG
+  1.4 §5.1.1). For a standard manifest that is its own; for an update
+  manifest it is that of the first standard manifest up its `parentOf`
+  chain. Another one, or one beside it, is the new
+  `cawg.identity.hard_binding_incorrect`, a failure. Without it, an
+  identity that signed only an ingredient's hash would pass on any file
+  with that ingredient. One new status code in the contract (280).
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,

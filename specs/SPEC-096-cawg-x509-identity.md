@@ -358,6 +358,13 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
    check finds the reference in that manifest's claim (CAWG 1.4 §5.1.1).
    Confirmed by Maurice van Loon, 2026-12-28 ("ja, bouw 657").
 
+5. **2026-12-28, step 658, with SPEC-095 amendment 20.** The shared envelope
+   check now asks for the specific hard binding of C2PA §15.12, applied to
+   the identity's own manifest, and names
+   `cawg.identity.hard_binding_incorrect` for another one or one beside it
+   (CAWG 1.4 §5.1.1, §7.1). This holds for `cawg.x509.cose` alike.
+   Confirmed by Maurice van Loon, 2026-12-28 ("ja, bouw 658").
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
