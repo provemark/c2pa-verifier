@@ -33,16 +33,12 @@ final class IdentityRefusal
         }
         // the expected_* fields of 1.2 are not refused: 1.4 §5.2 says a validator MUST ignore them (amendment 10);
         // their bytes still count in the binding of signer_payload to the credential (§8.1.5.3)
+        // a reference to another identity assertion of this manifest is judged by the envelope check as any other
+        // (amendment 17; a cycle cannot match the claim); one into another manifest needs the ingredients traced
         $own = sprintf('self#jumbf=/c2pa/%s/', $manifest->label);
         foreach ($assertion->referencedAssertions as $reference) {
-            $absolute = $manifest->absoluteUri($reference->url);
-            if (! str_starts_with($absolute, $own)) {
+            if (! str_starts_with($manifest->absoluteUri($reference->url), $own)) {
                 return 'references an assertion in another manifest, which this verifier does not validate yet (CAWG 1.4 §5.1.1)';
-            }
-            $slash = strrpos($absolute, '/');
-            $last = (string) preg_replace('/__\d+\z/', '', $slash === false ? $absolute : substr($absolute, $slash + 1));
-            if ($last === 'cawg.identity' || str_starts_with($last, 'cawg.identity.')) {
-                return 'references another identity assertion, which this verifier does not validate yet (CAWG 1.4 §5.1.1)';
             }
         }
 

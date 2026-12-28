@@ -149,10 +149,10 @@ it('AC14 (amendment 10): an expected_* field is ignored, whatever it holds, not 
         ->and(IdentityRefusal::reason(spec095RefusalManifest(), spec095RefusalData([$field => $value])))->toBeNull();
 })->with(['expected_partial_claim', 'expected_claim_generator', 'expected_countersigners'])->with(['a hash map' => [['alg' => 'sha256', 'hash' => new CborBytes(str_repeat("\1", 32))]], 'text' => ['anything'], 'null' => [null]])->group('SPEC-095');
 
-it('AC8 (amendment 5): a reference to another identity assertion keeps the refusal (CAWG 1.4 §5.1.1)', function (string $url): void {
+it('AC8 (amendment 17): a reference to another identity assertion of the manifest is no longer refused (CAWG 1.4 §5.1.1)', function (string $url): void {
     $data = spec095RefusalData([], [['url' => $url, 'hash' => new CborBytes(str_repeat("\1", 32))]]);
 
-    expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toContain('another identity assertion');
+    expect(IdentityRefusal::reason(spec095RefusalManifest(), $data))->toBeNull();
 })->with(['self#jumbf=c2pa.assertions/cawg.identity__1', 'self#jumbf=c2pa.assertions/cawg.identity'])->group('SPEC-095');
 
 it('AC8 (amendment 5): a reference into another manifest keeps the refusal (CAWG 1.4 §5.1.1)', function (): void {

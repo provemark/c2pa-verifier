@@ -38,6 +38,11 @@ declare(strict_types=1);
  * Status List 1.0 §2.2), COSE_Sign1 signed by its issuer, 131,072 entries, given by the caller under its URL:
  *   ica-status-good.list.cose     the bit at the entry's index unset
  *   ica-status-revoked.list.cose  the bit set
+ * Step 655 (SPEC-095 amendment 17, AC20): two identity assertions in one manifest, cawg.identity (A) and
+ * cawg.identity__1 (B), each with its own credential of the Ed25519 issuer and the hard binding referenced:
+ *   ica-two.png            B references A with A's url and hash as the claim lists them (CAWG 1.4 §5.1.1)
+ *   ica-two-hash.png       B references A with another hash
+ *   ica-two-cycle.png      A references B and B references A: B holds the hash of an earlier A, A the hash of B
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
@@ -127,6 +132,17 @@ function icSign(string $keys, string $tool, string $source, string $out): void
         'assertions' => [['label' => IC_PLACEHOLDER, 'data' => ['pad' => str_repeat('x', 4000)]]],
     ], JSON_UNESCAPED_SLASHES));
     icRun(icSh($tool, $source, '-m', "{$keys}/m.json", '-o', $out, '-f'));
+}
+
+/** $source signed with two placeholder assertions, which c2patool labels cawg.identitx and cawg.identitx__1. */
+function icSignTwo(string $keys, string $tool, string $source, string $out): void
+{
+    file_put_contents("{$keys}/m2.json", (string) json_encode([
+        'alg' => 'es256', 'private_key' => "{$keys}/signer.pk8", 'sign_cert' => "{$keys}/signer-chain.pem",
+        'claim_generator_info' => [['name' => 'c2pa-verifier ica probes', 'version' => '1']],
+        'assertions' => [['label' => IC_PLACEHOLDER, 'data' => ['pad' => str_repeat('x', 4000)]], ['label' => IC_PLACEHOLDER, 'data' => ['pad' => str_repeat('x', 4000)]]],
+    ], JSON_UNESCAPED_SLASHES));
+    icRun(icSh($tool, $source, '-m', "{$keys}/m2.json", '-o', $out, '-f'));
 }
 
 /** Definite-length CBOR of ints, text, byte strings, tags, lists and maps (an empty array is a map). */
@@ -393,9 +409,13 @@ function icReplace(string $file, array $issuer, string $key, bool $breakCredenti
     if (str_contains($file, IC_PLACEHOLDER)) {
         throw new RuntimeException('the placeholder label is still in the file');
     }
-    $file = icCrc($file);
 
-    // the claim signed again: ES256 over the new Sig_structure, DER turned into R || S
+    return icResign(icCrc($file), $key);
+}
+
+/** The claim of $file signed again with $key: ES256 over the new Sig_structure, DER turned into R || S. */
+function icResign(string $file, string $key): string
+{
     [$manifest] = icManifest($file);
     $signature = $manifest->signatureBytes();
     if (substr($signature, -66, 2) !== "\x58\x40") {
@@ -406,6 +426,88 @@ function icReplace(string $file, array $issuer, string $key, bool $breakCredenti
     icSwap($file, substr($signature, -64), icRs((string) file_get_contents(dirname($key).'/sig'), 32), 1);
 
     return icCrc($file);
+}
+
+/**
+ * Step 655: both placeholders of $file replaced by identity assertions of $issuer, A (cawg.identity) and B
+ * (cawg.identity__1), each referencing the hard binding; then by $mode: "sound" B references A, "hash" B
+ * references A with another hash, "cycle" B references an earlier A and A references B.
+ *
+ * @param  array{0: string, 1: int, 2: Closure(string): string}  $issuer
+ */
+function icReplaceTwo(string $file, array $issuer, string $key, string $mode): string
+{
+    [$manifest, $store] = icManifest($file);
+    $payloads = [];
+    foreach ($manifest->assertionStore->children as $child) {
+        if ($child instanceof Superbox && in_array($child->description->label, [IC_PLACEHOLDER, IC_PLACEHOLDER.'__1'], true)) {
+            $payloads[$child->description->label] = substr($store, $child->offset + 8, $child->length - 8);
+        }
+    }
+    if (! isset($payloads[IC_PLACEHOLDER], $payloads[IC_PLACEHOLDER.'__1'])) {
+        throw new RuntimeException('not two placeholder assertions');
+    }
+    $binding = null;
+    foreach ($manifest->claim->createdAssertions as $uri) {
+        if (str_ends_with($uri->url, '/c2pa.hash.data')) {
+            $binding = $uri;
+        }
+    }
+    if ($binding === null) {
+        throw new RuntimeException('no c2pa.hash.data in the claim');
+    }
+    $prefix = substr($binding->url, 0, (int) strrpos($binding->url, '/') + 1);
+    /** @param list<array{0: string, 1: string}> $extra url and hash of each reference beyond the hard binding */
+    $make = static function (string $payload, array $extra) use ($binding, $issuer): string {
+        $descLength = bU32($payload, 0);
+        $contentLength = bU32($payload, $descLength);
+        if (substr($payload, $descLength + 4, 4) !== 'cbor' || $descLength + $contentLength !== strlen($payload)) {
+            throw new RuntimeException('the placeholder is not one CBOR content box');
+        }
+        $references = [];
+        $json = [];
+        /** @var list<array{0: string, 1: string}> $all */
+        $all = array_merge([[$binding->url, $binding->hash->bytes]], $extra);
+        foreach ($all as [$url, $hash]) {
+            $reference = ['url' => $url, 'hash' => new CborBytes($hash)];
+            $jsonReference = ['url' => $url, 'hash' => base64_encode($hash)];
+            if ($binding->alg !== null) {
+                $reference['alg'] = $binding->alg;
+                $jsonReference['alg'] = $binding->alg;
+            }
+            $references[] = $reference;
+            $json[] = $jsonReference;
+        }
+        $identity = icIdentity(['referenced_assertions' => $references, 'sig_type' => 'cawg.identity_claims_aggregation'], icCredential($issuer, ['referenced_assertions' => $json, 'sig_type' => 'cawg.identity_claims_aggregation']), $contentLength - 8);
+        $description = substr($payload, 0, $descLength);
+        icSwap($description, IC_PLACEHOLDER, IC_LABEL, 1);
+
+        return $description.substr($payload, $descLength, 8).$identity;
+    };
+    [$pa, $pb] = [$payloads[IC_PLACEHOLDER], $payloads[IC_PLACEHOLDER.'__1']];
+    [$urlA, $urlB] = [$prefix.IC_LABEL, $prefix.IC_LABEL.'__1'];
+    if ($mode === 'cycle') {
+        $earlier = $make($pa, [[$urlB, str_repeat("\0", 32)]]);
+        $b = $make($pb, [[$urlA, hash('sha256', $earlier, true)]]);
+        $a = $make($pa, [[$urlB, hash('sha256', $b, true)]]);
+    } else {
+        $a = $make($pa, []);
+        $hashA = hash('sha256', $a, true);
+        if ($mode === 'hash') {
+            $hashA[0] = chr(ord($hashA[0]) ^ 0x01);
+        }
+        $b = $make($pb, [[$urlA, $hashA]]);
+    }
+    foreach ([[$pa, $a], [$pb, $b]] as [$old, $new]) {
+        icSwap($file, $old, $new, 1);
+        icSwap($file, hash('sha256', $old, true), hash('sha256', $new, true), 1);
+    }
+    icSwap($file, 'c2pa.assertions/'.IC_PLACEHOLDER, 'c2pa.assertions/'.IC_LABEL, 2);
+    if (str_contains($file, IC_PLACEHOLDER)) {
+        throw new RuntimeException('a placeholder label is still in the file');
+    }
+
+    return icResign(icCrc($file), $key);
 }
 
 $root = dirname(__DIR__);
@@ -492,6 +594,11 @@ foreach (['good' => false, 'revoked' => true] as $name => $revoked) {
     $listSignature = $ed25519[2](icCbor(['Signature1', new CborBytes($listProtected), new CborBytes(''), new CborBytes($list)]));
     file_put_contents("{$dir}/ica-status-{$name}.list.cose", icCbor(new CborTag(18, [new CborBytes($listProtected), [], new CborBytes($list), new CborBytes($listSignature)])));
 }
+// two identity assertions in one manifest (step 655)
+icSignTwo($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/p2.png");
+foreach (['ica-two.png' => 'sound', 'ica-two-hash.png' => 'hash', 'ica-two-cycle.png' => 'cycle'] as $name => $mode) {
+    file_put_contents("{$dir}/{$name}", icReplaceTwo((string) file_get_contents("{$keys}/p2.png"), $ed25519, $key, $mode));
+}
 icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.jpg', "{$keys}/p.jpg");
 file_put_contents("{$dir}/ica-es256.jpg", icReplace((string) file_get_contents("{$keys}/p.jpg"), $es256, $key));
 
@@ -506,7 +613,7 @@ foreach (['ica-unlisted' => $base, 'ica-listed' => $listed, 'ica-listed-tsa' => 
 }
 
 // ---- the oracle ----
-foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png'] as $name) {
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png', 'ica-two.png', 'ica-two-hash.png', 'ica-two-cycle.png'] as $name) {
     foreach (['ica-unlisted', 'ica-listed', 'ica-listed-tsa'] as $settings) {
         $lines = [];
         exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);

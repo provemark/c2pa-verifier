@@ -336,6 +336,15 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
      The reading of step 648, that it gave them for the manifest's time
      stamp, was reasoned and is wrong; there is no difference.
 
+2. **2026-12-28, step 655, with SPEC-095 amendment 17.** A `cawg.x509.cose`
+   identity that references another identity assertion of its manifest is
+   no longer refused: the refusal is shared with the identity claims
+   aggregation credential, and is lifted for both. The reference is judged
+   by the envelope check as any other (`cawg.identity.assertion.mismatch`
+   when it is not listed so in the claim). A reference into another
+   manifest stays refused. Confirmed by Maurice van Loon, 2026-12-28 ("ja,
+   bouw 655").
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

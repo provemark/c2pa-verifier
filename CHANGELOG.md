@@ -88,6 +88,13 @@ verdict and now name what is wrong with it.
   caller names. A list whose own `id` is another URL is not used. At most 16
   lists, each at most 1 MiB. Nothing is fetched. Four new symbols in the
   contract (279).
+- **An identity that references another identity** (SPEC-095 amendment 17,
+  SPEC-096 amendment 2, step 655): an identity assertion whose
+  `referenced_assertions` names another identity assertion of the same
+  manifest is no longer refused (CAWG 1.4 §5.1.1). The reference is judged
+  as any other against the claim, so a wrong hash is
+  `cawg.identity.assertion.mismatch`. A cycle cannot match the claim, and so
+  it cannot pass. A reference into another manifest is still refused.
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,
