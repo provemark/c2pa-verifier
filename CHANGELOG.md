@@ -133,6 +133,13 @@ verdict and now name what is wrong with it.
   shown too; its failure is in the status codes beside it. What cannot be
   read keeps the old rendering. `c2patool` shows its own reading of the
   credential instead (flattened, sorted); the content is the same.
+- **Who signed an X.509 identity, in the JSON report** (SPEC-097 AC2, AC3,
+  step 662): the `data` of a `cawg.x509.cose` identity is now
+  `signature_info` of its own leaf certificate (`alg`, `issuer`,
+  `common_name`, `cert_serial_number`, as for the claim signer) and
+  `signer_payload`, where it held the raw signature and padding. As
+  `c2patool` shows it, but a failing one is shown too, where `c2patool`
+  shows it raw.
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,

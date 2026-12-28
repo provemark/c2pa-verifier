@@ -8,6 +8,7 @@ use Provemark\C2paVerifier\Cbor\CborTag;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
+use Provemark\C2paVerifier\Verifier\SignatureInfo;
 use Provemark\C2paVerifier\Verifier\VerificationReport;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
@@ -15,7 +16,7 @@ use Provemark\C2paVerifier\Verifier\Verifier;
  * SPEC-097 (step 661): the content of a CAWG identity assertion in the JSON report, as c2patool 0.29.1 shows it.
  * AC1, AC3 and AC4 for the identity claims aggregation credential: its data is the verifiable credential, a failing
  * one too; what cannot be read stays as SPEC-007 renders it. Run-time files of bin/make-ica-variants.php; c2pa-rs's
- * files under tests/Fixtures/cawg-identity/.
+ * files under tests/Fixtures/cawg-identity/. Step 662: AC2–AC4 for X.509 (bin/make-x509-identity-variants.php).
  */
 
 /** Inside every certificate's validity, and a day or more after any file's making */
@@ -256,3 +257,145 @@ it('AC1: every identity is shown, an instance label and one in an ingredient\'s 
     expect($shown($two))->toBe(['active cawg.identity credential', 'active cawg.identity__1 credential'])
         ->and($shown($ingredient))->toBe(['ingredient cawg.identity credential']);
 })->group('SPEC-097');
+
+// ---------------------------------------------------------------------------
+// Step 662: X.509 (AC2, AC3, AC4)
+
+/** c2patool's data for the active manifest's cawg.identity in an x509 file, under x509-cawg.settings.json. */
+function spec097X509Oracle(string $file): mixed
+{
+    $json = json_decode((string) file_get_contents(Corpus::fixtures()."/c2patool/x509/{$file}--x509-cawg--0.29.1.json"), true, 512, JSON_THROW_ON_ERROR);
+    assert(is_array($json));
+    /** @var array<string, mixed> $json */
+
+    return spec097Data($json);
+}
+
+/**
+ * X.509 data as shown here in c2patool's form: signer_payload's hashes as byte values, keys sorted (SPEC-097 Q2:
+ * the order is ours, the comparison by member).
+ *
+ * @param  array<string, mixed>  $data
+ */
+function spec097X509InC2patoolForm(array $data): mixed
+{
+    $payload = $data['signer_payload'] ?? null;
+    assert(is_array($payload) && is_array($payload['referenced_assertions'] ?? null));
+    $references = [];
+    foreach ($payload['referenced_assertions'] as $reference) {
+        assert(is_array($reference) && is_string($reference['hash'] ?? null));
+        $reference['hash'] = array_map('ord', str_split((string) base64_decode($reference['hash'], true)));
+        $references[] = $reference;
+    }
+    $payload['referenced_assertions'] = $references;
+    $data['signer_payload'] = $payload;
+
+    return spec097Sorted($data);
+}
+
+it('AC2: an X.509 identity is shown as signature_info and signer_payload; by member as c2patool shows it', function (string $file): void {
+    $data = spec097Data(spec097Ours(spec097Report("x509/{$file}", 'x509/x509-cawg.settings.json')));
+    assert(is_array($data));
+    /** @var array<string, mixed> $data */
+    expect(array_keys($data))->toBe(['signature_info', 'signer_payload'])
+        ->and(is_array($data['signature_info']) ? array_keys($data['signature_info']) : [])->toBe(['alg', 'issuer', 'common_name', 'cert_serial_number'])
+        ->and(spec097X509InC2patoolForm($data))->toBe(spec097Sorted(spec097X509Oracle($file)));
+})->with(['x509-es256.png', 'x509-ed25519.png', 'x509-es256.jpg'])->group('SPEC-097');
+
+it('AC2: signature_info is the identity\'s own leaf, not the claim signer\'s', function (): void {
+    $json = spec097Ours(spec097Report('x509/x509-es256.png', 'x509/x509-cawg.settings.json'));
+    $data = spec097Data($json);
+    $active = $json['active_manifest'] ?? null;
+    $manifests = $json['manifests'] ?? null;
+    assert(is_array($data) && is_array($data['signature_info']) && is_string($active) && is_array($manifests) && is_array($manifests[$active] ?? null) && is_array($manifests[$active]['signature_info'] ?? null));
+
+    expect($data['signature_info']['common_name'])->toBe('Named Actor (x509 identity, P-256)')
+        ->and($manifests[$active]['signature_info']['common_name'])->toBe('Signer (x509 identity)');
+})->group('SPEC-097');
+
+it('AC3 (amendment 2): an X.509 identity that fails is shown too, where c2patool shows it raw; its failure beside it', function (string $file, string $code): void {
+    $report = spec097Report("x509/{$file}", 'x509/x509-cawg.settings.json');
+    $data = spec097Data(spec097Ours($report));
+    $theirs = spec097X509Oracle($file);
+    $codes = array_map(static fn (ValidationStatus $s): string => $s->code->value, $report->result->statuses);
+
+    expect(is_array($data) ? array_keys($data) : [])->toBe(['signature_info', 'signer_payload'])
+        ->and(is_array($theirs) ? array_keys($theirs) : [])->toContain('signature')
+        ->and($codes)->toContain($code)
+        ->and($report->result->state->value)->toBe('Invalid');
+})->with([
+    'its signature broken' => ['x509-es256-signature.png', 'cawg.x509.signature.mismatch'],
+    'signer_payload changed after signing' => ['x509-es256-payload.png', 'cawg.x509.signature.mismatch'],
+])->group('SPEC-097');
+
+it('AC3: an X.509 identity on changed content is shown, as c2patool shows it', function (): void {
+    $report = spec097Report('x509/x509-es256-pixel.png', 'x509/x509-cawg.settings.json');
+    $data = spec097Data(spec097Ours($report));
+    assert(is_array($data));
+    /** @var array<string, mixed> $data */
+    expect(spec097X509InC2patoolForm($data))->toBe(spec097Sorted(spec097X509Oracle('x509-es256-pixel.png')))
+        ->and($report->result->state->value)->toBe('Invalid');
+})->group('SPEC-097');
+
+it('AC4: an X.509 signature that is not a COSE_Sign1, or whose leaf cannot be read, is rendered as before', function (string $signature): void {
+    $data = spec097IcaData($signature, 'cawg.x509.cose');
+
+    expect(SignatureInfo::ofIdentity($data))->toBeNull();
+})->with([
+    'not CBOR' => ['not CBOR at all'],
+    'no x5chain' => [spec097Cose('payload')],
+    'a leaf that is not a certificate' => [spec097Cbor(new CborTag(18, [new CborBytes(spec097Cbor([1 => -7, 33 => new CborBytes('not DER')])), [], null, new CborBytes(str_repeat("\0", 64))]))],
+])->group('SPEC-097');
+
+it('AC4: an identity claims aggregation credential is not shown as X.509', function (): void {
+    expect(SignatureInfo::ofIdentity(spec097IcaData(spec097Cose('{"issuer": "did:example:1"}'))))->toBeNull();
+})->group('SPEC-097');
+
+it('AC4: a sound X.509 signature under another sig_type is not shown as X.509', function (): void {
+    $store = Corpus::manifestStore('x509/x509-es256.png');
+    assert($store !== null);
+    $data = $store->active->assertions['cawg.identity']->data;
+    assert(is_array($data) && is_array($data['signer_payload'] ?? null));
+    $other = $data;
+    $payload = $data['signer_payload'];
+    $payload['sig_type'] = 'cawg.identity_claims_aggregation';
+    $other['signer_payload'] = $payload;
+
+    expect(SignatureInfo::ofIdentity($data))->not->toBeNull()
+        ->and(SignatureInfo::ofIdentity($other))->toBeNull();
+})->group('SPEC-097');
+
+it('AC2: showing an identity changes its data only; the manifest around it is as rendered before', function (string $file, string $settings): void {
+    $report = spec097Report($file, $settings);
+    $json = spec097Ours($report);
+    $store = $report->store;
+    assert($store !== null);
+    $before = $store->toArray();
+    $blank = static function (mixed $manifests): mixed {
+        if (! is_array($manifests)) {
+            return $manifests;
+        }
+        foreach ($manifests as $label => $manifest) {
+            if (! is_array($manifest)) {
+                continue;
+            }
+            unset($manifest['signature_info']);
+            $assertions = is_array($manifest['assertions'] ?? null) ? $manifest['assertions'] : [];
+            foreach ($assertions as $i => $assertion) {
+                if (is_array($assertion) && str_starts_with(is_string($assertion['label'] ?? null) ? $assertion['label'] : '', 'cawg.identity')) {
+                    $assertion['data'] = null;
+                    $assertions[$i] = $assertion;
+                }
+            }
+            $manifest['assertions'] = $assertions;
+            $manifests[$label] = $manifest;
+        }
+
+        return $manifests;
+    };
+
+    expect($blank($json['manifests'] ?? null))->toBe($blank($before['manifests']));
+})->with([
+    'X.509' => ['x509/x509-es256.png', 'x509/x509-cawg.settings.json'],
+    'ICA' => ['ica/ica-ed25519.png', 'ica/ica-listed.settings.json'],
+])->group('SPEC-097');

@@ -258,6 +258,20 @@ public function identities(): array;
    - AC1's "equal to `c2patool`'s but for the hashes" is replaced by the
      comparison in `c2pa-rs`'s form above; Q1 is settled with it.
 
+2. **2026-12-28, step 662, measured: `c2patool` does not show a failing
+   X.509 identity** (AC3; a correction of fact, the behaviour unchanged).
+   `c2patool` 0.29.1 shows `signature_info` with `signer_payload` only where
+   the identity's own signature verifies: `x509-es256-signature.png` (a bit
+   of the signature flipped) and `x509-es256-payload.png` (`signer_payload`
+   changed after signing) it shows raw; `x509-es256-pixel.png` (the
+   identity sound, the content changed) it shows. AC3 already asks that a
+   failing identity be shown, its failure in the codes beside it, as for an
+   ICA (amendment 1); its words "as in `c2patool`" do not hold for X.509
+   and are read as "as AC2 describes". The certificate shown is the one the
+   identity carries in its `x5chain`; whether its signature holds is in the
+   codes (`cawg.x509.signature.mismatch`). The difference is recorded in
+   `docs/comparison.md`.
+
 ## Build order (proposed, each its own step)
 
 1. AC1, AC3 (ICA part), AC4 (ICA part): the JSON for an ICA.

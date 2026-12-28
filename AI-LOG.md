@@ -13459,3 +13459,10 @@ README are where the disclosure lives.
 - Measured: `c2pa-rs` 0.92.1 `ica_credential.rs` read (the credential parsed into its own types); `c2patool` 0.29.1's recorded `data` against ours over the run-time ICA files (equal in 18 once ours is put in `c2pa-rs`'s form); red on purpose after the rewrite (three mutations caught); JSON report before/after over 1,294 corpus files (only identity `data` moves, in 48); `composer check` (2,341 passed, 1 skipped). / Reasoned: that the credential as signed is the content, and a rebuilt `c2pa-rs` form would drop what an issuer adds.
 - Decided by Maurice: approve SPEC-097 with the five proposals; push 660; show the credential as signed (amendment 1).
 
+## 2026-12-28 — Step 662: an X.509 identity in the JSON report
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 661 en bouw 662".
+- Produced: pushed step 661; `src/Verifier/SignatureInfo.php` (new, internal; the claim signer's `signature_info` moved there from `Verifier`), `src/Verifier/VerificationReport.php`, `src/Verifier/Verifier.php`; `specs/SPEC-097-cawg-identity-in-report.md` (amendment 2); `tests/Unit/Verifier/IdentityReportTest.php`; `CHANGELOG.md`, `docs/comparison.md`, `docs/milestones.md`; `notes/step-662-x509-in-report.md`, `NOTES.md`.
+- Measured: `c2patool` 0.29.1's recorded `data` for the run-time X.509 files (`signature_info` + `signer_payload` in 22, raw in the 2 whose own signature fails); red first (11 tests); four mutations, one survived until a test with a sound X.509 signature under another `sig_type` was added; JSON report before/after over 1,294 corpus files, which found a bug (the manifest replaced by the identity's data, 41 files) that was fixed and pinned by a test; after the fix only identity `data` moves, in 32; `composer check` (2,355 passed, 1 skipped). / Reasoned: that AC3's "as in `c2patool`" does not hold for a failing X.509 identity and is read as "as AC2 describes" (amendment 2).
+- Decided by Maurice: none (amendment 2 records a measured fact; the behaviour is AC3's).
+

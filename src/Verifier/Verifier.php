@@ -329,22 +329,13 @@ final readonly class Verifier
     private function signatureInfo(ManifestStore $manifestStore, TimestampResult $timestamp): ?array
     {
         try {
-            $cose = CoseSign1::ofManifest($manifestStore->active);
-            if ($cose->chain === []) {
-                return null;
-            }
-            $leaf = Certificate::fromDer($cose->chain[0]->bytes);
-        } catch (CoseException|TrustException) {
+            $info = SignatureInfo::of(CoseSign1::ofManifest($manifestStore->active));
+        } catch (CoseException) {
             return null;
         }
-        $alg = match ($cose->alg) {
-            -7 => 'Es256', -35 => 'Es384', -36 => 'Es512',
-            -37 => 'Ps256', -38 => 'Ps384', -39 => 'Ps512',
-            -8 => 'Ed25519',
-            default => sprintf('alg %d', $cose->alg),
-        };
-
-        $info = ['alg' => $alg, 'issuer' => $leaf->organization, 'common_name' => $leaf->subjectCn(), 'cert_serial_number' => $leaf->serialDecimal];
+        if ($info === null) {
+            return null;
+        }
         $time = $timestamp->timeIso();
         if ($time !== null) {
             $info['time'] = $time;

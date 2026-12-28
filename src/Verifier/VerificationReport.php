@@ -115,8 +115,9 @@ final readonly class VerificationReport
 
     /**
      * The manifests of toArray() with each CAWG identity assertion's data shown as c2patool 0.29.1 shows it
-     * (SPEC-097): an identity claims aggregation credential as its verifiable credential, a failing one too, its
-     * failure in the status codes beside it. What cannot be read keeps SPEC-007's rendering.
+     * (SPEC-097): an identity claims aggregation credential as its verifiable credential (as signed, amendment 1),
+     * an X.509 identity as signature_info and signer_payload (AC2), a failing one too, its failure in the status
+     * codes beside it. What cannot be read keeps SPEC-007's rendering.
      */
     private static function withIdentities(?ManifestStore $store, mixed $manifests): mixed
     {
@@ -138,9 +139,19 @@ final readonly class VerificationReport
                 if ($base !== 'cawg.identity' && ! str_starts_with($base, 'cawg.identity.')) {
                     continue;
                 }
-                $credential = IcaCredentialCheck::shownCredential($manifest->assertions[$name]->data);
+                $data = $manifest->assertions[$name]->data;
+                $credential = IcaCredentialCheck::shownCredential($data);
                 if ($credential !== null) {
                     $assertion['data'] = $credential;
+                    $assertions[$i] = $assertion;
+
+                    continue;
+                }
+                // an X.509 identity: its own leaf's signature_info beside signer_payload as rendered (AC2)
+                $info = SignatureInfo::ofIdentity($data);
+                $shown = is_array($assertion['data'] ?? null) ? $assertion['data'] : null;
+                if ($info !== null && $shown !== null && array_key_exists('signer_payload', $shown)) {
+                    $assertion['data'] = ['signature_info' => $info, 'signer_payload' => $shown['signer_payload']];
                     $assertions[$i] = $assertion;
                 }
             }
