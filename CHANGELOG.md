@@ -125,6 +125,9 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **A URL from the file is shown printable** (SPEC-095 amendment 31, step
+  680) in the explanations of the identity envelope check: printable
+  ASCII, at most 256 bytes.
 - **A revoked CA in an X.509 identity's chain makes it `Invalid`**
   (SPEC-096 amendment 11, step 679): `cawg.identity.credential_revoked`
   beside `cawg.x509.credential.untrusted`, as for a revoked leaf. Before,

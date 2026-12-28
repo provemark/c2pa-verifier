@@ -74,23 +74,23 @@ final class IdentityEnvelopeCheck
             $absolute = $manifest->absoluteUri($reference->url);
             $inClaim = $claimed[$absolute] ?? null;
             if ($inClaim === null) {
-                $mismatches[] = sprintf('%s is not in the claim', $reference->url);
+                $mismatches[] = sprintf('%s is not in the claim', self::shownUrl($reference->url));
             } elseif (! hash_equals($inClaim->hash->bytes, $reference->hash->bytes)) {
-                $mismatches[] = sprintf('%s has another hash than the claim\'s', $reference->url);
+                $mismatches[] = sprintf('%s has another hash than the claim\'s', self::shownUrl($reference->url));
             } elseif ($inClaim->alg !== $reference->alg) {
                 // the same url, alg and hash values (1.4 §5.1.1), alg as written: absent is not the claim's own (amendment 18)
-                $mismatches[] = sprintf('%s has the alg %s where the claim has %s', $reference->url, self::alg($reference->alg), self::alg($inClaim->alg));
+                $mismatches[] = sprintf('%s has the alg %s where the claim has %s', self::shownUrl($reference->url), self::alg($reference->alg), self::alg($inClaim->alg));
             }
             if (isset($seen[$absolute])) {
-                $duplicates[] = $reference->url;
+                $duplicates[] = self::shownUrl($reference->url);
             }
             $seen[$absolute] = true;
             if (HardBindings::isHardBinding(self::lastSegment($reference))) {
                 // the specific one of §15.12 by its absolute URI (1.4 §5.1.1); its hash is judged above
                 if (in_array($absolute, $hardBindings, true)) {
-                    $specific[] = $reference->url;
+                    $specific[] = self::shownUrl($reference->url);
                 } else {
-                    $other[] = $reference->url;
+                    $other[] = self::shownUrl($reference->url);
                 }
             }
         }
@@ -104,7 +104,7 @@ final class IdentityEnvelopeCheck
         if ($specific === [] && $other === []) {
             $statuses[] = new ValidationStatus(StatusCode::CawgIdentityHardBindingMissing, $url, sprintf('%s references no hard binding, so it is not bound to the content (CAWG 1.4 §5.1.1)', $label));
         } elseif ($other !== []) {
-            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityHardBindingIncorrect, $url, sprintf('%s references %s, where the hard binding of this asset is %s and no other may be referenced (CAWG 1.4 §5.1.1, C2PA 2.4 §15.12)', $label, implode(', ', $other), $hardBindings === [] ? 'none' : implode(', ', $hardBindings)));
+            $statuses[] = new ValidationStatus(StatusCode::CawgIdentityHardBindingIncorrect, $url, sprintf('%s references %s, where the hard binding of this asset is %s and no other may be referenced (CAWG 1.4 §5.1.1, C2PA 2.4 §15.12)', $label, implode(', ', $other), $hardBindings === [] ? 'none' : implode(', ', array_map(self::shownUrl(...), $hardBindings))));
         }
 
         return $statuses;
@@ -116,6 +116,14 @@ final class IdentityEnvelopeCheck
         $clean = (string) preg_replace('/[^\x20-\x7E]/', '?', $text);
 
         return strlen($clean) > 64 ? substr($clean, 0, 64).'…' : $clean;
+    }
+
+    /** A URL from the file for an explanation: printable ASCII only, at most 256 bytes (SPEC-095 amendment 31). */
+    private static function shownUrl(string $url): string
+    {
+        $clean = (string) preg_replace('/[^\x20-\x7E]/', '?', $url);
+
+        return strlen($clean) > 256 ? substr($clean, 0, 256).'…' : $clean;
     }
 
     /** An alg for the explanation: absent named so, text from the file printable ASCII only. */

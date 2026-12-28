@@ -1351,6 +1351,15 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     joined with `;`, within `MAX_IDENTITIES` (64) entries. The verdict is
     unchanged; over the corpus nothing moves.
 
+31. **2026-12-28, step 680, a URL from the file shown printable** (AC7;
+    CAWG review, a minor finding; on Maurice van Loon's word, 2026-12-28,
+    "en de fix"). The envelope check put a reference's `url`, and the hard
+    binding's, into its explanations as written: control characters and
+    any length. Terminal output is untrusted (SPEC-043), and an explanation
+    reaches callers who print it themselves. Each URL is now printable
+    ASCII, a `?` for any other byte, at most 256 bytes, as the `sig_type`
+    already was. Over the corpus nothing moves.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

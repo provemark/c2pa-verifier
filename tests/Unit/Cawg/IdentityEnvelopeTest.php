@@ -430,3 +430,19 @@ it('AC7 (amendment 12): one role of one character, and no role at all, are the s
     expect(IdentityAssertion::fromData($one)->roles)->toBe(['x'])
         ->and(IdentityAssertion::fromData(spec095EnvelopeData())->roles)->toBe([]);
 })->group('SPEC-095');
+
+it('AC7 (amendment 31): a URL from the file is shown printable in every explanation, bounded', function (): void {
+    $hostile = "self#jumbf=c2pa.assertions/\x1b[31mred\x07".str_repeat('a', 400);
+    $data = spec095EnvelopeData([
+        ['url' => $hostile, 'hash' => new CborBytes(str_repeat("\x01", 32))],
+        ['url' => $hostile, 'hash' => new CborBytes(str_repeat("\x01", 32))],
+        ['url' => "self#jumbf=c2pa.assertions/c2pa.hash.\x1bboxes", 'hash' => new CborBytes(str_repeat("\x01", 32))],
+    ]);
+    $statuses = (new IdentityEnvelopeCheck)->check(spec095EnvelopeManifest(SPEC095_SUCCESS), 'cawg.identity', $data);
+    $text = implode("\n", array_map(static fn (ValidationStatus $s): string => (string) $s->explanation, $statuses));
+
+    expect($statuses)->not->toBe([])
+        ->and(preg_match('/[^\x20-\x7E\n]/', str_replace(['…', '§'], '', $text)))->toBe(0)   // our own § and … aside
+        ->and($text)->toContain('?[31mred?')
+        ->and(strlen($text))->toBeLessThan(2400);
+})->group('SPEC-095');

@@ -1,2 +1,2 @@
 
-| 679 | 2026-12-28 | **Review A3: a revoked CA is a revoked credential** (SPEC-096 amendment 11): `cawg.identity.credential_revoked` beside `credential.untrusted`, `Invalid` as for a revoked leaf. Corpus: one verdict moves, `x509-ocsp-ca.png` with `x509-cawg`, `Valid` to `Invalid` | [`notes/step-679-revoked-ca.md`](notes/step-679-revoked-ca.md) |
+| 680 | 2026-12-28 | **Review, minor: a URL from the file shown printable** (SPEC-095 amendment 31) in the envelope check's explanations, at most 256 bytes. Corpus: nothing moves. The CAWG review's findings are all built | [`notes/step-680-printable-url.md`](notes/step-680-printable-url.md) |
