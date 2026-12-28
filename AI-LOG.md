@@ -13487,3 +13487,10 @@ README are where the disclosure lives.
 - Measured: read CAWG Training and Data Mining Assertion 1.1 and CAWG Metadata Assertion 1.1 (tag `v1.1-final` of each repository); C2PA 2.4 §15.10.3.2.4; `c2pa-rs` 0.92.1 (`assertions/metadata.rs`, `claim/claim_verify.rs` `verify_metadata`, `assertions/labels.rs` `METADATA_LABEL_REGEX`); the corpus (4 files with `cawg.training-mining`, 5 with `c2pa.metadata`, 2 with the C2PA 1.4 `c2pa.training-mining`, none with `cawg.metadata`); our JSON against `c2patool` 0.29.1's for `C_with_CAWG_data.jpg`. / Reasoned: that inventing a check would depart from the specification and from `c2pa-rs`.
 - Decided by Maurice: document only; no `trainingMining()` accessor.
 
+## 2026-12-28 — Step 666: the second issuer list of CAWG §8.1.5.1
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 665 en leg §8.1.5.1 uit"; then "ja, leg amendment 22 vast in 666".
+- Produced: pushed step 665; `specs/SPEC-095-cawg-identity-claims-aggregation.md` (amendment 22, the out-of-scope line), `docs/comparison.md`, `docs/milestones.md`; `notes/step-666-second-issuer-list.md`, `NOTES.md`.
+- Measured: read CAWG 1.4 §8.1.5.1 and §8.1.5.2.3; `c2pa-rs` 0.92.1 `identity/claim_aggregation/ica_signature_verifier.rs` (`check_issuer_trust`: `trusted_ica_issuers` only, fragment stripped); our `IcaCredentialCheck` (exact comparison, an issuer with `#` is not a DID). / Reasoned: that CAWG 1.4 defines no tracing mechanism, and that its absence only trusts fewer issuers.
+- Decided by Maurice: record the second list as not built (SPEC-095 amendment 22).
+

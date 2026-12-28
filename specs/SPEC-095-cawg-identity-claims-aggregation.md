@@ -123,7 +123,8 @@ an assertion that uses it keeps today's refusal, `general.error`)
   1.3; ignored since amendment 10 (AC14).
 - References to assertions in ingredient manifests, and identity assertions
   that reference other identity assertions (§5.1.1).
-- A trusted *issuer of aggregators* (the second list in §8.1.5.1).
+- A trusted *issuer of aggregators* (the second list in §8.1.5.1): CAWG 1.4
+  defines no way to trace a DID to one (amendment 22).
 - Checking the credential against its JSON schema (§8.1.5.2.8, RECOMMENDED).
 - Any DID method other than `did:jwk` and `did:web`, and fetching anything.
 - Putting the identity in the report beyond the status codes and their
@@ -1166,6 +1167,32 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       one by one already (amendments 2, 3, 13, 14). Maurice's decision of
       2026-12-28, to keep the remaining CAWG work short.
     - One new status code, a failure; contract 281.
+
+22. **2026-12-28, step 666, the second list of §8.1.5.1 is not built**
+    (decided by Maurice van Loon, 2026-12-28, "ja, leg amendment 22 vast in
+    666"). Docs only.
+    - **What 1.4 says:** §8.1.5.1 has the validator keep two lists, "direct
+      issuers of identity claims aggregation" and "trust anchors (issuers
+      of identity claims aggregator credentials)"; §8.1.5.2.3 asks that
+      "the issuer's DID is present or can be traced to its preconfigured
+      list of trustable entities", else `cawg.ica.untrusted_issuer`.
+    - **What it does not say:** how a DID is traced to an anchor. The
+      credential has no member that carries the aggregator's own
+      credential, a DID has no chain as a certificate has, and §8.1.5.1
+      itself notes that the working group "has not provided guidance about
+      which identity claims aggregators to consider trusted".
+    - **`c2pa-rs` 0.92.1** keeps the first list only
+      (`IcaSignatureVerifier::check_issuer_trust`, `trusted_ica_issuers` of
+      a `"cawg"` anchor entry), as amendment 4 does here.
+    - **Why it is safe:** without the second list fewer issuers are
+      trusted, never more. An issuer not on the first list is
+      `untrusted_issuer`, a failure that keeps the state at `Valid` at most
+      (amendment 4).
+    - **Later:** when CAWG defines a mechanism, it gets its own spec.
+    - **Noted for the CAWG review, unchanged here:** `c2pa-rs` strips a
+      `#fragment` from the issuer before the comparison; here an issuer
+      with one is not a DID (DID syntax has no `#`) and is
+      `cawg.ica.invalid_issuer`. Not in the corpus.
 
 ## Traceability
 
