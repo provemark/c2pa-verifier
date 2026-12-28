@@ -300,6 +300,16 @@ public function identities(): array;
      verifier reads (an ICA or X.509 one, as AC1 and AC2 show it), else
      null or empty.
 
+4. **2026-12-28, step 670, a credential no report can encode** (AC1;
+   review finding 3, a crash; on Maurice van Loon's word, 2026-12-28, "doe
+   F2 tm F6"). A number past a float's range (`1e400`) is valid JSON (RFC
+   8259 §6 sets no range) and decodes to `INF`, which `json_encode`
+   refuses: `toJson()` threw, and the CLI ended with exit code 2 on such a
+   file. Such a credential is now shown as the assertion holds it, its
+   bytes, as one that does not decode; `identities()` then names no
+   issuer or verified identities for it. Its verdict is unchanged. A CBOR
+   float was already safe (SPEC-007: `Infinity` as text).
+
 ## Build order (proposed, each its own step)
 
 1. AC1, AC3 (ICA part), AC4 (ICA part): the JSON for an ICA.

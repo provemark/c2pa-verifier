@@ -406,7 +406,9 @@ final class IcaCredentialCheck
             return null;
         }
 
-        return $vc instanceof \stdClass ? $vc : null;
+        // a number past a float's range is valid JSON (RFC 8259 §6) but decodes to INF, which no report can encode:
+        // such a credential is shown as the assertion holds it, its bytes (SPEC-097 amendment 4)
+        return $vc instanceof \stdClass && json_encode($vc) !== false ? $vc : null;
     }
 
     /**

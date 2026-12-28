@@ -519,3 +519,14 @@ it('AC5: the state rests on the outcome code, never on the absence of failures a
     'X.509, well-formed and no failure' => ['x509/x509-es256.png', [StatusCode::CawgIdentityWellFormed], 'Valid'],
     'X.509, an ICA issuer not listed' => ['x509/x509-es256.png', [StatusCode::CawgIcaUntrustedIssuer, StatusCode::CawgIdentityWellFormed], 'Invalid'],
 ])->group('SPEC-097');
+
+it('AC1 (amendment 4): a credential holding a number past a float\'s range is not shown decoded, so the report still encodes', function (): void {
+    // 1e400 is valid JSON (RFC 8259 §6 sets no range) and decodes to INF, which json_encode refuses
+    foreach (['{"a":1e400}', '{"a":-1e400}', '{"x":{"y":[1,2,1E999]}}'] as $credential) {
+        expect(IcaCredentialCheck::shownCredential(spec097IcaData(spec097Cose($credential))))->toBeNull();
+    }
+    $shown = IcaCredentialCheck::shownCredential(spec097IcaData(spec097Cose('{"a":1e300,"b":12345678901234567890}')));
+
+    expect($shown)->toBeInstanceOf(stdClass::class)
+        ->and(json_encode($shown))->toBeString();
+})->group('SPEC-097');

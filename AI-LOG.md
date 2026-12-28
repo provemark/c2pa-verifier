@@ -13514,4 +13514,5 @@ README are where the disclosure lives.
 - Produced: pushed step 668; step 669 (finding 2): `src/Verifier/Verifier.php`, `tests/Unit/Cawg/IdentityVerifyTrustTest.php`, SPEC-095 amendment 25, `CHANGELOG.md`, `docs/comparison.md`, `notes/step-669-verify-trust-issuer.md`, `NOTES.md`.
 - Measured: `c2patool` 0.29.1 with `verify_trust` false (both CAWG lists still applied); red first (1 test); the corpus before/after, 5,220 runs a side (only the 32 runs with the list and trust off move, no file state); `composer check` (2,399 passed, 1 skipped).
 - Decided by Maurice: build findings 2 to 6. That `verify_trust` false holds for the ICA list (one meaning for the setting, never `Trusted` with trust judging off) is my reading, put to him in the report after the step.
+- Step 670 (finding 3): `src/Cawg/IcaCredentialCheck.php` (`shownCredential`), a test in `tests/Unit/Verifier/IdentityReportTest.php`, SPEC-097 amendment 4, `CHANGELOG.md`, `notes/step-670-credential-past-float-range.md`, `NOTES.md`. Measured: red first (1 test); a CBOR float already rendered as text (`ManifestStore`, `CrJsonValue`); `composer check` (2,400 passed, 1 skipped).
 
