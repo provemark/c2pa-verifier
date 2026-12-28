@@ -182,11 +182,16 @@ final class IcaCredentialCheck
         if (! is_array($identities) || $identities === []) {
             $fail(StatusCode::CawgIcaVerifiedIdentitiesMissing, 'credentialSubject.verifiedIdentities is missing, not an array, or empty (CAWG 1.4 §8.1.5.4)');
         } else {
+            // every entry that breaks a rule is named, in the one code (SPEC-095 amendment 30); at most MAX_IDENTITIES
+            $faults = [];
             foreach ($identities as $i => $identity) {
                 $fault = self::identityFault($identity);
                 if ($fault !== null) {
-                    $fail(StatusCode::CawgIcaVerifiedIdentitiesInvalid, sprintf('verifiedIdentities[%d] %s (CAWG 1.4 §8.1.2.5, §8.1.5.4)', $i, $fault));
+                    $faults[] = sprintf('verifiedIdentities[%d] %s', $i, $fault);
                 }
+            }
+            if ($faults !== []) {
+                $fail(StatusCode::CawgIcaVerifiedIdentitiesInvalid, implode('; ', $faults).' (CAWG 1.4 §8.1.2.5, §8.1.5.4)');
             }
         }
 

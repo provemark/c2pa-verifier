@@ -438,3 +438,16 @@ it('AC15 (amendment 11): an array matches only an array, a map only an object wi
         ->and(spec095IcaCodes(spec095IcaCose($credential(['a', 'b'])), ['x' => new CborMap([0 => 'a', 1 => 'b'])] + spec095IcaPayload()))->toBe(['cawg.ica.signer_payload.mismatch'])   // {0:,1:} and a list
         ->and(spec095IcaCodes(spec095IcaCose($credential(['a', 'b'])), $kept(['a', 'b'])))->toBe([]);   // a list and a list
 })->group('SPEC-095');
+
+it('AC6 (amendment 30): every verifiedIdentities entry that breaks a rule is named, in one code', function (): void {
+    $good = spec095IcaCredential();
+    $bad = spec095IcaWith($good, 'credentialSubject.verifiedIdentities', [spec095IcaIdentity(), ['type' => ''], spec095IcaIdentity(), ['type' => 'cawg.web_site']]);
+    $statuses = (new IcaCredentialCheck)->check(SPEC095_ICA_URL, 'cawg.identity', spec095IcaPayload(), spec095IcaCose($bad), SPEC095_ICA_AT);
+    $invalid = array_values(array_filter($statuses, static fn (ValidationStatus $s): bool => $s->code->value === 'cawg.ica.verified_identities.invalid'));
+
+    expect($invalid)->toHaveCount(1)
+        ->and($invalid[0]->explanation)->toContain('verifiedIdentities[1]')
+        ->and($invalid[0]->explanation)->toContain('verifiedIdentities[3]')
+        ->and($invalid[0]->explanation)->not->toContain('verifiedIdentities[0]')
+        ->and($invalid[0]->explanation)->not->toContain('verifiedIdentities[2]');
+})->group('SPEC-095');

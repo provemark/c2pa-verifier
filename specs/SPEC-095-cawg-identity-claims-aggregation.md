@@ -1343,6 +1343,14 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     `c2patool` 0.29.1 cannot be asked: it is given no status list, and this
     verifier fetches none. Over the corpus nothing moves (no list given).
 
+30. **2026-12-28, step 678, every bad `verifiedIdentities` entry named**
+    (AC6; CAWG review S6; decided by Maurice van Loon, 2026-12-28, "ja,
+    neem de voorstellen over"). `cawg.ica.verified_identities.invalid` is
+    one code per identity; its explanation named only the first entry that
+    broke a rule of §8.1.2.5, as a code is kept once. It now names each,
+    joined with `;`, within `MAX_IDENTITIES` (64) entries. The verdict is
+    unchanged; over the corpus nothing moves.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

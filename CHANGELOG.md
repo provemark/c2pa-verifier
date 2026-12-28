@@ -125,6 +125,9 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **Every bad `verifiedIdentities` entry is named** (SPEC-095 amendment 30,
+  step 678) in the explanation of `cawg.ica.verified_identities.invalid`,
+  not only the first.
 - **No X.509 success code in a manifest that failed** (SPEC-096
   amendment 10, step 677): `cawg.x509.signature.validated`,
   `credential.trusted` and `inside_validity` are withheld there, as every
