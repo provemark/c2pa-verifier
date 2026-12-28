@@ -125,6 +125,10 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **An X.509 identity's `signer_payload` is found in linear time**
+  (SPEC-096 amendment 9, step 671): many small entries before a large one
+  in the assertion made the search quadratic (about 7 s for 8,000 entries
+  and 8 MB); now 0.014 s.
 - **No crash on a credential holding a number past a float's range**
   (SPEC-097 amendment 4, step 670): `1e400` in an ICA credential made
   `toJson()` throw and the CLI end with exit code 2; such a credential is

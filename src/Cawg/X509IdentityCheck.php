@@ -514,16 +514,16 @@ final readonly class X509IdentityCheck
         $found = null;
         try {
             for ($i = 0; $i < $count; $i++) {
-                [$key, $keyLength] = $decoder->decodePrefix(substr($cbor, $offset));
-                $offset += $keyLength;
-                [, $valueLength] = $decoder->decodePrefix(substr($cbor, $offset));
+                // walked in place: a copy of the rest per pair made this quadratic (step 671)
+                [$key, $offset] = $decoder->decodePrefix($cbor, null, $offset);
+                [, $end] = $decoder->decodePrefix($cbor, null, $offset);
                 if ($key === 'signer_payload') {
                     if ($found !== null) {
                         return null;
                     }
-                    $found = substr($cbor, $offset, $valueLength);
+                    $found = substr($cbor, $offset, $end - $offset);
                 }
-                $offset += $valueLength;
+                $offset = $end;
             }
         } catch (CborException) {
             return null;

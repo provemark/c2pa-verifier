@@ -386,6 +386,14 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
    `x509-ingredient-unstamped.png` as the control
    (`bin/make-x509-identity-variants.php`).
 
+9. **2026-12-28, step 671, `signer_payload` found in linear time** (AC11;
+   review finding 4; on Maurice van Loon's word, 2026-12-28, "doe F2 tm
+   F6"). `signerPayloadBytes` copied the rest of the assertion's content
+   for each key and each value it walked past: 8,000 pairs before an 8 MB
+   value took about 7 s, within every bound an assertion has. The map is
+   now walked in place (`CborDecoder::decodePrefix` takes a start offset):
+   0.014 s on the same input. What it returns is unchanged.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

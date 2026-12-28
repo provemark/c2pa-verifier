@@ -56,16 +56,17 @@ final readonly class CborDecoder
     }
 
     /**
-     * The one data item at the start of $bytes and the offset where it ends; what follows is the
-     * caller's to judge (SPEC-080: c2pa-rs pads its merkle proof boxes to one size with zero bytes).
+     * The one data item at the start of $bytes, or at $at, and the offset where it ends; what follows
+     * is the caller's to judge (SPEC-080: c2pa-rs pads its merkle proof boxes to one size with zero
+     * bytes). $at saves a caller walking many items a copy of the rest for each (step 671).
      *
      * @return array{mixed, int}
      *
      * @throws CborException
      */
-    public function decodePrefix(string $bytes, ?CborBudget $budget = null): array
+    public function decodePrefix(string $bytes, ?CborBudget $budget = null, int $at = 0): array
     {
-        $offset = 0;
+        $offset = $at;
         $value = $this->item($bytes, $offset, 0, $budget ?? new CborBudget);
 
         return [$value, $offset];
