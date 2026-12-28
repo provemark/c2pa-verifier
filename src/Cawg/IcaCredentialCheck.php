@@ -59,6 +59,7 @@ final class IcaCredentialCheck
     public function __construct(
         private readonly SignatureVerifier $signatures = new SignatureVerifier,
         private readonly TimestampCheck $timestamps = new TimestampCheck,
+        private readonly BitstringStatusList $statusLists = new BitstringStatusList,
     ) {}
 
     private const REQUIRED_BY_TYPE = ['cawg.document_verification' => 'name', 'cawg.social_media' => 'username', 'cawg.crypto_wallet' => 'address', 'cawg.web_site' => 'uri'];
@@ -74,9 +75,10 @@ final class IcaCredentialCheck
      * @param  bool  $manifestFailed  whether the C2PA validation failed; then the credential is not interpreted as valid (§9.4.6)
      * @param  array<string, string>  $didDocuments  DID documents the caller gave, keyed by DID (SPEC-095 amendment 7)
      * @param  TrustSettings|null  $settings  the caller's settings, for the TSA anchors of the credential's own time stamp (amendment 13)
+     * @param  array<string, string>  $statusLists  status list credentials the caller gave, keyed by URL (amendment 15)
      * @return list<ValidationStatus>
      */
-    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null, array $trustedIssuers = [], bool $envelopeFailed = false, bool $manifestFailed = false, array $didDocuments = [], ?TrustSettings $settings = null): array
+    public function check(string $url, string $label, mixed $signerPayload, string $signature, int $at, ?int $manifestTime = null, array $trustedIssuers = [], bool $envelopeFailed = false, bool $manifestFailed = false, array $didDocuments = [], ?TrustSettings $settings = null, array $statusLists = []): array
     {
         $codes = [];
         $fail = static function (StatusCode $code, string $why) use (&$codes, $url, $label): void {
@@ -110,7 +112,8 @@ final class IcaCredentialCheck
         [$model, $vc, $subject, $issuer] = $credential;
         $payloadBytes = $payload instanceof CborBytes ? $payload->bytes : '';   // credential() took only a byte string
 
-        // §8.1.5.2.3: the issuer is a DID of a method this verifier resolves
+        // §8.1.5.2.3: the issuer is a DID of a method this verifier resolves; its keys also verify a status list
+        $issuerKeys = null;
         if (preg_match('/\Adid:([a-z0-9]+):([A-Za-z0-9._%:-]*[A-Za-z0-9._%-])\z/', $issuer, $m) !== 1) {
             $fail(StatusCode::CawgIcaInvalidIssuer, 'the issuer is not a DID (CAWG 1.4 §8.1.5.2.3)');
         } elseif (! in_array($m[1], self::DID_METHODS, true)) {
@@ -125,6 +128,7 @@ final class IcaCredentialCheck
             try {
                 try {
                     $keys = $jwk ? [DidJwk::publicKey($m[2])] : DidWebDocument::assertionKeys($issuer, $didDocuments[$issuer]);
+                    $issuerKeys = $keys;
                 } finally {
                     $this->trust($issuer, $trustedIssuers, $fail);   // the last of §8.1.5.2.3, the key read or not
                 }
@@ -160,9 +164,10 @@ final class IcaCredentialCheck
             }
         }
 
-        // §8.1.5.2.7: the revocation status (SPEC-095 amendment 14), never fetched
-        if (property_exists($vc, 'credentialStatus')) {
-            self::revocation($vc->credentialStatus, $fail);
+        // §8.1.5.2.7: the revocation status (amendments 14 and 15), never fetched; after revoked validation stops
+        // ("SHOULD NOT continue")
+        if (property_exists($vc, 'credentialStatus') && $this->revocation($vc->credentialStatus, $statusLists, $issuer, $issuerKeys, $at, $url, $label, $codes, $fail)) {
+            return array_values($codes);
         }
 
         // §8.1.5.3: c2paAsset is signer_payload with byte strings as base64 text (§8.1.2.6), nothing else
@@ -303,16 +308,20 @@ final class IcaCredentialCheck
     }
 
     /**
-     * §8.1.5.2.7: the credential's revocation status (SPEC-095 amendment 14). Each entry whose statusPurpose is
-     * exactly "revocation" is checked by its type; nothing is fetched and no status list can be given, so a
-     * BitstringStatusListEntry (the type 1.4 recommends) is unavailable and any other type unsupported. A
-     * credentialStatus with no such entry, or one that is not an object or a non-empty list of objects (VC data
-     * model 2.0 §4.10), holds no revocation list that can be checked: unsupported. Both are failures (§8.1.5.6);
-     * validation goes on ("MAY continue").
+     * §8.1.5.2.7: the credential's revocation status (SPEC-095 amendments 14 and 15). Each entry whose
+     * statusPurpose is exactly "revocation" is checked by its type: a BitstringStatusListEntry (the type 1.4
+     * recommends) in the status list the caller gave for it (BitstringStatusList), never fetched; any other type
+     * is unsupported. A credentialStatus with no such entry, or one that is not an object or a non-empty list of
+     * objects (VC data model 2.0 §4.10), holds no revocation list that can be checked: unsupported. unsupported
+     * and unavailable are failures after which validation goes on ("MAY continue"); not_revoked is a success.
      *
+     * @param  list<PublicKey>|null  $keys  the issuer's keys, null when they could not be read
+     * @param  array<string, string>  $lists
+     * @param  array<string, ValidationStatus>  $codes
      * @param  \Closure(StatusCode, string): void  $fail
+     * @return bool whether the credential is revoked
      */
-    private static function revocation(mixed $status, \Closure $fail): void
+    private function revocation(mixed $status, array $lists, string $issuer, ?array $keys, int $at, string $url, string $label, array &$codes, \Closure $fail): bool
     {
         $entries = $status instanceof \stdClass ? [$status] : $status;
         $revocation = [];
@@ -327,20 +336,31 @@ final class IcaCredentialCheck
         if (! $objects) {
             $fail(StatusCode::CawgIcaRevocationUnsupported, 'credentialStatus is not an object or a non-empty list of objects, so it holds no revocation list that can be checked (CAWG 1.4 §8.1.5.2.7)');
 
-            return;
+            return false;
         }
         if ($revocation === []) {
             $fail(StatusCode::CawgIcaRevocationUnsupported, 'credentialStatus holds no entry whose statusPurpose is revocation, so whether the credential is revoked cannot be checked (CAWG 1.4 §8.1.5.2.7)');
 
-            return;
+            return false;
         }
         foreach ($revocation as $entry) {
-            if (property_exists($entry, 'type') && $entry->type === 'BitstringStatusListEntry') {
-                $fail(StatusCode::CawgIcaRevocationUnavailable, 'the credential\'s bitstring status list is not fetched by this verifier and none was given, so whether it is revoked is not known (CAWG 1.4 §8.1.5.2.7)');
-            } else {
+            if (! property_exists($entry, 'type') || $entry->type !== 'BitstringStatusListEntry') {
                 $fail(StatusCode::CawgIcaRevocationUnsupported, 'credentialStatus has a revocation entry of a type this verifier does not support; it supports BitstringStatusListEntry (CAWG 1.4 §8.1.5.2.7)');
+
+                continue;
+            }
+            [$code, $why] = $this->statusLists->status($entry, $lists, $issuer, $keys, $at);
+            if ($code === StatusCode::CawgIcaCredentialNotRevoked) {
+                $codes[$code->value] ??= new ValidationStatus($code, $url, sprintf('%s: %s', $label, $why));
+            } else {
+                $fail($code, $why);
+                if ($code === StatusCode::CawgIcaCredentialRevoked) {
+                    return true;
+                }
             }
         }
+
+        return false;
     }
 
     /**
@@ -384,7 +404,7 @@ final class IcaCredentialCheck
     }
 
     /** A CBOR byte string (RFC 8949 §3.1, major type 2). */
-    private static function bstr(string $bytes): string
+    public static function bstr(string $bytes): string
     {
         $n = strlen($bytes);
 
@@ -397,7 +417,7 @@ final class IcaCredentialCheck
     }
 
     /** @return array{0: array<int|string, mixed>, 1: mixed, 2: string, 3: string, 4: array<int|string, mixed>}|string the protected map and bytes, the payload, the signature and the unprotected map, or why not */
-    private static function coseSign1(string $bytes): array|string
+    public static function coseSign1(string $bytes): array|string
     {
         try {
             $decoded = (new CborDecoder)->decode($bytes);
@@ -474,7 +494,7 @@ final class IcaCredentialCheck
     }
 
     /** RFC 3339 date-time (with a time and an offset), as a Unix time; null when it is not one. */
-    private static function dateTime(mixed $value): ?int
+    public static function dateTime(mixed $value): ?int
     {
         if (! is_string($value) || preg_match('/\A(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d+)?([Zz]|[+-]\d{2}:\d{2})\z/', $value, $m) !== 1) {
             return null;

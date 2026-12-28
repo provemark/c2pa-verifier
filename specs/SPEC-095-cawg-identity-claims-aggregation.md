@@ -117,8 +117,8 @@ an assertion that uses it keeps today's refusal, `general.error`)
 - `sig_type` `cawg.x509.cose` (§8.2) and any other `sig_type`.
 - A time-stamp inside the credential's COSE_Sign1 (`sigTst2`, §8.1.5.2.5).
 - Revocation (`credentialStatus`, §8.1.5.2.7). It needs the network. Read
-  since amendment 14 (AC17), never fetched: a status list a caller gives is
-  the next step.
+  since amendment 14 (AC17), never fetched; a status list the caller gives
+  is checked since amendment 15 (AC18), the way to give it the next step.
 - The three `expected_*` fields (§6.1, §7.1.1–§7.1.3). Removed in CAWG
   1.3; ignored since amendment 10 (AC14).
 - References to assertions in ingredient manifests, and identity assertions
@@ -282,6 +282,23 @@ No key is ever stored.
   - Then the first is `cawg.ica.revocation.unavailable`, the others
     `cawg.ica.revocation.unsupported`; each a failure (`Invalid`), without
     `cawg.ica.credential_valid` and without the refusal
+
+- **AC18 — a status list that is given** (1.4 §8.1.5.2.7, W3C Bitstring
+  Status List 1.0 §3.2; amendment 15) *(error path)*
+  - Given a credential whose `BitstringStatusListEntry` names a status list
+    credential the caller gave, as a COSE_Sign1 signed by the credential's
+    own issuer
+  - When it is verified
+  - Then the bit at `statusListIndex` (index 0 the left-most bit) decides: 0
+    is `cawg.ica.credential.not_revoked`, a success; 1 is
+    `cawg.ica.credential.revoked`, a failure (`Invalid`), and validation stops
+  - And a list that is not given, whose signature does not verify with the
+    issuer's key, of another issuer, outside its validity at the validation
+    time, not for `revocation`, shorter than 131,072 entries, that does not
+    hold the index, not encoded as the spec says, over the bounds, or that
+    cannot be read because `ext-zlib` is missing, is
+    `cawg.ica.revocation.unavailable`; a `statusSize` other than 1 is
+    `cawg.ica.revocation.unsupported`
 
 ## References
 
@@ -843,6 +860,67 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       that reads a status list a caller gives, as they can only be given
       then.
 
+15. **2026-12-28, step 653, a status list that is given** (AC17, AC18;
+    decided by Maurice van Loon, 2026-12-28, "ja, bouw 653 met de drie
+    voorstellen").
+    - **What is followed:** CAWG 1.4 §8.1.5.2.7 and, for its recommended
+      type, W3C Bitstring Status List 1.0 (Recommendation, 15 May 2025) §2
+      and §3.2. The list is never fetched: it is a status list credential
+      the caller gives, keyed by the URL in `statusListCredential` (ADR-0007:
+      revocation data from the caller). The way to give it is the next step;
+      until then `IcaCredentialCheck::check()` takes the lists and the
+      verifier passes none, so every list is still `unavailable`.
+    - **The steps of §3.2, each failing closed:**
+      1. the entry: `statusSize` absent or 1, else `unsupported` (§1.3 lets
+         a processor support size 1 only); `statusListIndex` a base-10
+         integer string without a sign or leading zero, else `unavailable`;
+      2. the list given for `statusListCredential`, else `unavailable`;
+      3. its proof: a COSE_Sign1 with an alg of §8.1.5.2.1 and the content
+         type `application/vc`, as the credential itself (§3.6: the same
+         securing mechanism), whose signature verifies with a key of the
+         credential's issuer;
+      4. a credential of data model 2.0 whose `type` holds
+         `VerifiableCredential` and `BitstringStatusListCredential`, whose
+         `credentialSubject` has the `type` `BitstringStatusList`, a
+         `statusPurpose` that is or holds `revocation` (§3.2 step 5), and an
+         `encodedList` of `u` and base64url without padding (Multibase) of a
+         GZIP stream;
+      5. the bitstring at least 131,072 bits (step 9, the minimum with no
+         lower bound set by CAWG) and holding the index (step 10).
+      Any of these that fails is `unavailable`: the status cannot be
+      established.
+    - **Decision 1, GZIP through `ext-zlib`:** the bitstring is read with
+      PHP's `gzdecode()`, bounded. `ext-zlib` becomes a suggested extension,
+      as `ext-sodium` is; without it a list cannot be read and is
+      `unavailable`, so nothing passes that was not checked. An own inflate
+      was not written: a decompressor is where parsers break.
+    - **Decision 2, the same issuer only:** §2.2 lets another party issue the
+      list if the verifier trusts it. Here only the credential's own issuer
+      is accepted: the list's `issuer` must be the same DID, as the exact
+      string, and its signature must verify with that issuer's key (the
+      `did:jwk` key, or a given `did:web` document's). A list of anyone else
+      is `unavailable`.
+    - **Decision 3, a list outside its validity:** a `validFrom` after the
+      validation time or a `validUntil` before it (VC data model 2.0 §4.6;
+      not RFC 3339, also `unavailable`) makes the list `unavailable`.
+      Bitstring Status List says a revocation cannot be reversed, so a set
+      bit in a list that is valid now means revoked.
+    - **The answer:** the bit is 0, `cawg.ica.credential.not_revoked` (a
+      success); 1, `cawg.ica.credential.revoked` (a failure). After
+      `revoked` validation stops, as §8.1.5.2.7 says it "SHOULD NOT
+      continue": the binding and the verified identities are not checked.
+      `credential_valid` needs every revocation entry `not_revoked`.
+    - **Bounds:** a given list of at most
+      `BitstringStatusList::MAX_LIST_BYTES` bytes, JSON within
+      `MAX_DEPTH`, a bitstring of at most `MAX_BITSTRING_BYTES` after
+      decompression (a larger one is `unavailable`, which also stops a GZIP
+      bomb).
+    - **`c2pa-rs` 0.92.1 checks no revocation**, so there is nothing to
+      measure against; the tests make their lists with a throw-away key.
+    - **Two new status codes** in the contract:
+      `StatusCode::CawgIcaCredentialNotRevoked` (success) and
+      `CawgIcaCredentialRevoked` (failure).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -864,3 +942,4 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC15 (amendment 11)  | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `IcaCredentialCheck::check()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
 | AC16 (amendment 13)  | `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaTrustTest.php` / group SPEC-095 | `IcaCredentialCheck::timeStamp()`, `IcaCredentialCheck::check()`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
 | AC17 (amendment 14)  | `tests/Unit/Cawg/IcaRevocationTest.php`, `tests/Unit/Cawg/IcaTrustTest.php` / group SPEC-095 | `IcaCredentialCheck::revocation()`, `IcaCredentialCheck::check()`, `src/Cawg/IdentityRefusal.php`, `bin/make-ica-variants.php` |
+| AC18 (amendment 15)  | `tests/Unit/Cawg/IcaStatusListTest.php` / group SPEC-095 | `src/Cawg/BitstringStatusList.php`, `IcaCredentialCheck::revocation()`, `IcaCredentialCheck::check()` |

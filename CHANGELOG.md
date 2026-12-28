@@ -70,6 +70,18 @@ verdict and now name what is wrong with it.
   `cawg.ica.revocation.unsupported`. Both are failures that make the file
   `Invalid`: a credential that may be revoked never passes. Two new status
   codes in the contract (273 symbols).
+- **A bitstring status list, checked** (SPEC-095 amendment 15, step 653): a
+  status list credential given for the entry's `statusListCredential` is
+  read by W3C Bitstring Status List 1.0 §3.2. It must be a COSE_Sign1 signed
+  by the credential's own issuer, valid at the validation time, for
+  `revocation`, with at least 131,072 entries. The bit at
+  `statusListIndex` is then `cawg.ica.credential.not_revoked` (a success) or
+  `cawg.ica.credential.revoked` (a failure, after which validation stops).
+  Anything else is `cawg.ica.revocation.unavailable`, a `statusSize` other
+  than 1 `.unsupported`. The bitstring is read with `ext-zlib`, now a
+  suggested extension; without it a list is `unavailable`. The way to give a
+  list comes in the next step; until then none is given. Two new status
+  codes in the contract (275 symbols).
 - **CAWG's X.509 identity is complete** (SPEC-096 implemented, step 650):
   its `COSE_Sign1` and `x5chain` are held to the claim's bounds (over them,
   `cawg.x509.signature.mismatch`), its `rVals` to the claim's (over them,

@@ -412,7 +412,8 @@ alone.
   deleted before the script ends.
 - **Pure PHP `^8.3`.** `strict_types`, `final`, `readonly` value objects,
   PHPStan level max, Deptrac boundaries. No `ext-*` beyond `openssl` and
-  `mbstring` (`sodium` opt-in for Ed25519). No `exec`, no network in this
+  `mbstring` (`sodium` opt-in for Ed25519, `zlib` for a CAWG status list).
+  No `exec`, no network in this
   package; revocation data from outside only through a source the caller
   injects, off by default (ADR-0007). No dependencies: CBOR, JUMBF, COSE, DER and the
   timestamp are read by code in this repository (ADR-0001, ADR-0003,

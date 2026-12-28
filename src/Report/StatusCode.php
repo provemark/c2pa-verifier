@@ -150,6 +150,11 @@ enum StatusCode: string
     case CawgIcaRevocationUnsupported = 'cawg.ica.revocation.unsupported';
 
     case CawgIcaRevocationUnavailable = 'cawg.ica.revocation.unavailable';
+
+    // SPEC-095 amendment 15: a status list the caller gave (§8.1.5.2.7)
+    case CawgIcaCredentialNotRevoked = 'cawg.ica.credential.not_revoked';
+
+    case CawgIcaCredentialRevoked = 'cawg.ica.credential.revoked';
     // SPEC-096: the identity's outcome and revocation (CAWG Identity Assertion 1.4 §7.2)
     case CawgIdentityTrusted = 'cawg.identity.trusted';
     case CawgIdentityWellFormed = 'cawg.identity.well-formed';
@@ -182,7 +187,7 @@ enum StatusCode: string
             || $this === self::AssertionAlternativeContentRepresentationMatch   // SPEC-065
             || $this === self::AssertionMultiAssetHashMatch   // SPEC-094
             || $this === self::CawgIcaCredentialValid   // SPEC-095 amendment 4 (CAWG 1.4 §8.1.5.5)
-            || $this === self::CawgIcaTimeStampValidated   // SPEC-095 amendment 13 (§8.1.5.2.5); its twin .invalid a failure (§8.1.5.6)
+            || $this === self::CawgIcaTimeStampValidated || $this === self::CawgIcaCredentialNotRevoked   // SPEC-095 amendment 13 (§8.1.5.2.5); its twin .invalid a failure (§8.1.5.6)
             || $this === self::CawgIdentityTrusted || $this === self::CawgIdentityWellFormed   // SPEC-096 (CAWG 1.4 §7.2)
             || $this === self::CawgX509CredentialTrusted || $this === self::CawgX509SignatureValidated || $this === self::CawgX509SignatureInsideValidity
             || $this === self::CawgX509TimeStampTrusted || $this === self::CawgX509TimeStampValidated || $this === self::CawgX509OcspNotRevoked   // SPEC-096 (§8.2.2.4)
