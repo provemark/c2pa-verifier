@@ -13473,3 +13473,10 @@ README are where the disclosure lives.
 - Measured: the statuses each identity's checks give, per file (`ica-ed25519-pixel.png` without settings shows `cawg.ica.untrusted_issuer` alone though the content changed); red first (17 tests); six mutations, all caught; `identities()` over the corpus at clock 2030-01-01 with no settings, the ICA list and the CAWG X.509 anchor (276 identities, none `Trusted` or `Valid` in a file whose C2PA validation failed, after a probe filter that wrongly counted `signingCredential.untrusted` was corrected); the JSON report before/after over 1,294 files (unchanged); `composer check` (2,381 passed, 1 skipped). / Reasoned: amendment 3, AC5 read with SPEC-096 Q1.
 - Decided by Maurice: none (amendment 3 follows SPEC-096 Q1 and AC5).
 
+## 2026-12-28 — Step 664: SPEC-097 implemented
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 663 en bouw 664".
+- Produced: pushed step 663; `specs/SPEC-097-cawg-identity-in-report.md` (implemented, Traceability), `specs/SPEC-007-claim-and-manifest.md` (amendment 15), `README.md` (section "Who signed: CAWG identities"), `docs/milestones.md`; `notes/step-664-spec-097-implemented.md`, `NOTES.md`.
+- Measured: the README example run against `tests/Fixtures/ica/ica-ed25519.png` and `tests/Fixtures/x509/x509-es256.png` (both `Trusted`, the web site listed); `php bin/spec-check.php`; `composer check`. / Reasoned: that SPEC-007's JSON-view rule needs an amendment naming SPEC-097 for identity data.
+- Decided by Maurice: none.
+

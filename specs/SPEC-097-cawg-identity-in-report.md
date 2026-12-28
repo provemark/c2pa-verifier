@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-28                      |
 | Supersedes | —                                                 |
@@ -314,9 +314,9 @@ least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
+| AC1 (am. 1)          | `tests/Unit/Verifier/IdentityReportTest.php` :: "AC1 (amendment 1): the credential is shown as signed…", "…an ES256 credential that c2patool shows raw…", "…members keep its order…", "…every identity is shown, an instance label and one in an ingredient's manifest…" / `SPEC-097` | `src/Cawg/IcaCredentialCheck.php` `shownCredential()`; `src/Verifier/VerificationReport.php` `withIdentities()` |
+| AC2                  | `tests/Unit/Verifier/IdentityReportTest.php` :: "AC2: an X.509 identity is shown as signature_info and signer_payload…", "…the identity's own leaf, not the claim signer's", "…the manifest around it is as rendered before" / `SPEC-097` | `src/Verifier/SignatureInfo.php`; `VerificationReport::withIdentities()` |
+| AC3 (am. 2)          | `tests/Unit/Verifier/IdentityReportTest.php` :: "AC3: an identity that fails is shown too…", "AC3 (amendment 2): an X.509 identity that fails is shown too…", "AC3: an X.509 identity on changed content is shown…" / `SPEC-097` | as AC1, AC2 |
+| AC4                  | `tests/Unit/Verifier/IdentityReportTest.php` :: "AC4: an identity that is not the map of §5.2…", "AC4: a signature that is not a COSE_Sign1…", "AC4: a JSON object as payload is shown…", "AC4: an X.509 identity is not an identity claims aggregation credential…", "AC4: an X.509 signature that is not a COSE_Sign1…", "AC4: an identity claims aggregation credential is not shown as X.509", "AC4: a sound X.509 signature under another sig_type…" / `SPEC-097` | `IcaCredentialCheck::shownCredential()`; `SignatureInfo::ofIdentity()` |
+| AC5 (am. 3)          | `tests/Unit/Verifier/IdentityReportTest.php` :: "AC5: an identity claims aggregation credential's state…", "AC5 (amendment 3): an X.509 identity's state…", "AC5: every identity, in the order checked…", "AC5: … content: issuer, dates, each verified identity", "AC5: an X.509 identity's content…", "AC5: a verified identity's members that are not text…", "AC5: the state rests on the outcome code…"; `tests/Unit/ApiSurfaceTest.php` (304) / `SPEC-097` | `src/Verifier/IdentityReport.php`, `src/Verifier/VerifiedIdentity.php`, `src/Verifier/IdentityReports.php`, `VerificationReport::identities()`, `Verifier::verify()` |
+| AC6 (am. 3)          | `tests/Unit/Verifier/IdentityReportTest.php` :: "AC6: no identity, and no manifest, give an empty list", "AC6 (amendment 3): an identity not read is listed Invalid…" / `SPEC-097` | `IdentityReports::of()` |

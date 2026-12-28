@@ -275,6 +275,31 @@ gives the bitstring status list that an identity's `credentialStatus` names
 at `<url>`, fetched by the caller, so that its revocation can be checked. In
 PHP: `$settings->withStatusLists([$url => $bytes])`.
 
+### Who signed: CAWG identities
+
+A manifest can carry CAWG identity assertions (CAWG Identity Assertion 1.4)
+that name the person or organisation behind it: an identity claims
+aggregation credential (verified web sites, social media accounts and the
+like, signed by an aggregator) or an X.509 certificate. Each one is checked,
+and `identities()` gives who it names next to its own state (SPEC-097; on
+`main`, not in a release yet):
+
+```php
+foreach ($report->identities() as $identity) {
+    // the name, and whether it was checked: Trusted, Valid or Invalid
+    echo $identity->commonName ?? $identity->issuer, ': ', $identity->state->value, "\n";
+    foreach ($identity->verifiedIdentities as $verified) {
+        echo '  ', $verified->type, ' ', $verified->uri ?? $verified->username ?? $verified->name, "\n";
+    }
+}
+```
+
+Show a name only with its state: an `Invalid` identity's names are what its
+bytes say, not what was checked. `Valid` means the credential holds but its
+issuer or certificate is not on your trust list. In `toJson()` each identity
+assertion's `data` shows the credential as signed, or the X.509 signer's
+`signature_info`, with the codes beside it in the validation results.
+
 ### Plain text (opt-in)
 
 Text can carry Content Credentials too: C2PA 2.4 §A.8 appends the store to

@@ -642,6 +642,20 @@ dependency, for AC6; `src/` stays free of it (ADR-0001).
    622 measured none either way); VPRO's published image is refused at
    its claim again, where `c2patool` 0.29.1 reads it.
 
+15. **2026-12-28, step 664, from SPEC-097** *(approved with SPEC-097 by Maurice van Loon, 2026-12-28)* —
+   The JSON view's "byte strings inside assertion data as base64" no
+   longer holds for a CAWG identity assertion in the report. In
+   `VerificationReport::toArray()` and `toJson()` (and so the command
+   line), the `data` of an identity assertion with an identity claims
+   aggregation credential is that verifiable credential as signed, and of
+   a `cawg.x509.cose` one `signature_info` of its own leaf beside
+   `signer_payload` (SPEC-097 AC1–AC4, amendments 1 and 2). Every other
+   assertion, and one that cannot be read, keeps this spec's rendering.
+   `ManifestStore::toArray()`, which this spec defines, is unchanged; the
+   report replaces the data afterwards. Measured over 1,294 corpus files:
+   apart from identity `data`, the report is byte-identical (steps
+   661–662).
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
