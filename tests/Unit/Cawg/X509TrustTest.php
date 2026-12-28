@@ -134,11 +134,12 @@ it('decision 7: a broken signature gets no outcome, whatever the trust', functio
         ->and(array_intersect($codes, ['cawg.identity.trusted', 'cawg.identity.well-formed']))->toBe([]);
 })->with(['x509-es256-signature.png', 'x509-es256-payload.png'])->group('SPEC-096');
 
-it('AC10 (§9.4.6): a manifest that failed is not interpreted: the credential is read, no outcome is given', function (): void {
+it('AC10 (§9.4.6, amendment 10): a manifest that failed is not interpreted: no success code, no outcome', function (): void {
     $report = spec096TrustReport('x509/x509-es256-pixel.png', 'cawg');
     $codes = spec096TrustCodes($report);
 
-    expect($codes)->toContain('cawg.x509.credential.trusted')
+    expect($codes)->not->toContain('cawg.x509.credential.trusted')
+        ->and($codes)->not->toContain('cawg.x509.signature.validated')
         ->and(array_intersect($codes, ['cawg.identity.trusted', 'cawg.identity.well-formed']))->toBe([])
         ->and($report->result->state)->toBe(ValidationState::Invalid);
 })->group('SPEC-096');

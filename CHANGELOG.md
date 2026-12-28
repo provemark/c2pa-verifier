@@ -125,6 +125,10 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **No X.509 success code in a manifest that failed** (SPEC-096
+  amendment 10, step 677): `cawg.x509.signature.validated`,
+  `credential.trusted` and `inside_validity` are withheld there, as every
+  ICA success code was; the failures still stand.
 - **A revoked ICA credential is `cawg.identity.credential_revoked` too**
   (SPEC-095 amendment 29, step 676), beside `cawg.ica.credential.revoked`,
   as a revoked X.509 identity is.

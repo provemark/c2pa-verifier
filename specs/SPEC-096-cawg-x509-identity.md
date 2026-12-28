@@ -394,6 +394,20 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
    now walked in place (`CborDecoder::decodePrefix` takes a start offset):
    0.014 s on the same input. What it returns is unchanged.
 
+10. **2026-12-28, step 677, no success code in a manifest that failed**
+    (AC10; CAWG review S5; decided by Maurice van Loon, 2026-12-28, "ja,
+    neem de voorstellen over"). §9.4.6 asks a validator not to interpret
+    an identity in a manifest whose validation failed. The outcome was
+    withheld (AC10, amendment 7), but `cawg.x509.signature.validated`,
+    `credential.trusted` and `signature.inside_validity` still stood, read
+    from a manifest nothing vouches for; an ICA there gets none. Now an
+    X.509 identity in such a manifest keeps only its failures and its
+    informational codes (`cawg.x509.ocsp.skipped`): a fault is never
+    hidden, nothing is vouched for. `c2patool` 0.29.1 interprets it all the
+    same (`cawg.identity.well-formed` on `x509-es256-pixel.png`). Over the
+    corpus only the three files with an X.509 identity in a failed manifest
+    move, and only their codes.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

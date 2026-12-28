@@ -86,6 +86,18 @@ final readonly class X509IdentityCheck
      */
     public function check(string $url, string $label, ?string $signerPayload, string $signature, ?TrustSettings $settings = null, ?int $at = null, ?int $manifestTime = null, bool $envelopeFailed = false, bool $manifestFailed = false, array $extra = []): array
     {
+        $statuses = $this->checked($url, $label, $signerPayload, $signature, $settings, $at, $manifestTime, $envelopeFailed, $manifestFailed, $extra);
+
+        // §9.4.6: nothing in a failed manifest is vouched for; its failures still stand (SPEC-096 amendment 10)
+        return $manifestFailed ? array_values(array_filter($statuses, static fn (ValidationStatus $s): bool => ! $s->code->isSuccess())) : $statuses;
+    }
+
+    /**
+     * @param  list<array{0: string, 1: string}>  $extra
+     * @return list<ValidationStatus>
+     */
+    private function checked(string $url, string $label, ?string $signerPayload, string $signature, ?TrustSettings $settings, ?int $at, ?int $manifestTime, bool $envelopeFailed, bool $manifestFailed, array $extra): array
+    {
         $statuses = $this->signature($url, $label, $signerPayload, $signature);
         if (in_array($statuses[0]->code, [StatusCode::CawgX509AlgorithmUnsupported], true) || ! self::readable($signature)) {
             return $statuses;
