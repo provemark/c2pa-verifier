@@ -93,8 +93,8 @@ it('AC19: the list with the bit set is revoked and the file Invalid', function (
 })->group('SPEC-095');
 
 it('AC19: without a list, or with one under another URL, the status is unavailable and the file Invalid', function (): void {
-    expect(spec095SfCodes(spec095SfReport(spec095SfSettings())))->toBe(['cawg.ica.revocation.unavailable'])
-        ->and(spec095SfCodes(spec095SfReport(spec095SfSettings()->withStatusLists(['https://example.org/status/2' => spec095SfList('good')]))))->toBe(['cawg.ica.revocation.unavailable']);
+    expect(spec095SfCodes(spec095SfReport(spec095SfSettings())))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked'])   // amendment 27
+        ->and(spec095SfCodes(spec095SfReport(spec095SfSettings()->withStatusLists(['https://example.org/status/2' => spec095SfList('good')]))))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked']);
 })->group('SPEC-095');
 
 it('AC19: withStatusLists() keeps the DID documents, and withDidDocuments() the lists', function (): void {

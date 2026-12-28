@@ -316,7 +316,7 @@ it('AC5 (amendment 3): a did:web is did_unavailable, its document never fetched'
     [, $sign] = spec095SigKey('Ed25519');
     $statuses = (new IcaCredentialCheck)->check(SPEC095_SIG_URL, 'cawg.identity', spec095SigPayload(), spec095SigCose(spec095SigCredential('did:web:example.org'), -8, $sign), SPEC095_SIG_AT);
 
-    expect(array_values(array_diff(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses), SPEC095_SIG_LATER)))->toBe(['cawg.ica.did_unavailable'])
+    expect(array_values(array_diff(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses), SPEC095_SIG_LATER)))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked'])   // amendment 27
         ->and($statuses[0]->explanation)->toContain('never fetched');
 })->group('SPEC-095');
 

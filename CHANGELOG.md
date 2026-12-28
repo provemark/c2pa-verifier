@@ -125,6 +125,10 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **`cawg.identity.network_traffic_blocked`** (SPEC-095 amendment 27,
+  step 674; CAWG 1.4 §7.2), beside `cawg.ica.did_unavailable` and beside
+  `cawg.ica.revocation.unavailable` when the status list was not given:
+  this verifier fetches nothing. A new status code in the contract (305).
 - **The command reads every named file with a bound** (SPEC-019
   amendment 7, step 673): `/dev/zero` given to `--settings`,
   `--trust-list`, `--did-document` or `--status-list` exhausted PHP's

@@ -32,6 +32,9 @@ final class BitstringStatusList
 
     public const MAX_DEPTH = 16;
 
+    /** Why a list the caller did not give is unavailable; only then would a download have helped (SPEC-095 amendment 27). */
+    public const NOT_GIVEN = 'the bitstring status list is not fetched by this verifier and none was given for its statusListCredential, so whether the credential is revoked is not known';
+
     /** §3.2 step 2: with no lower bound set by CAWG. */
     public const MIN_ENTRIES = 131_072;
 
@@ -71,7 +74,7 @@ final class BitstringStatusList
         $index = (int) $index;
         $url = property_exists($entry, 'statusListCredential') ? $entry->statusListCredential : null;
         if (! is_string($url) || ! isset($lists[$url])) {
-            return $unavailable('the bitstring status list is not fetched by this verifier and none was given for its statusListCredential, so whether the credential is revoked is not known');
+            return $unavailable(self::NOT_GIVEN);
         }
         // one credential's entries share its issuer, keys and time: a list they name is read once (SPEC-095 amendment 26)
         $bits = $read[$url] ??= $this->bits($lists[$url], $url, $issuer, $keys, $at);

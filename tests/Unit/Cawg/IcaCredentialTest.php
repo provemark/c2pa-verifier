@@ -18,7 +18,7 @@ use Provemark\C2paVerifier\Verifier\Verifier;
  * and the signature (amendment 3, IcaSignatureTest.php) and the issuer's trust (amendment 4, IcaTrustTest.php).
  */
 
-const SPEC095_ICA_STEP_626 = ['cawg.ica.did_unavailable', 'cawg.ica.invalid_did_document', 'cawg.ica.signature_mismatch', 'cawg.ica.untrusted_issuer', 'cawg.ica.credential_valid'];
+const SPEC095_ICA_STEP_626 = ['cawg.ica.did_unavailable', 'cawg.ica.invalid_did_document', 'cawg.ica.signature_mismatch', 'cawg.ica.untrusted_issuer', 'cawg.ica.credential_valid', 'cawg.identity.network_traffic_blocked'];   // the last beside did_unavailable (amendment 27)
 
 const SPEC095_ICA_URL = 'self#jumbf=/c2pa/urn:c2pa:step-625/c2pa.assertions/cawg.identity';
 const SPEC095_ICA_AT = 1_766_145_600;   // 2025-12-19T12:00:00Z

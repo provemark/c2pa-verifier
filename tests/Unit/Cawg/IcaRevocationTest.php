@@ -145,7 +145,7 @@ it('AC17: a BitstringStatusListEntry for revocation is revocation.unavailable, a
     $report = spec095RevReport('ica-status.png');
 
     expect($report->result->state->value)->toBe('Invalid')
-        ->and(spec095RevCodes($report->result->statuses))->toBe(['cawg.ica.revocation.unavailable'])
+        ->and(spec095RevCodes($report->result->statuses))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked'])   // amendment 27
         ->and(StatusCode::CawgIcaRevocationUnavailable->isFailure())->toBeTrue()
         ->and(spec095RevExplanation($report->result->statuses, StatusCode::CawgIcaRevocationUnavailable))->toContain('§8.1.5.2.7')->toContain('not fetched');
     // c2pa-rs checks no revocation (CAI-7993): the credential passes there
@@ -166,8 +166,8 @@ it('AC17: a revocation list of another type is revocation.unsupported, a failure
 
 it('AC17: without a credentialStatus the same credential passes, so the code comes from the status alone', function (): void {
     expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, spec095RevStatuses(null, absent: true)))->toBe(['cawg.ica.credential_valid'])
-        ->and(spec095RevDirect(spec095RevEntry('BitstringStatusListEntry')))->toBe(['cawg.ica.revocation.unavailable'])
-        ->and(spec095RevDirect([spec095RevEntry('BitstringStatusListEntry')]))->toBe(['cawg.ica.revocation.unavailable']);
+        ->and(spec095RevDirect(spec095RevEntry('BitstringStatusListEntry')))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked'])
+        ->and(spec095RevDirect([spec095RevEntry('BitstringStatusListEntry')]))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked']);
 })->group('SPEC-095');
 
 it('AC17: only entries whose statusPurpose is exactly revocation count; none is unsupported', function (): void {
@@ -175,9 +175,9 @@ it('AC17: only entries whose statusPurpose is exactly revocation count; none is 
         ->and(spec095RevDirect(spec095RevEntry('BitstringStatusListEntry', 'Revocation')))->toBe(['cawg.ica.revocation.unsupported'])
         ->and(spec095RevDirect(['id' => 'https://example.org/status/1', 'type' => 'BitstringStatusListEntry']))->toBe(['cawg.ica.revocation.unsupported'])
         // a suspension entry beside a revocation entry: the revocation entry decides
-        ->and(spec095RevDirect([spec095RevEntry('BitstringStatusListEntry', 'suspension'), spec095RevEntry('BitstringStatusListEntry')]))->toBe(['cawg.ica.revocation.unavailable'])
+        ->and(spec095RevDirect([spec095RevEntry('BitstringStatusListEntry', 'suspension'), spec095RevEntry('BitstringStatusListEntry')]))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked'])
         // two revocation entries of which one is unsupported: both codes
-        ->and(spec095RevDirect([spec095RevEntry('BitstringStatusListEntry'), spec095RevEntry('StatusList2021Entry')]))->toBe(['cawg.ica.revocation.unavailable', 'cawg.ica.revocation.unsupported'])
+        ->and(spec095RevDirect([spec095RevEntry('BitstringStatusListEntry'), spec095RevEntry('StatusList2021Entry')]))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked', 'cawg.ica.revocation.unsupported'])
         // the type as exactly that string: not a list, not another case
         ->and(spec095RevDirect(['type' => ['BitstringStatusListEntry'], 'statusPurpose' => 'revocation']))->toBe(['cawg.ica.revocation.unsupported'])
         ->and(spec095RevDirect(spec095RevEntry('bitstringstatuslistentry')))->toBe(['cawg.ica.revocation.unsupported']);
@@ -196,5 +196,5 @@ it('AC17: a credentialStatus that is not an object or a non-empty list of object
 ])->group('SPEC-095');
 
 it('AC17: validation goes on after the revocation code, so other failures are still found', function (): void {
-    expect(spec095RevDirect(spec095RevEntry('BitstringStatusListEntry'), true))->toBe(['cawg.ica.signature_mismatch', 'cawg.ica.revocation.unavailable']);
+    expect(spec095RevDirect(spec095RevEntry('BitstringStatusListEntry'), true))->toBe(['cawg.ica.signature_mismatch', 'cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked']);
 })->group('SPEC-095');

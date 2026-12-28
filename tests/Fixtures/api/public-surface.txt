@@ -73,6 +73,7 @@ Report\StatusCode :: const CawgIdentityCborInvalid
 Report\StatusCode :: const CawgIdentityCredentialRevoked
 Report\StatusCode :: const CawgIdentityHardBindingIncorrect
 Report\StatusCode :: const CawgIdentityHardBindingMissing
+Report\StatusCode :: const CawgIdentityNetworkTrafficBlocked
 Report\StatusCode :: const CawgIdentityPadInvalid
 Report\StatusCode :: const CawgIdentitySigTypeUnknown
 Report\StatusCode :: const CawgIdentityTrusted

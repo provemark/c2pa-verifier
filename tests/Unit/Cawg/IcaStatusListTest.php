@@ -232,8 +232,8 @@ it('AC18: a list that is not given for the entry\'s URL is unavailable', functio
     [$did, $secret] = spec095SlIssuer();
     $list = spec095SlCose(spec095SlListJson($did), $secret);
 
-    expect(spec095SlCodes($did, $secret, spec095SlEntry(), ['https://example.org/status/2' => $list]))->toBe(['cawg.ica.revocation.unavailable'])
-        ->and(spec095SlCodes($did, $secret, spec095SlEntry(), []))->toBe(['cawg.ica.revocation.unavailable']);
+    expect(spec095SlCodes($did, $secret, spec095SlEntry(), ['https://example.org/status/2' => $list]))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked'])   // amendment 27
+        ->and(spec095SlCodes($did, $secret, spec095SlEntry(), []))->toBe(['cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked']);
 })->group('SPEC-095');
 
 it('AC18 (decision 2): a list whose signature does not verify with the issuer\'s key, or of another issuer, is unavailable', function (): void {
@@ -329,7 +329,7 @@ it('AC18: credential_valid needs every revocation entry not_revoked', function (
     [$did, $secret] = spec095SlIssuer();
     $lists = [SPEC095_SL_LIST => spec095SlCose(spec095SlListJson($did), $secret)];
 
-    expect(spec095SlCodes($did, $secret, [spec095SlEntry(), spec095SlEntry('5', 'https://example.org/status/2')], $lists))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.revocation.unavailable']);
+    expect(spec095SlCodes($did, $secret, [spec095SlEntry(), spec095SlEntry('5', 'https://example.org/status/2')], $lists))->toBe(['cawg.ica.credential.not_revoked', 'cawg.ica.revocation.unavailable', 'cawg.identity.network_traffic_blocked']);
 })->group('SPEC-095');
 
 it('AC18: the bounds: a given list over MAX_LIST_BYTES, a bitstring over MAX_BITSTRING_BYTES, are unavailable', function (): void {

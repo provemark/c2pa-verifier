@@ -214,8 +214,8 @@ it('AC5: a did:web without its document stays did_unavailable, a document of ano
     [$jwk, $secret] = spec095WebEd25519();
     $cose = spec095WebCose($secret);
 
-    expect(spec095WebCodes($cose, []))->toBe(['cawg.ica.did_unavailable'])
-        ->and(spec095WebCodes($cose, ['did:web:example.com' => spec095WebJson(spec095WebDocument($jwk))]))->toBe(['cawg.ica.did_unavailable']);
+    expect(spec095WebCodes($cose, []))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked'])   // amendment 27
+        ->and(spec095WebCodes($cose, ['did:web:example.com' => spec095WebJson(spec095WebDocument($jwk))]))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked']);
 })->group('SPEC-095');
 
 it('amendment 7: a broken document is invalid_did_document, with no signature code', function (): void {

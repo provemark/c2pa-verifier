@@ -120,6 +120,7 @@ final class IcaCredentialCheck
             $fail(StatusCode::CawgIcaDidUnsupportedMethod, sprintf('the issuer uses did:%s; this verifier resolves did:jwk and did:web (CAWG 1.4 §8.1.5.2.3)', $m[1]));
         } elseif ($m[1] === 'web' && ! isset($didDocuments[$issuer])) {
             $fail(StatusCode::CawgIcaDidUnavailable, 'the issuer is a did:web, whose DID document was not given; this verifier never fetched it, and never fetches anything (CAWG 1.4 §8.1.5.2.3; SPEC-095)');
+            $fail(StatusCode::CawgIdentityNetworkTrafficBlocked, 'the issuer\'s did:web document can only be had from the Internet, and this verifier fetches nothing; give it with the trust settings (CAWG 1.4 §7.2; SPEC-095 amendment 27)');
             $this->trust($issuer, $trustedIssuers, $fail);
         } else {
             // §8.1.5.2.3 the key (did:jwk) or keys (a given did:web document), §8.1.5.2.4 the signature; with no
@@ -351,6 +352,7 @@ final class IcaCredentialCheck
                 continue;
             }
             [$code, $why] = $this->statusLists->status($entry, $lists, $issuer, $keys, $at, $read);
+            $blocked = $code === StatusCode::CawgIcaRevocationUnavailable && str_starts_with($why, BitstringStatusList::NOT_GIVEN);
             if ($code === StatusCode::CawgIcaCredentialNotRevoked) {
                 $codes[$code->value] ??= new ValidationStatus($code, $url, sprintf('%s: %s', $label, $why));
             } else {
@@ -358,6 +360,9 @@ final class IcaCredentialCheck
                 if ($code === StatusCode::CawgIcaCredentialRevoked) {
                     return true;
                 }
+            }
+            if ($blocked) {
+                $fail(StatusCode::CawgIdentityNetworkTrafficBlocked, 'the status list the credential names can only be had from the Internet, and this verifier fetches nothing; give it with the trust settings (CAWG 1.4 §7.2; SPEC-095 amendment 27)');
             }
         }
 

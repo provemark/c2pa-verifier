@@ -1287,6 +1287,31 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     its issuer, keys and validation time); the index is read per entry, so
     one entry's answer is never another's. The verdicts are unchanged.
 
+27. **2026-12-28, step 674, `cawg.identity.network_traffic_blocked`**
+    (AC5, AC17, AC18; CAWG review S1; decided by Maurice van Loon,
+    2026-12-28, "ja, neem de voorstellen over": beside the code that says
+    what was missing).
+    - **What 1.4 says:** §7.2, a failure code: the credential "can only be
+      validated by downloading related materials from the Internet. The
+      validator has been configured to prohibit some required traffic".
+      This verifier fetches nothing, ever; it had the code nowhere.
+    - **Now:** issued beside `cawg.ica.did_unavailable` (a `did:web`
+      document not given) and beside `cawg.ica.revocation.unavailable` when
+      the status list an entry names was not given
+      (`BitstringStatusList::NOT_GIVEN`). Not when a list was given and does
+      not do, nor when the entry itself does not do: no download would help
+      then. Both codes beside it were failures already, so no state moves.
+    - **X.509:** not issued. An X.509 identity is judged from what the
+      assertion holds (stapled OCSP, `rVals`, the chain in `x5chain`); a
+      missing staple is `cawg.x509.ocsp.skipped`, as `c2pa-rs` names it.
+    - **`c2pa-rs` 0.92.1:** never issues it (it fetches a `did:web`
+      document itself). Measured over the corpus, only the files with a
+      `did:web` or a status list move, and only their codes: the
+      repository's two, and four of `c2pa-rs`'s
+      (`unresolvable_did.jpg`, `did_doc_without_assertion_method.jpg`,
+      `ims_multiple_manifests.jpg`, `adobe_connected_identities.jpg`).
+    - One status code more in the contract (305).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

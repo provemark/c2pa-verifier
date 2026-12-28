@@ -13519,3 +13519,10 @@ README are where the disclosure lives.
 - Step 672 (finding 5): `src/Cawg/BitstringStatusList.php` (the list read once, `bits()`), `src/Cawg/IcaCredentialCheck.php`, a test in `tests/Unit/Cawg/IcaStatusListTest.php`, SPEC-095 amendment 26, `CHANGELOG.md`, `notes/step-672-status-list-once.md`, `NOTES.md`. Measured: finding 5 was reasoned in the review; reproduced here, 300 entries and a 2 MB list took 0.27 s for one credential; red first (0.279 s against 0.1 s); `composer check` (2,403 passed, 1 skipped).
 - Step 673 (finding 6): `src/Cli/Command.php` (every read bounded), `tests/Unit/Cli/CommandBoundedReadTest.php`, SPEC-019 amendment 7, `CHANGELOG.md`, `notes/step-673-bounded-reads.md`, `NOTES.md`. Measured: `bin/c2pa-verify` with `/dev/zero` for `--settings`, `--trust-list`, `--did-document` and `--status-list`, exit 255 (memory exhausted, `memory_limit` 128M) before and exit 2 after; the test not run red, since the old code would exhaust the runner's memory; `composer check` (2,408 passed, 1 skipped).
 
+## 2026-12-28 — Steps 669 to 673 pushed, the review's spec-letter items (steps 674 onward)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 669 tm 673 en doe S1 tm S6 en A3 en de fix".
+- Produced: pushed steps 669–673; step 674 (S1): `src/Report/StatusCode.php`, `src/Cawg/IcaCredentialCheck.php`, `src/Cawg/BitstringStatusList.php` (`NOT_GIVEN`), `tests/Unit/Cawg/IdentityNetworkTrafficTest.php`, ten existing ICA tests updated to the new code, the API surface (305), SPEC-095 amendment 27, `CHANGELOG.md`, `notes/step-674-network-traffic-blocked.md`, `NOTES.md`.
+- Measured: red first (2 tests); the corpus before/after, 3,915 runs a side (no state moves; the codes of six files, 18 runs); `pest --parallel` (2,414 passed, 1 skipped).
+- Decided by Maurice: build S1 to S6, A3 and the printable() fix; the proposals for them were taken over earlier the same day.
+

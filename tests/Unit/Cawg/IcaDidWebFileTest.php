@@ -96,7 +96,7 @@ it('AC5: the same file without its document is did_unavailable and Invalid; a do
     foreach ([spec095FileSettings(), spec095FileSettings()->withDidDocuments([$other])] as $settings) {
         $report = spec095FileReport($settings);
         expect($report->result->state->value)->toBe('Invalid')
-            ->and(spec095FileFailures($report))->toBe(['cawg.ica.did_unavailable']);
+            ->and(spec095FileFailures($report))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked']);   // amendment 27
     }
 })->group('SPEC-095');
 
