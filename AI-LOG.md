@@ -13480,3 +13480,10 @@ README are where the disclosure lives.
 - Measured: the README example run against `tests/Fixtures/ica/ica-ed25519.png` and `tests/Fixtures/x509/x509-es256.png` (both `Trusted`, the web site listed); `php bin/spec-check.php`; `composer check`. / Reasoned: that SPEC-007's JSON-view rule needs an amendment naming SPEC-097 for identity data.
 - Decided by Maurice: none.
 
+## 2026-12-28 — Step 665: CAWG training-mining and metadata, read
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "push 664 en leg training-mining uit"; then "ja, alleen documenteren in 665".
+- Produced: pushed step 664; `docs/comparison.md`, `docs/milestones.md`; `notes/step-665-cawg-training-mining-metadata.md`, `NOTES.md`.
+- Measured: read CAWG Training and Data Mining Assertion 1.1 and CAWG Metadata Assertion 1.1 (tag `v1.1-final` of each repository); C2PA 2.4 §15.10.3.2.4; `c2pa-rs` 0.92.1 (`assertions/metadata.rs`, `claim/claim_verify.rs` `verify_metadata`, `assertions/labels.rs` `METADATA_LABEL_REGEX`); the corpus (4 files with `cawg.training-mining`, 5 with `c2pa.metadata`, 2 with the C2PA 1.4 `c2pa.training-mining`, none with `cawg.metadata`); our JSON against `c2patool` 0.29.1's for `C_with_CAWG_data.jpg`. / Reasoned: that inventing a check would depart from the specification and from `c2pa-rs`.
+- Decided by Maurice: document only; no `trainingMining()` accessor.
+
