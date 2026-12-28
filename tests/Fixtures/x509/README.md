@@ -38,6 +38,8 @@ script ended; only the two roots are here. The identity references
 | `x509-ingredient.png` | `x509-es256.png` as the `parentOf` ingredient of a plain manifest: the identity in an ingredient manifest (step 667) | `Valid` | `Trusted` |
 | `x509-ingredient-failed-signature.png` | the same, the ingredient's claim signature broken; `c2patool` records that failure in the ingredient assertion, so it is acknowledged | `Valid` | `Trusted` |
 | `x509-ingredient-changed-reference.png` | the same, the hash inside the ingredient's `c2pa.hash.data` changed, an assertion the identity references | `Valid` | `Trusted` |
+| `x509-ingredient-stamped.png` | `x509-tst-short.png`'s actor (ended two minutes after signing) in a `parentOf` ingredient, a token from the throw-away TSA for that manifest in the active manifest's `c2pa.time-stamp` assertion (step 668) | `Valid` | `Valid`; `Trusted` with `x509-cawg-tsa` (`cawg.x509.time_stamp.trusted`) |
+| `x509-ingredient-unstamped.png` | the same without the assertion, the control | `Valid` | `Valid` (`cawg.x509.signature.outside_validity`) |
 | `x509-smime-mailbox.png` | P-256, EKU emailProtection, policy Mailbox-validated Multipurpose (2.23.140.1.5.1.2) | `Valid` (`cawg.x509.credential.untrusted`) | `Valid` (the same: not one of the six policies) |
 
 `x509-crossed.settings.json` has both roots as legacy `trust_anchors` and no

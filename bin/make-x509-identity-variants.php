@@ -55,6 +55,10 @@ declare(strict_types=1);
  * the ingredient assertion, so it is acknowledged; the identity sits in a manifest whose C2PA validation failed:
  *   x509-ingredient.png                    x509-es256.png as it is, the control
  *   x509-ingredient-failed-signature.png   one byte of the ingredient's claim signature flipped
+ *   x509-ingredient-stamped.png            the short-lived actor's file (ended two minutes after signing) as the
+ *                                          parentOf ingredient, with a trusted time stamp for it in the active
+ *                                          manifest's c2pa.time-stamp assertion (C2PA 2.4 §18.18; step 668)
+ *   x509-ingredient-unstamped.png          the same without the assertion: the control
  *   x509-ingredient-changed-reference.png  one byte of the hash inside its c2pa.hash.data changed, an assertion the
  *                                          identity references
  * x509-ocsp-good.der is the good response alone, for a certificate-status assertion in a test.
@@ -220,17 +224,17 @@ function xiRs(string $der, int $n): string
  *
  * @param  Closure(string): string  $alter  the assertion's superbox content in, the altered content out
  */
-function xiAlter(string $file, Closure $alter, string $key): string
+function xiAlter(string $file, Closure $alter, string $key, string $label = 'cawg.identity'): string
 {
     [$manifest, $store] = xiManifest($file);
     $payload = null;
     foreach ($manifest->assertionStore->children as $child) {
-        if ($child instanceof Superbox && $child->description->label === 'cawg.identity') {
+        if ($child instanceof Superbox && $child->description->label === $label) {
             $payload = substr($store, $child->offset + 8, $child->length - 8);
         }
     }
     if ($payload === null) {
-        throw new RuntimeException('no cawg.identity assertion');
+        throw new RuntimeException("no {$label} assertion");
     }
     $newPayload = $alter($payload);
     xiSwap($file, $payload, $newPayload);
@@ -472,6 +476,9 @@ $files = [
     'x509-smime-mailbox.png' => ['fixture-unsigned.png', 'actor-mailbox', 'es256'],
 ];
 xiSign($keys, $tool, "{$root}/tests/Fixtures/fixture-unsigned.png", "{$keys}/short.png", 'actor-short', 'es256');
+// step 668: a token for short.png's claim signature, taken now, while the actor's certificate is still valid
+[$shortManifest] = xiManifest(xiRead("{$keys}/short.png"));
+$shortToken = xiToken($keys, substr($shortManifest->signatureBytes(), -64), true);   // the raw signature field, as c2pa-rs stamps it
 foreach ($files as $name => [$source, $actor, $alg]) {
     xiSign($keys, $tool, "{$root}/tests/Fixtures/{$source}", "{$dir}/{$name}", $actor, $alg);
 }
@@ -563,6 +570,18 @@ foreach (['sound', 'failed-signature', 'changed-reference'] as $name) {
     xiRun(xiSh($tool, "{$root}/tests/Fixtures/fixture-unsigned.png", '-m', "{$keys}/plain-m.json", '--settings', "{$keys}/plain.json", '-p', "{$keys}/{$name}.png", '-o', $name === 'sound' ? "{$dir}/x509-ingredient.png" : "{$dir}/x509-ingredient-{$name}.png", '-f'));
 }
 $files += ['x509-ingredient.png' => [], 'x509-ingredient-failed-signature.png' => [], 'x509-ingredient-changed-reference.png' => []];
+// step 668: an identity in an ingredient manifest judged at that manifest's own trusted time stamp
+copy("{$keys}/short.png", "{$keys}/short-parent.png");
+$n = strlen($shortToken);
+file_put_contents("{$keys}/stamp-m.json", (string) json_encode(['claim_generator_info' => [['name' => 'c2pa-verifier x509 identity probes', 'version' => '1']], 'assertions' => [['label' => 'c2pa.time-stamp', 'data' => [$shortManifest->label => str_repeat('A', $n)]]]], JSON_UNESCAPED_SLASHES));
+xiRun(xiSh($tool, "{$root}/tests/Fixtures/fixture-unsigned.png", '-m', "{$keys}/stamp-m.json", '--settings', "{$keys}/plain.json", '-p', "{$keys}/short-parent.png", '-o', "{$keys}/stamp-child.png", '-f'));
+file_put_contents("{$dir}/x509-ingredient-stamped.png", xiAlter(xiRead("{$keys}/stamp-child.png"), static function (string $payload) use ($n, $shortToken): string {
+    xiSwap($payload, ($n < 256 ? "\x78".chr($n) : "\x79".pack('n', $n)).str_repeat('A', $n), ($n < 256 ? "\x58".chr($n) : "\x59".pack('n', $n)).$shortToken);
+
+    return $payload;
+}, "{$keys}/signer.key", 'c2pa.time-stamp'));
+xiRun(xiSh($tool, "{$root}/tests/Fixtures/fixture-unsigned.png", '-m', "{$keys}/plain-m.json", '--settings', "{$keys}/plain.json", '-p', "{$keys}/short-parent.png", '-o', "{$dir}/x509-ingredient-unstamped.png", '-f'));
+$files += ['x509-ingredient-stamped.png' => [], 'x509-ingredient-unstamped.png' => []];
 $files += ['x509-ocsp-later.png' => [], 'x509-ocsp-removed.png' => [], 'x509-ocsp-good.png' => [], 'x509-ocsp-revoked.png' => [], 'x509-ocsp-unknown.png' => [], 'x509-ocsp-nostamp.png' => [], 'x509-ocsp-revoked-nostamp.png' => [], 'x509-ocsp-ca.png' => []];
 while (time() <= $shortEnds + 1) {
     sleep(1);   // the short-lived actor's certificate has ended before any file is judged

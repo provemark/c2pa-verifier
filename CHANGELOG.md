@@ -125,6 +125,13 @@ verdict and now name what is wrong with it.
   of §5.2 is `cawg.identity.cbor.invalid` alone. The `general.error`
   beside them is gone. The JSON schema check of §8.1.5.2.8 (RECOMMENDED)
   is not built, by decision. One new status code in the contract (281).
+- **An identity in an ingredient manifest is judged at its own manifest's
+  time stamp** (SPEC-095 amendment 24, SPEC-096 amendment 8, step 668), as
+  `c2patool` does. Before, only the active manifest's trusted time stamp
+  reached the identity checks: an ICA credential issued after its
+  ingredient manifest was stamped could read `credential_valid`, and an
+  X.509 identity whose certificate ended after the stamp read
+  `outside_validity`.
 - **An identity in a broken ingredient manifest is no longer trusted**
   (SPEC-095 amendment 23, SPEC-096 amendment 7, step 667; found by the
   CAWG review). A failure of an ingredient manifest that the active

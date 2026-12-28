@@ -379,6 +379,13 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
    `x509-ingredient-changed-reference.png`
    (`bin/make-x509-identity-variants.php`).
 
+8. **2026-12-28, step 668, with SPEC-095 amendment 24** (AC3). An X.509
+   identity in an ingredient manifest is judged at that manifest's trusted
+   time stamp when it has no stamp of its own (§8.2.2.2), not at the
+   validation time. Files: `x509-ingredient-stamped.png`, and
+   `x509-ingredient-unstamped.png` as the control
+   (`bin/make-x509-identity-variants.php`).
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

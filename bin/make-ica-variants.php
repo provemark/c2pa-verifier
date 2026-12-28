@@ -61,6 +61,11 @@ declare(strict_types=1);
  *                              acknowledged (step 667): the identity sits in a manifest whose C2PA validation failed
  *   ica-ingredient-pixel.png   ica-update-ingredient.png with one pixel byte changed: the file is Invalid, the
  *                              identity's own manifest sound (step 667)
+ *   ica-ingredient-stamped.png  the parentOf ingredient's identity has validFrom 2029-06-01, after the ingredient's
+ *                              trusted time stamp (a token from the throw-away TSA over its claim signature, in the
+ *                              active manifest's c2pa.time-stamp assertion, C2PA 2.4 §18.18) and before the validation
+ *                              time; judged at its own manifest's time stamp, it is not yet valid (step 668)
+ *   ica-ingredient-stamped-early.png  the same with validFrom 2025-12-20, before the stamp: the control (step 668)
  *   ica-active-beside-failed.png  the identity in the active manifest, sound; its parentOf ingredient is the broken
  *                              claim signature above, acknowledged: a failure of another manifest (step 667)
  *   ica-ingredient-changed-reference.png  the same with one byte of the hash inside its c2pa.hash.data changed: the
@@ -753,6 +758,37 @@ file_put_contents("{$keys}/changed-reference.png", icCrc($broken));
 foreach (['failed-signature', 'changed-reference'] as $name) {
     icSignPlain($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$dir}/ica-ingredient-{$name}.png", "{$keys}/{$name}.png");
 }
+// an identity in an ingredient manifest that has a trusted time stamp of its own (step 668)
+icSign($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/stamp-p.png");
+foreach (['ica-ingredient-stamped.png' => '2029-06-01T00:00:00Z', 'ica-ingredient-stamped-early.png' => '2025-12-20T00:00:00Z'] as $name => $from) {
+    $parent = icReplace((string) file_get_contents("{$keys}/stamp-p.png"), $ed25519, $key, validFrom: $from);
+    file_put_contents("{$keys}/stamp-parent.png", $parent);
+    [$parentManifest] = icManifest($parent);
+    $token = icToken($keys, substr($parentManifest->signatureBytes(), -64), true);   // the raw signature field, as c2pa-rs stamps it
+    $n = strlen($token);
+    file_put_contents("{$keys}/m-stamp.json", (string) json_encode([
+        'alg' => 'es256', 'private_key' => "{$keys}/signer.pk8", 'sign_cert' => "{$keys}/signer-chain.pem",
+        'claim_generator_info' => [['name' => 'c2pa-verifier ica probes', 'version' => '1']],
+        'assertions' => [['label' => 'c2pa.time-stamp', 'data' => [$parentManifest->label => str_repeat('A', $n)]]],
+    ], JSON_UNESCAPED_SLASHES));
+    icRun(icSh($tool, $root.'/tests/Fixtures/fixture-unsigned.png', '-m', "{$keys}/m-stamp.json", '-p', "{$keys}/stamp-parent.png", '-o', "{$keys}/stamp-child.png", '-f'));
+    $child = (string) file_get_contents("{$keys}/stamp-child.png");
+    [$childManifest, $childStore] = icManifest($child);
+    $payload = null;
+    foreach ($childManifest->assertionStore->children as $box) {
+        if ($box instanceof Superbox && $box->description->label === 'c2pa.time-stamp') {
+            $payload = substr($childStore, $box->offset + 8, $box->length - 8);
+        }
+    }
+    if ($payload === null) {
+        throw new RuntimeException('no c2pa.time-stamp assertion');
+    }
+    $newPayload = $payload;
+    icSwap($newPayload, ($n < 256 ? "\x78".chr($n) : "\x79".pack('n', $n)).str_repeat('A', $n), ($n < 256 ? "\x58".chr($n) : "\x59".pack('n', $n)).$token, 1);
+    icSwap($child, $payload, $newPayload, 1);
+    icSwap($child, hash('sha256', $payload, true), hash('sha256', $newPayload, true), 1);
+    file_put_contents("{$dir}/{$name}", icResign(icCrc($child), $key));
+}
 file_put_contents("{$dir}/ica-ingredient-pixel.png", pngPixelChanged((string) file_get_contents("{$dir}/ica-update-ingredient.png")));
 icSignWithParent($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/failed-signature.png", "{$keys}/beside.png");
 file_put_contents("{$dir}/ica-active-beside-failed.png", icReplace((string) file_get_contents("{$keys}/beside.png"), $ed25519, $key));
@@ -776,7 +812,7 @@ foreach (['ica-unlisted' => $base, 'ica-listed' => $listed, 'ica-listed-tsa' => 
 }
 
 // ---- the oracle ----
-foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png', 'ica-two.png', 'ica-two-hash.png', 'ica-two-cycle.png', 'ica-ingredient.png', 'ica-ingredient-deep.png', 'ica-ingredient-hash.png', 'ica-ingredient-absent.png', 'ica-update.png', 'ica-update-none.png', 'ica-binding-ingredient.png', 'ica-binding-both.png', 'ica-update-ingredient.png', 'ica-ingredient-failed-signature.png', 'ica-ingredient-changed-reference.png', 'ica-active-beside-failed.png', 'ica-ingredient-pixel.png'] as $name) {
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png', 'ica-two.png', 'ica-two-hash.png', 'ica-two-cycle.png', 'ica-ingredient.png', 'ica-ingredient-deep.png', 'ica-ingredient-hash.png', 'ica-ingredient-absent.png', 'ica-update.png', 'ica-update-none.png', 'ica-binding-ingredient.png', 'ica-binding-both.png', 'ica-update-ingredient.png', 'ica-ingredient-failed-signature.png', 'ica-ingredient-changed-reference.png', 'ica-active-beside-failed.png', 'ica-ingredient-pixel.png', 'ica-ingredient-stamped.png', 'ica-ingredient-stamped-early.png'] as $name) {
     foreach (['ica-unlisted', 'ica-listed', 'ica-listed-tsa'] as $settings) {
         $lines = [];
         exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);

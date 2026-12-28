@@ -262,6 +262,11 @@ final readonly class Verifier
         // base label, an `__n` instance included (amendment 24), in the active manifest and in every manifest the
         // graph reaches (SPEC-021 amendment 8); never scoped to an ingredient, so no record acknowledges it away
         $reached = [$manifestStore->active, ...array_map(static fn (int|string $label): ?Manifest => $manifestStore->manifests[(string) $label] ?? null, array_keys($graph->referenced ?? []))];
+        // the trusted time stamp of the manifest an identity sits in (CAWG 1.4 §8.1.5.2.6, §8.2.2.2; SPEC-095
+        // amendment 24): the active manifest's, or the one its ingredient check judged the signer at (SPEC-082)
+        $stampedAt = static fn (Manifest $manifest): ?int => $manifest === $manifestStore->active
+            ? $timestamp->trustedTime()
+            : (isset($evidence[$manifest->label]) && $evidence[$manifest->label]->timeSource === ManifestEvidence::TIMESTAMP ? $evidence[$manifest->label]->judgedAt : null);
         foreach (array_filter($reached) as $manifest) {
             foreach (array_keys($manifest->assertions) as $label) {
                 $base = (string) preg_replace('/__\d+\z/', '', (string) $label);
@@ -287,7 +292,7 @@ final readonly class Verifier
                             IcaCredentialCheck::keptSignerPayload(self::cborContent($manifest->assertions[$label]->box)),   // maps kept (amendment 11)
                             $ica[1],
                             $now ?? time(),
-                            $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
+                            $stampedAt($manifest),   // its own manifest's trusted time stamp (SPEC-095 amendment 24)
                             $icaIssuers,
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                             $c2paFailed($manifest->label),   // the C2PA validation, before any CAWG code (amendments 6, 23)
@@ -306,7 +311,7 @@ final readonly class Verifier
                             $x509,
                             $settings,
                             $now,
-                            $manifest === $manifestStore->active ? $timestamp->trustedTime() : null,
+                            $stampedAt($manifest),   // its own manifest's trusted time stamp (SPEC-095 amendment 24)
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                             $c2paFailed($manifest->label),   // the C2PA validation, before any CAWG code (§9.4.6; SPEC-096 amendment 7)
                             OcspCheck::assertionResponses($manifestStore),   // AC8: certificate-status assertions (§8.2.2.3)

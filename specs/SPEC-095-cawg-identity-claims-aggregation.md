@@ -1228,7 +1228,36 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
       acknowledged failure from its report.
     - The identity in an ingredient manifest is still compared with the
       active manifest's time stamp only; its own manifest's is the next
-      step.
+      step (amendment 24).
+
+24. **2026-12-28, step 668, an identity judged at its own manifest's time
+    stamp** (AC11; decided by Maurice van Loon, 2026-12-28, "ja, bouw 668").
+    - **What 1.4 says:** §8.1.5.2.6 compares `validFrom` and `validUntil`
+      with the validation time and "the time stamp of the C2PA Manifest";
+      §8.2.2.2 judges an X.509 identity's certificates at its own time
+      stamp, else at the manifest's. The manifest is the one the identity
+      sits in.
+    - **What went wrong:** only the active manifest's trusted time reached
+      the identity checks; an identity in an ingredient manifest got none,
+      even when the ingredient check had judged that manifest's signer at a
+      trusted time stamp of its own. An ICA credential issued after that
+      stamp read `credential_valid` (`c2patool` 0.29.1:
+      `cawg.ica.valid_from.invalid`); an X.509 identity whose certificate
+      ended after the stamp read `outside_validity` (`c2patool`:
+      `cawg.x509.time_stamp.trusted`, `credential.trusted`).
+    - **Now:** the identity gets the time its own manifest's signer was
+      judged at, when that came from a trusted time stamp (the evidence of
+      SPEC-082, `ManifestEvidence::TIMESTAMP`), and no time otherwise. For
+      the active manifest nothing changes.
+    - **Files:** `ica-ingredient-stamped.png` and the control
+      `ica-ingredient-stamped-early.png` (`bin/make-ica-variants.php`); the
+      stamp is a token over the ingredient's claim signature in the active
+      manifest's `c2pa.time-stamp` assertion (C2PA 2.4 §18.18).
+    - **Noted for the closing review, unchanged here:** `c2patool` gives
+      `cawg.x509.time_stamp.trusted` and `.validated` for an X.509 identity
+      judged at that assertion's token; this verifier issues no
+      `cawg.x509.time_stamp.*` code for a manifest's stamp (SPEC-096
+      amendment 1).
 
 ## Traceability
 
@@ -1244,7 +1273,7 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC8 (amendments 5, 10, 13, 14, 17, 19 and 21) | `tests/Unit/Cawg/IdentityRefusalTest.php`, `tests/Unit/Cawg/IcaTimeStampTest.php`, `tests/Unit/Cawg/IcaRevocationTest.php` / group SPEC-095 | `src/Verifier/Verifier.php` |
 | AC9 (amendments 3, 7 and 8: a did:jwk key, a given did:web document, the bound refused in the settings) | `tests/Unit/Cawg/IcaSignatureTest.php`, `tests/Unit/Cawg/IcaDidWebTest.php`, `tests/Unit/Cawg/IcaDidWebFileTest.php` / group SPEC-095 | `src/Cawg/DidJwk.php`, `src/Cawg/DidWebDocument.php`, `SignatureVerifier::verifyWith()` |
 | AC10 (amendment 2; the DID document's bound is AC9's) | `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::MAX_*` |
-| AC11 (amendments 6, 23) | `tests/Unit/Cawg/IcaEndToEndTest.php`, `tests/Unit/Cawg/IdentityIngredientFailureTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
+| AC11 (amendments 6, 23, 24) | `tests/Unit/Cawg/IcaEndToEndTest.php`, `tests/Unit/Cawg/IdentityIngredientFailureTest.php`, `tests/Unit/Cawg/IdentityIngredientTimeStampTest.php` / group SPEC-095 | `IcaCredentialCheck::check()` (`$manifestFailed`), `src/Verifier/Verifier.php` |
 | AC12 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Verifier/Verifier.php` |
 | AC13 (amendment 9)   | `tests/Unit/Cawg/CawgVersionTest.php` / group SPEC-095 | `src/Cawg/` |
 | AC14 (amendment 10)  | `tests/Unit/Cawg/IcaCredentialTest.php`, `tests/Unit/Cawg/IcaEndToEndTest.php` / group SPEC-095 | `bin/make-ica-variants.php` |
