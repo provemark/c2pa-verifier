@@ -307,6 +307,11 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **An X.509 identity's certificate chain must be in the protected
+  header** (SPEC-096 amendment 14, step 685), as SPEC-047 asks of a v2
+  claim: an `"x5chain"` in the unprotected header is
+  `cawg.x509.signature.mismatch`. Before, it was read and could be
+  trusted. Found in review; nothing in the corpus moves.
 - **A manifest's failure counts in every form of its url** (SPEC-095
   amendment 33, step 684): a failure on the manifest itself, or written
   without the leading slash, did not stop an identity in that manifest.

@@ -1920,7 +1920,7 @@ README are where the disclosure lives.
   the recorded JSON: after `claimSignature.mismatch` c2patool still
   reports `assertion.hashedURI.mismatch` and `assertion.dataHash.mismatch`
   (`hashed-uri-truncated.json`) — it does not stop at a broken signature;
-  the sister `ManifestReport`'s accessor names read from its source.
+  the sister `ManifestReport`'s accessor names read from its source; `pest --parallel` (2,439 passed, 1 skipped).
   `php bin/spec-check.php` → `OK: 14 spec(s), 13 test file(s)`. /
   Reasoned: the order from §15.3; continuing after a signature failure
   (the explanation earlier this session said "stop" — the measurement
@@ -13548,4 +13548,5 @@ README are where the disclosure lives.
 - `NOTES.md` restored: from step 669 to step 682 the file held its last row only. A helper that appended the row opened the file for writing before reading it, so each step kept just its own row. The index as it stood after step 668 is put back, followed by the rows of steps 669 to 682, each taken from its own commit's diff. No other file was affected; `AI-LOG.md` had the same fault in step 682 only, before that commit was pushed, and was repaired in it. Measured: `git diff 571f9e75 -- NOTES.md` removes no line; `php bin/spec-check.php` OK.
 - Step 683 (W2): `src/Verifier/Verifier.php` (`referencesFailed`), `bin/make-ica-variants.php` (`ica-ingredient-acknowledged.png`), the ICA fixtures and their `c2patool` 0.29.1 answers regenerated, a test in `tests/Unit/Cawg/IdentityIngredientFailureTest.php`, SPEC-095 amendment 32, `CHANGELOG.md`, `notes/step-683-identity-vouches-for-failed-manifest.md`, `NOTES.md`. Measured: the wrong `Trusted` reproduced on the new file; red first (2 tests); the corpus before/after, 3,918 and 2,612 runs a side (that file's identity only); the old ICA set against the new one under the new code (no state or identity moves); `pest --parallel` (2,432 passed, 1 skipped).
 - Step 684 (W3): `src/Verifier/IdentityReports.php` (`failedManifests`), `src/Verifier/Verifier.php`, `tests/Unit/Cawg/IdentityManifestFailedTest.php`, SPEC-095 amendment 33, `CHANGELOG.md`, `notes/step-684-manifest-url-forms.md`, `NOTES.md`. Measured: red first (3 of 5 tests with the old rule in the new function); the corpus before/after, 3,918 and 2,612 runs a side (nothing moves); `composer check` (2,437 passed, 1 skipped).
+- Step 685 (W4): `src/Cawg/X509IdentityCheck.php`, `tests/Unit/Cawg/X509ProtectedChainTest.php`, SPEC-096 amendment 14, `CHANGELOG.md`, `notes/step-685-protected-x5chain.md`, `NOTES.md`. Measured: red first (the `"x5chain"` case; label 33 unprotected was already refused); the corpus before/after, 3,918 and 2,612 runs a side (nothing moves). Reasoned: `c2pa-rs` 0.92.1 `cert_chain_from_sign1` read from its source; `pest --parallel` (2,439 passed, 1 skipped).
 

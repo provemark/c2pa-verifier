@@ -109,6 +109,9 @@ final readonly class X509IdentityCheck
             return $statuses;
         }
         $cose = CoseSign1::fromBytes($signature);
+        if (! $cose->chainProtected) {
+            return $statuses;   // the signature check refused it (amendment 14): no trust is judged for an unsigned chain
+        }
         try {
             $chain = Certificate::chainOf($cose);
         } catch (TrustException $e) {
@@ -169,6 +172,11 @@ final readonly class X509IdentityCheck
         }
         if ($cose->chain === []) {
             return [new ValidationStatus(StatusCode::CawgX509SignatureMismatch, $url, sprintf('the signature of %s has no x5chain, so there is no certificate to check it under (CAWG 1.4 §8.2.2.1)', $label))];
+        }
+        if (! $cose->chainProtected) {
+            // signed as a C2PA 2.x claim is (§8.2.1; C2PA 2.4 §10.3.2.4, §13.2): an unsigned chain binds no signer
+            // (SPEC-047, SPEC-096 amendment 14)
+            return [new ValidationStatus(StatusCode::CawgX509SignatureMismatch, $url, sprintf('the x5chain of %s is in the unprotected header, so its signature does not cover which certificate signed (CAWG 1.4 §8.2.1, C2PA 2.4 §13.2)', $label))];
         }
         if ($signerPayload === null) {
             return [new ValidationStatus(StatusCode::CawgX509SignatureMismatch, $url, sprintf('the bytes of signer_payload in %s could not be located, so its signature cannot be checked (CAWG 1.4 §8.2.1)', $label))];

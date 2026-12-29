@@ -457,6 +457,23 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     CA check reads `rVals` only, as before (SPEC-066). Over the corpus
     nothing moves: no file holds such a response.
 
+14. **2026-12-29, step 685, the identity's x5chain in the protected header**
+    (AC3; the second review after step 681, W4; on Maurice van Loon's word,
+    2026-12-28). CAWG 1.4 §8.2.1 has the identity signed as a C2PA claim
+    is (C2PA 2.4 §10.3.2.4), and §8.2.2.1 validated by C2PA §13.2: the
+    x5chain in the protected header, so that the signature covers which
+    certificate signed. SPEC-047 refuses an unprotected chain for a v2
+    claim; the identity's COSE was read without that check, so an
+    `"x5chain"` in the unprotected header was taken and judged, up to
+    `cawg.x509.credential.trusted` (label 33 there was already never read).
+    Anyone could then put another certificate for the same key beside a
+    sound signature. Now such a chain is `cawg.x509.signature.mismatch`,
+    and no trust, validity or revocation is judged for it. Reasoned from
+    `c2pa-rs` 0.92.1, not measured: `cert_chain_from_sign1` takes the chain
+    from either header, for the identity too; a general reader, not a
+    choice made for CAWG. Over the corpus nothing moves: every identity
+    measured has its chain protected.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
