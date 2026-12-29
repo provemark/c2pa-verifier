@@ -499,6 +499,23 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     without a key, as every byte changed after signing breaks the claim's
     hash first. Nothing is changed.
 
+17. **2026-12-29, step 695, every certificate-status response read**
+    (the third review of the CAWG work; on Maurice van Loon's word,
+    2026-12-29). Amendment 13 offered the store's certificate-status
+    responses to the walk about each CA as a stapled `rVals`, whose bound of
+    four (SPEC-030) then refused them all: with five or more, a revoked CA
+    of the identity's chain was never read, and the identity was
+    `cawg.identity.trusted` (measured: one revoking response and four
+    others). The leaf read only the first four of them, so a revoking
+    response from the fifth on was not read either. Now every one is read,
+    for the CA through `ChainCheck::walk`'s own list, as SPEC-066 amendment
+    4 does for a claim signer, and the CA's explanation names the assertion
+    that holds the revoking response. What they say is worked out once per
+    chain and per leaf and issuer for all identities of the store
+    (`X509RevocationMemo`, one `X509IdentityCheck` per verification): 1,300
+    identities against 38,000 responses took 6.4 s with every one read and
+    no memo, and take 1.2 s, as without responses.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

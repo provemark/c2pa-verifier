@@ -43,6 +43,15 @@ use Provemark\C2paVerifier\Report\ValidationStatus;
  */
 final readonly class OcspCheck
 {
+    /** The most readings of a response kept, across every check of the process (SPEC-066 amendment 4). */
+    private const MAX_READ = 4096;
+
+    /** Stands for a response's index in a reading kept for every index. */
+    private const INDEX = "\0#\0";
+
+    /** The most responses one judgement lists as evidence and names in an explanation (amendment 4). */
+    private const MAX_SHOWN = 16;
+
     public const DEFAULT_MAX_RESPONSES = 4;
 
     public const DEFAULT_MAX_RESPONSE_BYTES = 65536;
@@ -132,11 +141,12 @@ final readonly class OcspCheck
      *                         and none when it is null (SPEC-030 amendment 5); otherwise against x5chain[1]
      * @param  bool  $anchored  whether a trust anchor binds $issuer; when only its signature on the signer proves it,
      *                          a stored response from it counts only when it says revoked (SPEC-030 amendment 6)
+     * @param  OcspMemo|null  $memo  for the signers of one store and its $extra: the store's read once per certificate
      * @return array{0: list<ValidationStatus>, 1: list<OcspEvidence>}
      */
-    public function checkWithEvidence(array $unprotected, array $chain, ?int $at, string $url, array $extra = [], ?RevocationSource $source = null, ?Certificate $issuer = null, bool $trusted = false, bool $anchored = true): array
+    public function checkWithEvidence(array $unprotected, array $chain, ?int $at, string $url, array $extra = [], ?RevocationSource $source = null, ?Certificate $issuer = null, bool $trusted = false, bool $anchored = true, ?OcspMemo $memo = null): array
     {
-        [$statuses, $evidence] = $this->stored($unprotected, $chain, $at, $url, $extra, $trusted, $issuer, $anchored);
+        [$statuses, $evidence] = $this->stored($unprotected, $chain, $at, $url, $extra, $trusted, $issuer, $anchored, $memo);
         $unknown = $statuses[0]->code === StatusCode::SigningCredentialOcspUnknown;
         if ($source === null || $issuer === null || $chain === [] || ($statuses[0]->code !== StatusCode::SigningCredentialOcspSkipped && ! $unknown)) {
             return [$statuses, $evidence];
@@ -175,9 +185,10 @@ final readonly class OcspCheck
      * @param  list<array{0: string, 1: string}>  $extra
      * @param  bool  $trusted  read against $verified, the issuer the chain walk verified, rather than x5chain[1]
      * @param  bool  $anchored  whether a trust anchor binds $verified (SPEC-030 amendment 6)
+     * @param  OcspMemo|null  $memo  the store's responses read once per certificate (SPEC-066 amendment 4)
      * @return array{0: non-empty-list<ValidationStatus>, 1: list<OcspEvidence>}
      */
-    private function stored(array $unprotected, array $chain, ?int $at, string $url, array $extra, bool $trusted = false, ?Certificate $verified = null, bool $anchored = true): array
+    private function stored(array $unprotected, array $chain, ?int $at, string $url, array $extra, bool $trusted = false, ?Certificate $verified = null, bool $anchored = true, ?OcspMemo $memo = null): array
     {
         $time = $at ?? time();
         $skipped = fn (string $why): array => [new ValidationStatus(StatusCode::SigningCredentialOcspSkipped, $url, 'revocation not checked: '.$why)];
@@ -187,71 +198,111 @@ final readonly class OcspCheck
             return [$skipped($stapled), []];
         }
         $stapledReason = is_string($stapled) ? [$stapled] : [];
-        /** @var list<array{0: string, 1: string|null}> $pool */
-        $pool = [...array_map(static fn (string $der): array => [$der, null], is_string($stapled) ? [] : $stapled), ...array_slice($extra, 0, self::DEFAULT_MAX_RESPONSES)];
-        if ($pool === []) {
+        $own = is_string($stapled) ? [] : $stapled;
+        if ($own === [] && $extra === []) {
             return [$skipped('the signature staples no OCSP response, and this verifier makes no network request (SPEC-014); absence is not evidence that the certificate was never revoked'), []];
         }
-        // what became of each response (SPEC-085): its reading when usable, false when unusable, absent when not tried
-        $readings = [];
         // none is read, so none is unusable: each is not tried (SPEC-085 amendment 2)
         if ($chain === [] || (! $trusted && count($chain) < 2)) {
-            return [$skipped(sprintf('the signer\'s issuer is not in the x5chain (%d certificate(s)), so no response can be matched to it', count($chain))), $this->evidence($pool, $url, [], null, null)];
+            return [$skipped(sprintf('the signer\'s issuer is not in the x5chain (%d certificate(s)), so no response can be matched to it', count($chain))), $this->evidence($own, $extra, $url, [], null, null)];
         }
         // a trusted signer's responses are read against the issuer the walk verified, never a certificate merely
         // carried in x5chain, whose name and key the file's author chose (SPEC-030 amendment 5)
         if ($trusted && $verified === null) {
-            return [$skipped('the chain walk verified no issuer for the signer, so no response can be matched to it'), $this->evidence($pool, $url, [], null, null)];
+            return [$skipped('the chain walk verified no issuer for the signer, so no response can be matched to it'), $this->evidence($own, $extra, $url, [], null, null)];
         }
         $leaf = $chain[0];
         $issuer = $trusted ? $verified : $chain[1];
 
-        $reasons = $stapledReason;
-        $best = null;
-        $bestFrom = null;
-        $bestAt = null;
-        foreach ($pool as $i => [$der, $from]) {
-            if (strlen($der) > self::DEFAULT_MAX_RESPONSE_BYTES) {
-                $reasons[] = sprintf('response %d is %d bytes, over the limit of %d', $i, strlen($der), self::DEFAULT_MAX_RESPONSE_BYTES);
-                $readings[$i] = false;
-
-                continue;
-            }
-            $single = $this->usable($der, $leaf, $issuer, $i);
-            if (is_string($single)) {
-                $reasons[] = $single;
-                $readings[$i] = false;
-
-                continue;
-            }
-            $readings[$i] = $single;
-            // a revoked answer wins over any other, whichever order they were stapled in
-            if ($single['status'] === 'revoked') {
-                [$best, $bestFrom, $bestAt] = [$single, $from, $i];
-                break;
-            }
-            if ($best === null) {
-                [$best, $bestFrom, $bestAt] = [$single, $from, $i];
-            }
+        // the pool is the signer's own responses, then every one of the store's (amendment 4), read in that order: a
+        // revoked answer wins over any other and ends the reading; else the first usable one is chosen. The store's
+        // are the same for every signer, so they are read once per certificate and issuer
+        $n = count($own);
+        [$ownBest, $ownReadings, $ownReasons, $ownMore] = $this->segment(array_map(static fn (string $der): array => [$der, null], $own), $leaf, $issuer, 0);
+        $ownRevoked = $ownBest !== null && is_array($ownReadings[$ownBest] ?? null) && $ownReadings[$ownBest]['status'] === 'revoked';
+        if ($ownRevoked || $extra === []) {
+            [$storeBest, $storeReadings, $storeReasons, $storeMore] = [null, [], [], 0];
+        } else {
+            $key = $leaf->sha256.$issuer->sha256.pack('J2', $n, count($extra));
+            [$storeBest, $storeReadings, $storeReasons, $storeMore] = $memo === null
+                ? $this->segment($extra, $leaf, $issuer, $n)
+                : ($memo->segments[$key] ??= $this->segment($extra, $leaf, $issuer, $n));
         }
-
-        if ($best === null) {
-            return [$skipped(implode('; ', $reasons)), $this->evidence($pool, $url, $readings, null, null)];
+        $readings = $ownReadings;
+        foreach ($storeReadings as $j => $reading) {
+            $readings[$n + $j] = $reading;
         }
+        $storeRevoked = $storeBest !== null && is_array($storeReadings[$storeBest] ?? null) && $storeReadings[$storeBest]['status'] === 'revoked';
+        $bestAt = match (true) {
+            $ownRevoked => $ownBest,
+            $storeRevoked => $n + (int) $storeBest,
+            $ownBest !== null => $ownBest,
+            $storeBest !== null => $n + $storeBest,
+            default => null,
+        };
+        $reasons = [...$stapledReason, ...$ownReasons, ...$storeReasons];
+
+        if ($bestAt === null) {
+            return [$skipped(self::joined($reasons, $ownMore + $storeMore)), $this->evidence($own, $extra, $url, $readings, null, null)];
+        }
+        $best = $readings[$bestAt];
+        assert(is_array($best));
+        $bestFrom = $bestAt < $n ? null : $extra[$bestAt - $n][1];
         // an issuer proven only by its signature on the signer may be a key the author constructed to verify that
         // one signature: its revoked harms only its forger, its good proves nothing (SPEC-030 amendment 6)
         if ($trusted && ! $anchored && $best['status'] !== 'revoked') {
-            return [$skipped(sprintf('the signer\'s issuer is proven only by its signature on the signer, not by a trust anchor, so a %s response from it proves nothing', $best['status'])), $this->evidence($pool, $url, $readings, null, null)];
+            return [$skipped(sprintf('the signer\'s issuer is proven only by its signature on the signer, not by a trust anchor, so a %s response from it proves nothing', $best['status'])), $this->evidence($own, $extra, $url, $readings, null, null)];
         }
         $status = $this->statusOf($best, $leaf, $time, $url, $skipped, $bestFrom);
 
-        return [[$status], $this->evidence($pool, $url, $readings, $bestAt, $status->code)];
+        return [[$status], $this->evidence($own, $extra, $url, $readings, $bestAt, $status->code)];
+    }
+
+    /**
+     * One part of the pool read about $leaf from $issuer's responder, its first response at index $offset of the
+     * pool: which one is chosen (a revoked one, which ends the reading, else the first usable one), the readings the
+     * evidence shows (those below MAX_SHOWN, and the chosen one), the first MAX_SHOWN reasons why one could not be
+     * used, and how many more there were (SPEC-066 amendment 4).
+     *
+     * @param  list<array{0: string, 1: string|null}>  $part
+     * @return array{0: int|null, 1: array<int, array{status: string, revokedAt: int|null, reason: int|null, thisUpdate: int, nextUpdate: int|null, responder: string, producedAt: int}|false>, 2: list<string>, 3: int}
+     */
+    private function segment(array $part, Certificate $leaf, Certificate $issuer, int $offset): array
+    {
+        $best = null;
+        $readings = [];
+        $reasons = [];
+        $more = 0;
+        foreach ($part as $j => [$der]) {
+            $i = $offset + $j;
+            $single = strlen($der) > self::DEFAULT_MAX_RESPONSE_BYTES
+                ? sprintf('response %d is %d bytes, over the limit of %d', $i, strlen($der), self::DEFAULT_MAX_RESPONSE_BYTES)
+                : $this->usable($der, $leaf, $issuer, $i);
+            if (is_string($single)) {
+                count($reasons) < self::MAX_SHOWN ? $reasons[] = $single : $more++;
+                if ($i < self::MAX_SHOWN) {
+                    $readings[$j] = false;
+                }
+
+                continue;
+            }
+            if ($single['status'] === 'revoked') {
+                $readings[$j] = $single;
+
+                return [$j, $readings, $reasons, $more];
+            }
+            if ($best === null || $i < self::MAX_SHOWN) {
+                $readings[$j] = $single;
+            }
+            $best ??= $j;
+        }
+
+        return [$best, $readings, $reasons, $more];
     }
 
     /**
      * The stored responses about $leaf from $issuer's responder, read and verified but not judged: stapled in
-     * $unprotected's rVals, then those of certificate-status assertions ($extra, at most DEFAULT_MAX_RESPONSES of
-     * them), each with the url of the assertion that held it, null for a stapled one; and why each other response
+     * $unprotected's rVals, then every one of certificate-status assertions ($extra, SPEC-066 amendment 4), each with the url of the assertion that held it, null for a stapled one; and why each other response
      * could not be used. For a judge with its own rules, such as CAWG 1.4 §8.2.2.3.1 for an X.509 identity
      * (SPEC-096 AC8); the claim signer's are stored()'s.
      *
@@ -263,7 +314,7 @@ final readonly class OcspCheck
     {
         $stapled = $this->responseBytes($unprotected);
         $reasons = is_string($stapled) ? [$stapled] : [];
-        $pool = [...array_map(static fn (string $der): array => [$der, null], is_string($stapled) ? [] : $stapled), ...array_slice($extra, 0, self::DEFAULT_MAX_RESPONSES)];
+        $pool = self::pool($stapled, $extra);
         $found = [];
         foreach ($pool as $i => [$der, $from]) {
             if (strlen($der) > self::DEFAULT_MAX_RESPONSE_BYTES) {
@@ -316,16 +367,48 @@ final readonly class OcspCheck
     }
 
     /**
-     * The pool as evidence: each response with its outcome, and what a usable one says.
+     * The responses a judgement reads: the stapled ones, as SPEC-030 bounds them (the header is unsigned, so the
+     * file's author can always take them out), then every response of the store's certificate-status assertions
+     * (SPEC-066 amendment 4). Those are signed with their manifests: they can be added, never taken out,
+     * so a limit on their number would let added ones push a revoking one out of what is read.
      *
-     * @param  list<array{0: string, 1: string|null}>  $pool
-     * @param  array<int, array{status: string, thisUpdate: int, nextUpdate: int|null, producedAt: int}|false>  $readings
+     * @param  list<string>|string  $stapled
+     * @param  list<array{0: string, 1: string}>  $extra
+     * @return list<array{0: string, 1: string|null}>
+     */
+    private static function pool(array|string $stapled, array $extra): array
+    {
+        return [...array_map(static fn (string $der): array => [$der, null], is_string($stapled) ? [] : $stapled), ...$extra];
+    }
+
+    /** @param  list<string>  $reasons */
+    private static function joined(array $reasons, int $more = 0): string
+    {
+        $more += max(0, count($reasons) - self::MAX_SHOWN);
+
+        return implode('; ', array_slice($reasons, 0, self::MAX_SHOWN)).($more > 0 ? sprintf('; and %d more', $more) : '');
+    }
+
+    /**
+     * The pool as evidence: each response with its outcome, and what a usable one says. The pool is the signer's
+     * own responses, then the store's; the first MAX_SHOWN of it are listed, and the chosen one always (SPEC-066
+     * amendment 4): the store's can be many, and each signer lists its own.
+     *
+     * @param  list<string>  $own
+     * @param  list<array{0: string, 1: string}>  $extra
+     * @param  array<int, array{status: string, revokedAt: int|null, reason: int|null, thisUpdate: int, nextUpdate: int|null, responder: string, producedAt: int}|false>  $readings
      * @return list<OcspEvidence>
      */
-    private function evidence(array $pool, string $url, array $readings, ?int $chosen, ?StatusCode $code): array
+    private function evidence(array $own, array $extra, string $url, array $readings, ?int $chosen, ?StatusCode $code): array
     {
+        $n = count($own);
+        $shown = range(0, min(self::MAX_SHOWN, $n + count($extra)) - 1);
+        if ($chosen !== null && $chosen >= self::MAX_SHOWN) {
+            $shown[] = $chosen;
+        }
         $evidence = [];
-        foreach ($pool as $i => [$der, $from]) {
+        foreach ($n + count($extra) === 0 ? [] : $shown as $i) {
+            [$der, $from] = $i < $n ? [$own[$i], null] : $extra[$i - $n];
             $reading = $readings[$i] ?? null;
             $outcome = match (true) {
                 $i === $chosen => OcspEvidence::CHOSEN,
@@ -427,23 +510,27 @@ final readonly class OcspCheck
      * removeFromCRL or unverifiable answer adds nothing: §15.9 has no code for it, and rVals is unsigned.
      *
      * @param  array<int|string, mixed>  $unprotected
+     * @param  list<array{0: string, 1: string}>  $extra  responses of certificate-status assertions, all read (SPEC-096 amendment 17)
      * @param  list<Certificate>  $path  the anchor first, the leaf last
      */
-    public function revokedCa(array $unprotected, array $path, int $time): ?string
+    public function revokedCa(array $unprotected, array $path, int $time, array $extra = []): ?string
     {
-        $ders = $this->responseBytes($unprotected);
-        if (is_string($ders) || $ders === []) {
+        $ders = self::pool($this->responseBytes($unprotected), $extra);
+        if ($ders === []) {
             return null;
         }
         $when = static fn (?int $t): string => $t === null ? 'an unknown time' : gmdate('Y-m-d\TH:i:s\Z', $t);
         for ($i = 1; $i < count($path) - 1; $i++) {
-            foreach ($ders as $n => $der) {
+            foreach ($ders as $n => [$der, $from]) {
+                if (strlen($der) > self::DEFAULT_MAX_RESPONSE_BYTES) {
+                    continue;
+                }
                 $single = $this->usable($der, $path[$i], $path[$i - 1], $n);
                 if (is_array($single) && $single['status'] === 'revoked' && $single['reason'] !== self::REASON_REMOVE_FROM_CRL
                     && ($single['revokedAt'] === null || $single['revokedAt'] <= $time)) {
                     return sprintf(
-                        'the CA certificate %s was revoked at %s (%s), as %s answered in a stapled OCSP response on %s (C2PA 2.4 §15.9)',
-                        $path[$i]->subjectCn(), $when($single['revokedAt']), self::reasonName($single['reason'], 'unspecified'), $single['responder'], $when($single['producedAt']),
+                        'the CA certificate %s was revoked at %s (%s), as %s answered in %s on %s (C2PA 2.4 §15.9)',
+                        $path[$i]->subjectCn(), $when($single['revokedAt']), self::reasonName($single['reason'], 'unspecified'), $single['responder'], $from === null ? 'a stapled OCSP response' : 'an OCSP response held by '.$from, $when($single['producedAt']),
                     );
                 }
             }
@@ -513,32 +600,52 @@ final readonly class OcspCheck
      */
     private function usable(string $der, Certificate $leaf, Certificate $issuer, int $i): array|string
     {
+        // what a response says about a certificate depends on the three alone: read once, however many signers,
+        // identities or walks ask (SPEC-066 amendment 4), the index put in after
+        /** @var array<string, array{status: string, revokedAt: int|null, reason: int|null, thisUpdate: int, nextUpdate: int|null, responder: string, producedAt: int}|string> $read */
+        static $read = [];
+        $key = hash('sha256', $der, true).$leaf->sha256.$issuer->sha256.pack('J3', $this->reader->maxDepth, $this->reader->maxElements, $this->reader->maxBytes);
+        if (! isset($read[$key])) {
+            if (count($read) >= self::MAX_READ) {
+                $read = [];
+            }
+            $read[$key] = $this->usableOnce($der, $leaf, $issuer);
+        }
+        $single = $read[$key];
+
+        return is_string($single) ? str_replace(self::INDEX, (string) $i, $single) : $single;
+    }
+
+    /** @return array{status: string, revokedAt: int|null, reason: int|null, thisUpdate: int, nextUpdate: int|null, responder: string, producedAt: int}|string */
+    private function usableOnce(string $der, Certificate $leaf, Certificate $issuer): array|string
+    {
+        $i = self::INDEX;
         try {
             $response = $this->reader->read($der);
             $parts = $response->sequence();
             $statusByte = $parts[0] ?? null;
             if ($statusByte === null || ! $statusByte->is(TagClass::Universal, 10) || $statusByte->contents() === '') {
-                return sprintf('response %d has no OCSPResponseStatus', $i);
+                return sprintf('response %s has no OCSPResponseStatus', $i);
             }
             $responseStatus = ord($statusByte->contents()[0]);
             if ($responseStatus !== 0) {
-                return sprintf('response %d is not successful: OCSPResponseStatus %d', $i, $responseStatus);
+                return sprintf('response %s is not successful: OCSPResponseStatus %d', $i, $responseStatus);
             }
             $bytes = $parts[1] ?? null;
             if ($bytes === null) {
-                return sprintf('response %d carries no responseBytes', $i);
+                return sprintf('response %s carries no responseBytes', $i);
             }
             $inner = $bytes->tagged(0)->child(0)->sequence();
             $type = ($inner[0] ?? null)?->oid();
             if ($type !== self::OID_BASIC) {
-                return sprintf('response %d is of type %s, not id-pkix-ocsp-basic', $i, $type ?? 'nothing');
+                return sprintf('response %s is of type %s, not id-pkix-ocsp-basic', $i, $type ?? 'nothing');
             }
             $basic = $this->reader->read(($inner[1] ?? null)?->octets() ?? '')->sequence();
             $tbs = $basic[0] ?? null;
             $algorithm = $basic[1] ?? null;
             $signature = $basic[2] ?? null;
             if ($tbs === null || $algorithm === null || $signature === null) {
-                return sprintf('response %d is not a BasicOCSPResponse', $i);
+                return sprintf('response %s is not a BasicOCSPResponse', $i);
             }
 
             $data = $tbs->sequence();
@@ -549,25 +656,25 @@ final readonly class OcspCheck
             $producedAt = ($data[$offset + 1] ?? null)?->time();
             $responses = $data[$offset + 2] ?? null;
             if ($producedAt === null || $responses === null) {
-                return sprintf('response %d has no producedAt or no responses', $i);
+                return sprintf('response %s has no producedAt or no responses', $i);
             }
             $single = $this->matching($responses->sequence(), $leaf, $issuer);
             if ($single === null) {
-                return sprintf('response %d answers about no certificate in this chain', $i);
+                return sprintf('response %s answers about no certificate in this chain', $i);
             }
 
             $responder = $this->responder($basic[3] ?? null, $issuer, $producedAt);
             if (is_string($responder)) {
-                return sprintf('response %d: %s', $i, $responder);
+                return sprintf('response %s: %s', $i, $responder);
             }
             $verified = $this->verify($tbs->encoded(), $signature, $algorithm, $responder);
             if ($verified !== null) {
-                return sprintf('response %d: %s', $i, $verified);
+                return sprintf('response %s: %s', $i, $verified);
             }
 
             return $single + ['responder' => $responder->subjectCn(), 'producedAt' => $producedAt];
         } catch (Asn1Exception|TrustException|CoseException $e) {
-            return sprintf('response %d could not be read: %s', $i, $e->getMessage());
+            return sprintf('response %s could not be read: %s', $i, $e->getMessage());
         }
     }
 

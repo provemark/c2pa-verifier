@@ -29,6 +29,7 @@ use Provemark\C2paVerifier\Trust\CertificateProfileCheck;
 use Provemark\C2paVerifier\Trust\ChainCheck;
 use Provemark\C2paVerifier\Trust\OcspCheck;
 use Provemark\C2paVerifier\Trust\OcspEvidence;
+use Provemark\C2paVerifier\Trust\OcspMemo;
 use Provemark\C2paVerifier\Trust\RevocationSource;
 use Provemark\C2paVerifier\Trust\TrustException;
 use Provemark\C2paVerifier\Trust\TrustSettings;
@@ -95,6 +96,7 @@ final readonly class IngredientManifestCheck
         $statuses = [];
         $assertions = TimestampAssertions::collect($store);   // SPEC-064: a later manifest's token for this one
         $responses = OcspCheck::assertionResponses($store);   // SPEC-066: certificate-status assertions of the store
+        $memo = new OcspMemo;   // SPEC-066 amendment 4: every one is read, so once per certificate for all of this store's signers
         $storeLabels = ActionsCheck::claimLabels($store->manifests);
         // each manifest's digests, for this call only: kept longer, one file's could meet another's manifest (amendment 9)
         $digests = [];
@@ -105,7 +107,7 @@ final readonly class IngredientManifestCheck
             }
             $manifest = $store->manifests[$label];
             $mine = $this->hashOnce($manifest, $ingredient, $digests);
-            $mine = [...$mine, ...$this->manifest($manifest, $ingredient->url, $settings, $storeLabels, $assertions, $responses, $now, $clock, $evidence, $source)];
+            $mine = [...$mine, ...$this->manifest($manifest, $ingredient->url, $settings, $storeLabels, $assertions, $responses, $now, $clock, $evidence, $source, $memo)];
             // every later reference states a hash of its own, and each is checked under the assertion that
             // states it (amendment 7; C2PA 2.4 §15.11.3.3.2); the manifest itself is validated once (AC9)
             foreach (array_slice($urls, 1) as $url) {
@@ -240,7 +242,7 @@ final readonly class IngredientManifestCheck
      * @param  array<int|string, ManifestEvidence>  $evidence
      * @return list<ValidationStatus>
      */
-    private function manifest(Manifest $manifest, string $scope, ?TrustSettings $settings, array $storeLabels, ?TimestampAssertions $assertions = null, array $responses = [], ?int $now = null, ?int $clock = null, array &$evidence = [], ?RevocationSource $source = null): array
+    private function manifest(Manifest $manifest, string $scope, ?TrustSettings $settings, array $storeLabels, ?TimestampAssertions $assertions = null, array $responses = [], ?int $now = null, ?int $clock = null, array &$evidence = [], ?RevocationSource $source = null, ?OcspMemo $memo = null): array
     {
         $timestamp = $this->timestamp->forManifest($manifest, $settings, $assertions ?? TimestampAssertions::none());
         $statuses = $timestamp->present ? $timestamp->statuses : [];
@@ -277,7 +279,7 @@ final readonly class IngredientManifestCheck
         }
         $ocsp = [];
         if ($cose !== null) {
-            [$revocation, $ocsp] = (new OcspCheck)->checkWithEvidence($cose->unprotected, $chain, $at, sprintf('self#jumbf=/c2pa/%s/c2pa.signature', $manifest->label), $responses, $anchor !== null ? $source : null, $issuer, $anchor !== null, self::anchored($anchor));   // SPEC-086: a trusted signer only (the walk hands out an anchor exactly then), told the issuer the walk verified (amendment 2); SPEC-030 amendments 5 and 6: its stored responses read against it, a good only when an anchor binds it
+            [$revocation, $ocsp] = (new OcspCheck)->checkWithEvidence($cose->unprotected, $chain, $at, sprintf('self#jumbf=/c2pa/%s/c2pa.signature', $manifest->label), $responses, $anchor !== null ? $source : null, $issuer, $anchor !== null, self::anchored($anchor), $memo);   // SPEC-086: a trusted signer only (the walk hands out an anchor exactly then), told the issuer the walk verified (amendment 2); SPEC-030 amendments 5 and 6: its stored responses read against it, a good only when an anchor binds it
             $statuses = [...$statuses, ...($responses !== [] ? $revocation : array_filter($revocation, static fn (ValidationStatus $s): bool => $s->code === StatusCode::SigningCredentialOcspRevoked))];
         }
         $statuses = ClaimSignatureCheck::withRefusals($statuses);   // SPEC-010 amendment 7: no validated beside a refusal

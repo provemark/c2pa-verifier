@@ -138,9 +138,11 @@ final readonly class ChainCheck
      *
      * @param  non-empty-list<Certificate>  $chain
      * @param  array<int|string, mixed>  $unprotected
+     * @param  list<array{0: string, 1: string}>  $extra  responses of certificate-status assertions, read about each CA
+     *                                                    of the path as the stapled ones are (SPEC-096 amendment 17)
      * @return array{0: list<ValidationStatus>, 1: AnchorEvidence|null, 2: Certificate|null}
      */
-    public function walk(array $chain, TrustSettings $settings, string $url, ?int $at = null, array $unprotected = [], ?RevocationSource $source = null): array
+    public function walk(array $chain, TrustSettings $settings, string $url, ?int $at = null, array $unprotected = [], ?RevocationSource $source = null, array $extra = []): array
     {
         $leaf = $chain[0];
 
@@ -164,7 +166,7 @@ final readonly class ChainCheck
                 // depth = links walked from the leaf to the anchor: the leaf itself an anchor is 0, the leaf signed by one is 1
                 if ($current->sameAs($anchor)) {
                     $path = array_reverse(array_slice($chain, 0, $depth + 1));
-                    $fault = self::listedFault($settings, $anchor, $at) ?? self::pathFault($path, $this->mlDsa) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
+                    $fault = self::listedFault($settings, $anchor, $at) ?? self::pathFault($path, $this->mlDsa) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at, $extra) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
                     if ($fault !== null) {
                         return [[new ValidationStatus(StatusCode::SigningCredentialUntrusted, $url, sprintf('signing certificate untrusted: %s', $fault))], null, null];
                     }
@@ -181,7 +183,7 @@ final readonly class ChainCheck
                     }
                     // the path, then a stapled OCSP response about a CA of it (SPEC-066), then the caller's source (SPEC-087)
                     $path = [$anchor, ...array_reverse(array_slice($chain, 0, $depth + 1))];
-                    $fault = self::pathFault($path, $this->mlDsa) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
+                    $fault = self::pathFault($path, $this->mlDsa) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at, $extra) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
                     if ($fault !== null) {
                         return [[new ValidationStatus(StatusCode::SigningCredentialUntrusted, $url, sprintf('signing certificate untrusted: %s', $fault))], null, null];
                     }

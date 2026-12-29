@@ -307,6 +307,14 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **A revoked certificate can no longer hide behind other
+  certificate-status responses** (SPEC-066 amendment 4, SPEC-096 amendment
+  17, step 695). Only the first four responses of the store's
+  `c2pa.certificate-status` assertions were read, and an X.509 identity's
+  CA none at all once there were five: a file re-wrapped with four other
+  responses kept a revoked ingredient signer `signingCredential.trusted`
+  and a revoked identity CA `cawg.identity.trusted`. Every one is read now,
+  each certificate once per store. A wrong `Trusted`, found in review.
 - **`identities()` shows a data model 1.1 credential's dates**
   (SPEC-097 amendment 5, step 693): `issuanceDate` and `expirationDate`,
   where only the 2.0 names were read. Found in review.

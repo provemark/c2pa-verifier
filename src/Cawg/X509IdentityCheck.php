@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Provemark\C2paVerifier\Cawg;
 
-use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Cbor\CborDecoder;
 use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Cose\CoseException;
@@ -73,6 +72,7 @@ final readonly class X509IdentityCheck
         private CertificateProfileCheck $profile = new CertificateProfileCheck,
         private TimestampCheck $timestamps = new TimestampCheck,
         private OcspCheck $ocsp = new OcspCheck,
+        private X509RevocationMemo $memo = new X509RevocationMemo,
     ) {}
 
     /**
@@ -278,13 +278,17 @@ final readonly class X509IdentityCheck
         }
         // and the responses the store's certificate-status assertions hold, as for the leaf (§8.2.2.3.1; amendment 13)
         if ($extra !== []) {
-            $held = ['rVals' => ['ocspVals' => array_map(static fn (array $response): CborBytes => new CborBytes($response[0]), $extra)]];
-            [[$again]] = $this->chains->walk($chain, $anchorSettings, $url, $at, $held);
-            if ($again->code !== StatusCode::SigningCredentialTrusted) {
-                $holders = array_values(array_unique(array_map(static fn (array $response): string => self::shownUrl($response[1]), $extra)));
-                $named = implode(', ', array_slice($holders, 0, 4)).(count($holders) > 4 ? sprintf(' and %d more', count($holders) - 4) : '');
-
-                return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the identity in %s is rejected: a CA certificate of its chain is revoked (CAWG 1.4 §8.2.2.3): %s; the response is held by %s', $label, (string) preg_replace('/^signing certificate untrusted: /', '', $again->explanation ?? ''), $named)), null, false, true];
+            // every one of them, however many the store holds (amendment 17): a limit let added ones hide a revoking
+            // one; read once per chain and time, for they are the same for every identity of the store
+            $key = implode('', array_map(static fn (Certificate $c): string => $c->sha256, $chain)).pack('J3', $at, $settings === null ? 0 : spl_object_id($settings), count($extra));
+            if (! isset($this->memo->walks[$key])) {
+                [[$again]] = $this->chains->walk($chain, $anchorSettings, $url, $at, [], null, $extra);
+                $this->memo->walks[$key] = [$again->code === StatusCode::SigningCredentialTrusted, (string) preg_replace('/^signing certificate untrusted: /', '', $again->explanation ?? '')];
+            }
+            [$held, $why] = $this->memo->walks[$key];
+            if (! $held) {
+                // the explanation names the assertion that holds the revoking response
+                return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the identity in %s is rejected: a CA certificate of its chain is revoked (CAWG 1.4 §8.2.2.3): %s', $label, $why)), null, false, true];
             }
         }
 
@@ -327,7 +331,13 @@ final readonly class X509IdentityCheck
                 ? 'the chain walk verified no issuer for it, so no response can be matched to it'
                 : sprintf('its issuer is not in the x5chain (%d certificate(s)), so no response can be matched to it', count($chain)))];
         }
-        [$found, $reasons] = $this->ocsp->readings($rVals, $chain[0], $issuer, $extra);
+        // its own stapled responses, then the store's, these read once per leaf and issuer (amendment 17)
+        [$found, $reasons] = $this->ocsp->readings($rVals, $chain[0], $issuer);
+        if ($extra !== []) {
+            $key = $chain[0]->sha256.$issuer->sha256.pack('J', count($extra));
+            [$stored, $storedReasons] = $this->memo->readings[$key] ??= $this->ocsp->readings([], $chain[0], $issuer, $extra);
+            [$found, $reasons] = [[...$found, ...$stored], [...$reasons, ...$storedReasons]];
+        }
         $judged = $stamped ?? $now;
         $at = $stamped === null ? 'the validation time '.$when($now).', without a trusted time stamp' : 'the trusted time stamp '.$when($stamped);
         $end = self::responseEnd(...);

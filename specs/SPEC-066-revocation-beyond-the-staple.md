@@ -206,6 +206,28 @@ final readonly class OcspCheck
 
    **Weight A: a file wrongly `Trusted` becomes `Valid` (untrusted).**
 
+4. **2026-12-29, step 695, found by the third review of the CAWG work; measured** *(on Maurice van Loon's word, 2026-12-29: "ja, bouw eerst de OCSP-fix")* —
+   rule 3 is replaced. The responses of certificate-status assertions are
+   signed with their manifests: a file can gain them (a manifest added by
+   whoever re-wraps it, an ingredient placed anywhere in the store), never
+   lose them. Counting them against `DEFAULT_MAX_RESPONSES` turned responses
+   that were added into evidence that was lost: from the fifth response of
+   the pool on, a revoking one was never read, so a revoked signer of an
+   ingredient manifest kept its `signingCredential.trusted` behind four
+   other responses. Now every response of the store's certificate-status
+   assertions is read, after the signer's own `rVals`, in the same order
+   and by the same rules (a verified `revoked` wins and ends the reading;
+   else the first usable one is chosen). The stapled `rVals` keep SPEC-030's
+   bounds: that header is unsigned, so its author can always take a
+   response out. What the store's responses say about a certificate is read
+   once per certificate and issuer for all signers of the store (an
+   `OcspMemo` per store), and a response once per certificate and issuer in
+   the process. The evidence (SPEC-085) lists the first 16 responses of the
+   pool and the chosen one, and an explanation names the first 16 reasons
+   and how many more. Measured: red first (the leaf behind 4 and 5 others,
+   and behind 40); 1,000 signers against 38,000 responses 0.13 s; the
+   corpus before and after, 3,924 and 2,616 runs a side, nothing moves.
+
 ## Open questions
 
 - 1. **The anchor.** Excluded: an anchor is trusted by configuration, and

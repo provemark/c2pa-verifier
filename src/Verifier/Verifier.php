@@ -279,6 +279,7 @@ final readonly class Verifier
         // certificate-status responses
         $envelopeCheck = new IdentityEnvelopeCheck;
         $icaCheck = new IcaCredentialCheck;
+        $x509Check = new X509IdentityCheck;   // one per verification: its memo is this store's (SPEC-096 amendment 17)
         $belowOf = [];
         $hardBindingsOf = [];
         $certificateStatus = null;
@@ -324,7 +325,7 @@ final readonly class Verifier
                     // an X.509 credential: its signature, trust and validity, and the outcome (SPEC-096 AC1–AC5, AC10)
                     $x509 = X509IdentityCheck::signatureOf($data);
                     if ($x509 !== null) {
-                        array_push($own, ...(new X509IdentityCheck)->check(
+                        array_push($own, ...$x509Check->check(
                             sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label),
                             (string) $label,
                             X509IdentityCheck::signerPayloadBytes(self::cborContent($manifest->assertions[$label]->box)),   // as held (decision 6)
