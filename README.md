@@ -72,6 +72,11 @@ own signature**, so a certificate its own manifest reports as revoked is no
 longer called trusted — and every file says whether revocation was checked
 at all.
 
+Since SPEC-095 to SPEC-097 it reads **who signed**: CAWG identity
+assertions (CAWG Identity Assertion 1.4), as an identity claims aggregation
+credential or an X.509 certificate, each checked in full and shown with its
+own state ([Who signed](#who-signed-cawg-identities)).
+
 Since SPEC-086 and SPEC-087 you may hand it a **revocation source** of your
 own: the verifier asks it about each CA between the trust anchor and the
 signer (a revoked CA makes the signer untrusted), and about a trusted signer
@@ -93,7 +98,11 @@ what it does, does not do, and where it differs from `c2patool`, measured.
 composer require provemark/c2pa-verifier
 ```
 
-The current tag is **`v0.13.2`**, still a `0.x` on purpose. `0.13.2` refuses a
+The current tag is **`v0.14.0`**, still a `0.x` on purpose. `0.14.0` validates
+CAWG's identity assertion (CAWG Identity Assertion 1.4), which every earlier
+release refused: the identity claims aggregation credential and the X.509
+credential, each with its time stamp and revocation (SPEC-095, SPEC-096), and
+`identities()` says who signed (SPEC-097). `0.13.2` refuses a
 signing certificate that is not a CA but carries a path length, which was a
 wrong `Trusted` (SPEC-015 amendment 13). `0.13.1` reads the
 signer's list of parts when the hash over the whole file fails, so a photo
@@ -269,7 +278,7 @@ file that does not exist; both are fail-open (SPEC-019).
 
 `--did-document <path>`, with `--settings` and once per document, gives the
 `did:web` DID document of a CAWG identity claims aggregator; the verifier
-never fetches one (SPEC-095; on `main`, not in a release yet). In PHP:
+never fetches one (SPEC-095). In PHP:
 `$settings->withDidDocuments([$json])`. Likewise `--status-list <url>=<path>`
 gives the bitstring status list that an identity's `credentialStatus` names
 at `<url>`, fetched by the caller, so that its revocation can be checked. In
@@ -281,8 +290,7 @@ A manifest can carry CAWG identity assertions (CAWG Identity Assertion 1.4)
 that name the person or organisation behind it: an identity claims
 aggregation credential (verified web sites, social media accounts and the
 like, signed by an aggregator) or an X.509 certificate. Each one is checked,
-and `identities()` gives who it names next to its own state (SPEC-097; on
-`main`, not in a release yet):
+and `identities()` gives who it names next to its own state (SPEC-097):
 
 ```php
 // what the file says is untrusted text: no control characters to the terminal

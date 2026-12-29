@@ -85,7 +85,7 @@ once before and was wrong: see `PRED-IMG-004` below.
 
 ## Findings so far
 
-The project keeps its own record. Thirty-six cases of a wrong `Valid` or
+The project keeps its own record. Thirty-eight cases of a wrong `Valid` or
 `Trusted` have been found in it, all by the maintainers, one by the
 security review of a downstream module: two before any
 release, one after `0.1.0`, five, with eight ways to crash the verifier,
@@ -101,8 +101,9 @@ the whole code base before `0.8.0`, fixed in it, two found by a fuzzer
 for the manifest graph, fixed in `0.8.1`, six, with five ways to
 crash the verifier and four to exhaust it, found by a security review of
 the whole code before `0.10.0`, fixed in it, two found by a review
-before `0.13.1`, fixed in it, and one found while measuring a published
-image, fixed in `0.13.2`:
+before `0.13.1`, fixed in it, one found while measuring a published
+image, fixed in `0.13.2`, and two found by a review before `0.14.0`, fixed
+in it:
 
 - **2026-09-22, no hard binding** (`notes/step-47-no-hard-binding.md`).
   A correctly signed manifest with no `c2pa.hash.data` assertion — a
@@ -460,6 +461,33 @@ image, fixed in `0.13.2`:
   a published image whose leaf has it. Needs a trusted CA to have issued
   such a leaf; `c2patool` 0.29.1 does not trust it either (OpenSSL's strict
   mode). Up to `0.13.1`, fixed in `0.13.2`; SPEC-015 amendment 13.
+- **2026-12-29, a review before `0.14.0`: certificate-status assertions
+  read in part** (`notes/step-695-every-response-read.md`,
+  `notes/step-705-ca-in-the-store.md`). The third review of the CAWG work,
+  by a Claude Code subagent that had not written the code (`AI-LOG.md`);
+  each finding was run again before it was fixed. Two cases of a wrong
+  `Trusted`, both from `0.6.0` to `0.13.2`. Both need a CA that revoked a
+  certificate it issued, and a response saying so in a
+  `c2pa.certificate-status` assertion (C2PA 2.4 §15.9).
+  - *A revoked signer behind four other responses.* Only the first four
+    responses of the store's certificate-status assertions were read for a
+    manifest's signer, so a revoking fifth was not. SPEC-066 amendment 4.
+  - *A signer's CA revoked in a certificate-status assertion.* The CAs of
+    the claim signer's path were read against the signature's own `rVals`
+    only. `c2patool` 0.29.1 says `Trusted` too: `c2pa-rs` reads these
+    assertions only with a setting that is off by default. SPEC-066
+    amendment 5.
+- **2026-12-29, the CAWG identity before its release — not
+  counted above, never released** (`notes/step-682-ca-from-certificate-status.md`,
+  `notes/step-683-identity-vouches-for-failed-manifest.md`,
+  `notes/step-695-every-response-read.md`,
+  `notes/step-696-revoked-ca-without-anchor.md`). The reviews of the
+  unreleased CAWG work found four ways for an identity to pass that should
+  have failed: a CA revoked in a certificate-status assertion (step 682),
+  an identity vouching for an assertion of a failed manifest (step 683), a
+  revoked CA behind four other responses (step 695), and a revoked CA of
+  an identity without a trust anchor (step 696). All fixed before
+  `0.14.0`.
 
 The method — for every rule of the form "check X when Y is present",
 build a *signed* manifest in which Y is absent and measure — is now

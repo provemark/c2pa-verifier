@@ -5,27 +5,48 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
-## Unreleased
+## 0.14.0 — 2026-12-29
 
-Toward 0.14.0, a minor, released only once all of CAWG is validated here.
-So far it reads the identity of the publisher that CAWG's identity
-assertion carries, as an identity claims aggregation credential (SPEC-095,
-CAWG Identity Assertion 1.2), where every manifest with such an assertion
-was refused until now. The public contract gains 27 symbols (249): the
-`cawg.identity.*` and `cawg.ica.*` status codes, `TrustAnchorSet::$icaIssuers`
-and the way to give a `did:web` DID document. A caller that matches every
-`StatusCode` case needs more arms; a file that was `Invalid` because of its
-identity assertion can now be `Valid` or `Trusted`.
+A minor: all of CAWG is validated here, by CAWG Identity Assertion 1.4.
+Up to `0.13.2` every manifest with an identity assertion was refused. Both
+credentials CAWG defines are validated in full now: the identity claims
+aggregation credential (SPEC-095) and the X.509 credential,
+`cawg.x509.cose` (SPEC-096), each with its time stamp, its revocation and
+its references. The report says who signed (SPEC-097:
+`VerificationReport::identities()` and the identity's content in the JSON
+report). The training-and-data-mining and metadata assertions (CAWG 1.1)
+are read and shown as decoded; neither has rules to check (step 665). Two
+parts are not built, each by decision: the JSON schema check of §8.1.5.2.8,
+which is RECOMMENDED, and the second issuer list of §8.1.5.1, since CAWG 1.4
+gives no way to trace a DID to an anchor. Without that list fewer issuers
+are trusted, never more.
 
-Against `0.13.1`, every fixture was run in four trust configurations, as a
-report and as crJSON: 1,383 files, 8,956 runs a side, validation time
-2026-12-20T12:00:00Z, no exception and no exit 2 (step 633). Three files
-change verdict: two run-time files with a sound identity credential go from
-`Invalid` to `Valid` (`Trusted` with their issuer listed), and one probe
-with a path length on its signing certificate goes from `Valid` or
-`Trusted` to `Invalid` (that fix was released alone as `0.13.2`,
-below). Forty-one other files with an identity assertion keep their
-verdict and now name what is wrong with it.
+The public contract gains 83 symbols (222 → 305): 51 `cawg.identity.*`,
+`cawg.ica.*` and `cawg.x509.*` status codes; `TrustAnchorSet::$icaIssuers`;
+`TrustSettings::withDidDocuments()` and `withStatusLists()` with their
+properties and bounds; `VerificationReport::identities()`, `IdentityReport`
+and `VerifiedIdentity`. A caller that matches every `StatusCode` case needs
+more arms; a file that was `Invalid` because of its identity assertion can
+now be `Valid` or `Trusted`.
+
+Three reviews of the CAWG work found faults, all fixed before this release
+(under *Fixed*). Two were a wrong `Trusted` in released code, from `0.6.0`
+to `0.13.2`, and are counted in `SECURITY.md`: a revoked signer kept behind
+four other certificate-status responses (step 695), and a signer's CA
+revoked in a certificate-status assertion (step 705). Both need a CA that
+revoked a certificate it issued.
+
+Against `0.13.2`, every fixture was run in four trust configurations, as a
+report and as crJSON: 1,455 files, 10,166 runs a side, validation time
+2026-12-29T12:00:00Z, no exception and no exit 2 (step 707). Thirty-nine
+files change verdict, all of them identity files or step 705's probes: 15
+run-time ICA files and 22 X.509 or `c2pa-rs` identity files go from
+`Invalid` (refused) to `Valid`, the ICA files `Trusted` with their issuer
+listed; `ca-store-revoked.png` and `ca-store-own.png` go from `Trusted` to
+`Valid` under their own root (step 705). Eighty other files differ in text
+only. Against `c2patool` 0.29.1, 277 recorded answers for the identity
+files: 168 with the same state; every difference is one
+`docs/comparison.md` describes.
 
 ### Added
 
@@ -284,11 +305,6 @@ verdict and now name what is wrong with it.
 
 ### Changed
 
-- **The refusal of an identity assertion is narrower.** `general.error`
-  stays, its reason named, only for what is not validated here yet: the
-  `cawg.x509.cose` credential and any other `sig_type`, a `sigTst2`, a
-  `credentialStatus`, and references to other manifests or other identity
-  assertions. Each needs its own spec.
 - **CAWG Identity Assertion 1.4 is the version followed** (SPEC-095
   amendment 9); the rules for the identity claims aggregation credential
   are the same as in 1.2, and explanations name 1.4.
@@ -302,8 +318,9 @@ verdict and now name what is wrong with it.
   hash as an array of numbers where §8.1.2.6 asks for base64 text; ES256 and
   the other six algorithms are accepted (`c2pa-rs`: Ed25519 only);
   `credential_valid` is withheld for a failed manifest; a `did:web` is never
-  fetched; and a `cawg.x509.cose` assertion stays refused (`c2patool`:
-  `Valid`).
+  fetched; and a failure of an identity (a revoked credential, an expired
+  certificate, a broken envelope) makes the file `Invalid` (`c2patool`:
+  `Valid`, or `Trusted`).
 
 ### Fixed
 
