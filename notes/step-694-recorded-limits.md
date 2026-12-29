@@ -8,7 +8,10 @@ both to be recorded, not changed.
 
 When a certificate in an X.509 identity's `x5chain` cannot be read, or the
 leaf breaks the certificate profile, the identity is
-`cawg.x509.credential.untrusted` and no signature is checked under it. By
+`cawg.x509.credential.untrusted`. (Corrected in step 702: under a leaf
+that breaks the profile the signature is still checked, and
+`cawg.x509.signature.validated` given; only an unreadable certificate stops
+the signature check.) By
 the decision on SPEC-096's first question that failure keeps the file at
 `Valid`, as an untrusted claim signer does. The identity itself is shown as
 `Invalid` in `identities()`, because nothing of it could be verified.

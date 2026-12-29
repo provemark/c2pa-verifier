@@ -449,6 +449,21 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    *Not a blocker.*
    *Status 2026-12-19:* approved with the spec; the release itself only on
    Maurice's word.
+5. **`provider.name` as a language map** (step 702, from the third review).
+   §8.1.2.5: a "natural language string", which the glossary defines as one
+   string or a map of language-tagged strings (VC §10.1). Only a non-empty
+   string is taken; a map is `cawg.ica.verified_identities.invalid`, a wrong
+   `Invalid`. c2pa-rs takes a plain string only, an absent case. *Open.*
+   *Status 2026-12-29 (step 702):* open, for Maurice van Loon to decide.
+6. **A data model 1.1 credential's dates without a time zone** (step 702).
+   XML Schema dateTime makes the time zone optional; read as RFC 3339 here,
+   such a date is `valid_from.invalid` or `valid_until.invalid`. *Open.*
+   *Status 2026-12-29 (step 702):* open, for Maurice van Loon to decide.
+7. **The spec's own `uri` example** (step 702). §8.1.2.5.2 shows
+   `"uri": "named-actor-site.example"`, which is no URI; refused here as
+   the text ("a valid URI") allows. Recorded so that a writer copying the
+   example is understood. *Open.*
+   *Status 2026-12-29 (step 702):* open, for Maurice van Loon to decide.
 
 ## Amendments
 

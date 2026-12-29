@@ -238,6 +238,18 @@ final readonly class OcspCheck
   the assertion to its own manifest's signer. Matching by CertID covers
   both readings. Proposal: as written.
   *Status 2026-10-09 (step 338):* decided by Maurice van Loon with the approval: as proposed.
+- 3. **A signer's CA without a trust anchor** (step 702, from the third review
+  of the CAWG work). The walk checks a CA's revocation only on the way to an
+  anchor, so an untrusted signer's CAs are not read; SPEC-096 amendment 18
+  reads them for an X.509 identity (CAWG 1.4 §8.2.2.3). *Agreed with Maurice
+  van Loon on 2026-12-29 as a later step of its own.*
+  *Status 2026-12-29 (step 702):* agreed as a later step; not built.
+- 4. **The signer's CA walk gets no certificate-status responses** (step 702).
+  `ChainCheck::check` offers the walk the signature's own `rVals` only, not
+  the responses of the store's certificate-status assertions that the leaf
+  is read against; an X.509 identity's CA walk gets them (SPEC-096
+  amendment 13). *Open.*
+  *Status 2026-12-29 (step 702):* open, for Maurice van Loon to decide.
 
 ## Traceability
 
