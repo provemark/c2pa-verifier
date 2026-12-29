@@ -448,8 +448,10 @@ final readonly class Verifier
         $trustSettings = $settings ?? new TrustSettings([], []);
         $anchor = null;
         $issuer = null;
+        $storeResponses = OcspCheck::assertionResponses($manifestStore);   // SPEC-066: certificate-status assertions of the store
         if ($trustSettings->verifyTrust) {
-            [$trust, $anchor, $issuer] = ($this->mlDsa ? $this->trust->withMlDsa() : $this->trust)->checkWithAnchor($manifest, $trustSettings, $at, $source);   // SPEC-087: the source for the CAs of the path
+            // SPEC-087: the source for the CAs of the path; SPEC-066 amendment 5: the store's responses about them
+            [$trust, $anchor, $issuer] = ($this->mlDsa ? $this->trust->withMlDsa() : $this->trust)->checkWithAnchor($manifest, $trustSettings, $at, $source, $storeResponses);
             $statuses = [...$statuses, ...$trust];
             $checks[] = 'trust';
         }
@@ -464,7 +466,7 @@ final readonly class Verifier
             $this->chainOf($manifest),
             $at,
             sprintf('self#jumbf=/c2pa/%s/c2pa.signature', $manifest->label),
-            OcspCheck::assertionResponses($manifestStore),   // SPEC-066: certificate-status assertions of the store
+            $storeResponses,
             $anchor !== null ? $source : null,   // the walk hands out an anchor exactly when it trusts the signer
             $issuer,   // SPEC-086 amendment 2: the issuer the walk verified
             $anchor !== null,   // SPEC-030 amendment 5: the stored responses read against it too

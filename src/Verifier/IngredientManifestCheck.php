@@ -264,7 +264,8 @@ final readonly class IngredientManifestCheck
         $anchor = null;
         $issuer = null;
         if ($trustSettings->verifyTrust) {
-            [$trust, $anchor, $issuer] = $this->trust->checkWithAnchor($manifest, $trustSettings, $at, $source);   // SPEC-087: the source for the CAs of the path
+            // SPEC-087: the source for the CAs of the path; SPEC-066 amendment 5: the store's responses about them
+            [$trust, $anchor, $issuer] = $this->trust->checkWithAnchor($manifest, $trustSettings, $at, $source, $responses, $memo);
             $statuses = [...$statuses, ...$trust];
         }
         // revocation of this manifest's signer (SPEC-066): where the store carries certificate-status

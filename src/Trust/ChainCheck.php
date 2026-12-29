@@ -47,9 +47,13 @@ final readonly class ChainCheck
      * The trust check and, when it trusted the signer, what made it so (SPEC-082): handed out by the
      * walk itself, so that the evidence cannot drift from the verdict.
      *
+     * $extra are the store's certificate-status responses, offered to each CA of the path after the signer's own
+     * rVals (SPEC-066 amendment 5); $memo keeps what they say about a path for all signers of the store.
+     *
+     * @param  list<array{0: string, 1: string}>  $extra
      * @return array{0: list<ValidationStatus>, 1: AnchorEvidence|null, 2: Certificate|null}
      */
-    public function checkWithAnchor(Manifest $manifest, TrustSettings $settings, ?int $at = null, ?RevocationSource $source = null): array
+    public function checkWithAnchor(Manifest $manifest, TrustSettings $settings, ?int $at = null, ?RevocationSource $source = null, array $extra = [], ?OcspMemo $memo = null): array
     {
         if (! $settings->verifyTrust) {
             return [[], null, null];
@@ -68,8 +72,8 @@ final readonly class ChainCheck
             return [[new ValidationStatus(StatusCode::SigningCredentialInvalid, $url, 'x5chain holds no certificate')], null, null];
         }
 
-        [$statuses, $anchor, $issuer] = $this->walk($chain, $settings, $url, $at, $cose->unprotected, $source);
-        [$statuses, $anchor, $issuer] = $this->timeStampingSigner($chain, $settings, $url, $at, $statuses, $anchor, $issuer, $cose->unprotected, $source);
+        [$statuses, $anchor, $issuer] = $this->walk($chain, $settings, $url, $at, $cose->unprotected, $source, $extra, $memo);
+        [$statuses, $anchor, $issuer] = $this->timeStampingSigner($chain, $settings, $url, $at, $statuses, $anchor, $issuer, $cose->unprotected, $source, $extra, $memo);
         $note = self::kindNote($settings, TrustAnchorSet::MANIFEST, $chain, $at);
         if ($note === '') {
             return [$statuses, $anchor, $issuer];
@@ -93,21 +97,50 @@ final readonly class ChainCheck
      *                                              amendment 3), then the caller's source (SPEC-087 amendment 1); its outcome is the one kept.
      * @param  list<ValidationStatus>  $statuses  the outcome under the whole settings
      * @param  array<int|string, mixed>  $unprotected
+     * @param  list<array{0: string, 1: string}>  $extra
      * @return array{0: list<ValidationStatus>, 1: AnchorEvidence|null, 2: Certificate|null}
      */
-    private function timeStampingSigner(array $chain, TrustSettings $settings, string $url, ?int $at, array $statuses, ?AnchorEvidence $anchor, ?Certificate $issuer, array $unprotected, ?RevocationSource $source): array
+    private function timeStampingSigner(array $chain, TrustSettings $settings, string $url, ?int $at, array $statuses, ?AnchorEvidence $anchor, ?Certificate $issuer, array $unprotected, ?RevocationSource $source, array $extra = [], ?OcspMemo $memo = null): array
     {
         // the set of purposes, each counted once: a certificate may write one twice (SPEC-031 amendment 5)
         if ($anchor === null || $settings->trustAnchors === [] || array_values(array_unique($chain[0]->extendedKeyUsage ?? [])) !== [self::EKU_TIME_STAMPING]) {
             return [$statuses, $anchor, $issuer];
         }
         $signersOnly = new TrustSettings([], $settings->allowedList, $settings->trustConfig, $settings->verifyTrust, $settings->anchorSets);
-        [$without, $anchor, $issuer] = $this->walk($chain, $signersOnly, $url, $at, $unprotected, $source);
+        [$without, $anchor, $issuer] = $this->walk($chain, $signersOnly, $url, $at, $unprotected, $source, $extra, $memo);
         if ($anchor !== null) {   // the walk hands out an anchor exactly when it trusts
             return [$without, $anchor, $issuer];
         }
 
         return [[new ValidationStatus(StatusCode::SigningCredentialUntrusted, $url, sprintf('signing certificate untrusted: %s carries only the Time Stamping EKU and reaches only the legacy trust_anchors, which anchor time-stamping authorities as well as signers; a "manifest" entry of trust.anchors or the allowed list must vouch for it as a signer; without the legacy anchors: %s', $chain[0]->subjectCn(), preg_replace('/^signing certificate untrusted: /', '', $without[0]->explanation ?? '') ?? ''))], null, null];
+    }
+
+    /**
+     * Why a CA of $path was revoked at $at, or null (SPEC-066): its stapled responses first, then the store's
+     * certificate-status responses (amendment 5), read once per path above the leaf and time when a memo is given.
+     *
+     * @param  array<int|string, mixed>  $unprotected
+     * @param  list<Certificate>  $path  the anchor first, the leaf last
+     * @param  list<array{0: string, 1: string}>  $extra
+     */
+    private static function revokedCa(array $unprotected, array $path, int $at, array $extra, ?OcspMemo $memo): ?string
+    {
+        $ocsp = new OcspCheck;
+        $stapled = $ocsp->revokedCa($unprotected, $path, $at);
+        if ($stapled !== null || $extra === [] || count($path) < 3) {
+            return $stapled;
+        }
+        if ($memo === null) {
+            return $ocsp->revokedCa([], $path, $at, $extra);
+        }
+        $memo->for($extra);
+        // the leaf is no CA and issues none: signers under the same CAs share one reading
+        $key = hash('xxh128', $at.'|'.implode('|', array_map(static fn (Certificate $c): string => hash('xxh128', $c->der), array_slice($path, 0, -1))));
+        if (! array_key_exists($key, $memo->cas)) {
+            $memo->cas[$key] = $ocsp->revokedCa([], $path, $at, $extra);
+        }
+
+        return $memo->cas[$key];
     }
 
     /**
@@ -142,7 +175,7 @@ final readonly class ChainCheck
      *                                                    of the path as the stapled ones are (SPEC-096 amendment 17)
      * @return array{0: list<ValidationStatus>, 1: AnchorEvidence|null, 2: Certificate|null}
      */
-    public function walk(array $chain, TrustSettings $settings, string $url, ?int $at = null, array $unprotected = [], ?RevocationSource $source = null, array $extra = []): array
+    public function walk(array $chain, TrustSettings $settings, string $url, ?int $at = null, array $unprotected = [], ?RevocationSource $source = null, array $extra = [], ?OcspMemo $memo = null): array
     {
         $leaf = $chain[0];
 
@@ -166,7 +199,7 @@ final readonly class ChainCheck
                 // depth = links walked from the leaf to the anchor: the leaf itself an anchor is 0, the leaf signed by one is 1
                 if ($current->sameAs($anchor)) {
                     $path = array_reverse(array_slice($chain, 0, $depth + 1));
-                    $fault = self::listedFault($settings, $anchor, $at) ?? self::pathFault($path, $this->mlDsa) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at, $extra) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
+                    $fault = self::listedFault($settings, $anchor, $at) ?? self::pathFault($path, $this->mlDsa) ?? self::revokedCa($unprotected, $path, $at, $extra, $memo) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
                     if ($fault !== null) {
                         return [[new ValidationStatus(StatusCode::SigningCredentialUntrusted, $url, sprintf('signing certificate untrusted: %s', $fault))], null, null];
                     }
@@ -183,7 +216,7 @@ final readonly class ChainCheck
                     }
                     // the path, then a stapled OCSP response about a CA of it (SPEC-066), then the caller's source (SPEC-087)
                     $path = [$anchor, ...array_reverse(array_slice($chain, 0, $depth + 1))];
-                    $fault = self::pathFault($path, $this->mlDsa) ?? (new OcspCheck)->revokedCa($unprotected, $path, $at, $extra) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
+                    $fault = self::pathFault($path, $this->mlDsa) ?? self::revokedCa($unprotected, $path, $at, $extra, $memo) ?? (new OcspCheck)->fetchedCaRevocation($source, $path, $at);
                     if ($fault !== null) {
                         return [[new ValidationStatus(StatusCode::SigningCredentialUntrusted, $url, sprintf('signing certificate untrusted: %s', $fault))], null, null];
                     }

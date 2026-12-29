@@ -20,6 +20,9 @@ final class OcspMemo
     /** @var array<string, array{0: int|null, 1: array<int, array{status: string, revokedAt: int|null, reason: int|null, thisUpdate: int, nextUpdate: int|null, responder: string, producedAt: int}|false>, 2: list<string>, 3: int}> */
     public array $segments = [];
 
+    /** @var array<string, string|null> what the responses say about the CAs of a path at a time (SPEC-066 amendment 5) */
+    public array $cas = [];
+
     /** @var list<array{0: string, 1: string}>|null the store's responses this memo holds for */
     private ?array $extra = null;
 
@@ -31,7 +34,7 @@ final class OcspMemo
     public function for(array $extra): void
     {
         if ($this->extra !== $extra) {
-            [$this->extra, $this->segments] = [$extra, []];
+            [$this->extra, $this->segments, $this->cas] = [$extra, [], []];
         }
     }
 }

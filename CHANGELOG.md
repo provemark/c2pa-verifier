@@ -315,6 +315,15 @@ verdict and now name what is wrong with it.
   responses kept a revoked ingredient signer `signingCredential.trusted`
   and a revoked identity CA `cawg.identity.trusted`. Every one is read now,
   each certificate once per store. A wrong `Trusted`, found in review.
+- **A claim signer's CA revoked in a certificate-status assertion leaves
+  it untrusted** (SPEC-066 amendment 5, step 705; C2PA 2.4 §15.9). A CA of
+  the signer's path was read against the signature's own stapled `rVals`
+  only, so a CA revoked by a response in a `c2pa.certificate-status`
+  assertion kept the signer `signingCredential.trusted`. Now every CA of
+  the path is read against the store's responses too, for the active
+  manifest and every ingredient manifest. A wrong `Trusted` by the
+  specification; `c2patool` 0.29.1 says `Trusted` too, since c2pa-rs
+  uses these assertions only with a setting that is off by default.
 - **A revoked CA rejects an X.509 identity without a trust anchor too**
   (SPEC-096 amendment 18, step 696). CAWG 1.4 §8.2.2.3 rejects an identity
   whose CA certificate is found revoked, with or without an anchor; the CA

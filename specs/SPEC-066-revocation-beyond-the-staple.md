@@ -228,6 +228,27 @@ final readonly class OcspCheck
    and behind 40); 1,000 signers against 38,000 responses 0.13 s; the
    corpus before and after, 3,924 and 2,616 runs a side, nothing moves.
 
+5. **2026-12-29, step 705, found by the third review of the CAWG work; measured** *(on Maurice van Loon's word, 2026-12-29: "ja, bouw 705")* —
+   scope A also reads the store's certificate-status responses. §15.9:
+   *"If subsequent claim generators added certificate status assertions in
+   other C2PA Manifests in the C2PA Manifest Store, the validator shall use
+   those OCSP response(s)"*, in a section about *"the signer's certificate
+   and all CA certificates that are part of the trust chain"*. Scope B gave
+   those responses to the signer's own certificate only; the walk read a CA
+   against the stapled `rVals` alone. So a CA revoked by a response in a
+   certificate-status assertion kept the signer `Trusted`. Now the walk of
+   every claim signer (the active manifest's and every ingredient
+   manifest's, and the second walk of a time-stamping signer) offers each CA
+   of its path the store's responses after its own `rVals`, by the same
+   rules: a verified `revoked` (not `removeFromCRL`) at the judged time
+   makes the path reach no anchor, `signingCredential.untrusted`, the
+   explanation naming the CA and the assertion. What they say about a path
+   is read once per path and time for all signers of the store (the
+   `OcspMemo` of amendment 4). `c2patool` 0.29.1 says `Trusted` on every
+   probe: c2pa-rs uses these assertions only with a setting that is off by
+   default. Measured: before, `ca-store-revoked.png` and `ca-store-own.png`
+   (`tests/Fixtures/revocation-ca-store/`) were `Trusted` here.
+
 ## Open questions
 
 - 1. **The anchor.** Excluded: an anchor is trusted by configuration, and
@@ -244,12 +265,19 @@ final readonly class OcspCheck
   reads them for an X.509 identity (CAWG 1.4 §8.2.2.3). *Agreed with Maurice
   van Loon on 2026-12-29 as a later step of its own.*
   *Status 2026-12-29 (step 702):* agreed as a later step; not built.
+  *Status 2026-12-29 (step 705):* decided by Maurice van Loon: not built.
+  §15.9 rejects a claim signature whose CA is revoked "with a failure status
+  of `signingCredential.untrusted`", the code an untrusted signer already
+  has, so the verdict does not change; and without an anchor the CA's issuer
+  is often not in the `x5chain`, so no response can be verified.
 - 4. **The signer's CA walk gets no certificate-status responses** (step 702).
   `ChainCheck::check` offers the walk the signature's own `rVals` only, not
   the responses of the store's certificate-status assertions that the leaf
   is read against; an X.509 identity's CA walk gets them (SPEC-096
   amendment 13). *Open.*
   *Status 2026-12-29 (step 702):* open, for Maurice van Loon to decide.
+  *Status 2026-12-29 (step 705):* decided by Maurice van Loon: built as
+  amendment 5.
 
 ## Traceability
 
@@ -264,3 +292,4 @@ final readonly class OcspCheck
 | AC7 | the corpus before and after (notes/step-338-revocation-beyond-the-staple.md); tests/Unit/Trust/OcspCheckTest.php (SPEC-030) unchanged | src/Verifier/IngredientManifestCheck.php (amendment 1) |
 | AC8 (amendment 2) | tests/Unit/Trust/IngredientStapleTest.php :: AC8 / SPEC-066 | src/Verifier/IngredientManifestCheck.php :: manifest() (the staple without certificate-status responses); bin/make-ingredient-staple-variants.php |
 | AC1 (amendment 3) | tests/Unit/Verifier/RevocationIssuerTest.php :: a time-stamping signer's second walk reads a stapled response about a CA of its path / SPEC-066 | src/Trust/ChainCheck.php :: timeStampingSigner(); bin/make-revocation-issuer-variants.php |
+| amendment 5 | tests/Unit/Verifier/CaInStoreRevocationTest.php / SPEC-066 | src/Trust/ChainCheck.php :: checkWithAnchor(), revokedCa(); src/Trust/OcspMemo.php (`cas`); src/Verifier/Verifier.php, src/Verifier/IngredientManifestCheck.php; bin/make-revocation-ca-store-variants.php |
