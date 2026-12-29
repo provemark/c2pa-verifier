@@ -158,3 +158,11 @@ it('AC6: an expired certificate with a fraction is expired', function (): void {
     expect(spec020Verify('validity/fraction.png', SPEC044_SETTINGS)->result->state->value)->toBe('Trusted')
         ->and(spec044Leaf('fraction')->validTo)->toBe(2524608000);   // 2050-01-01T00:00:00Z
 })->group('SPEC-044');
+
+it('SPEC-016 amendment 9: a notAfter in the year 0050 is that year, so the certificate is long expired', function (): void {
+    $der = str_replace('99991231235959Z', '00501231235959Z', spec044Ders((string) file_get_contents(Corpus::fixtures().'/validity/not-after-9999.leaf.pem'))[0], $count);
+
+    expect($count)->toBe(1)
+        ->and(Certificate::fromDer($der)->validTo)->toBe(-60557760001)   // 0050-12-31T23:59:59Z, not 2050
+        ->and(Certificate::fromDer($der)->validTo)->toBeLessThan(Certificate::fromDer($der)->validFrom);
+})->group('SPEC-016');

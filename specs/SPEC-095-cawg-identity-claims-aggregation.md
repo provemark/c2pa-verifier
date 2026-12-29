@@ -1614,6 +1614,19 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     values (VC 2.0 §4.9), whose zone is required; they and every
     `verifiedAt` (RFC 3339 by CAWG 1.4 §8.1.2.5) are read as before.
 
+46. **2026-12-29, step 708, a year below 100 as written** (found by a
+    review before 0.14.0; decided by Maurice van Loon, 2026-12-29: "ja,
+    bouw 708"). Amendment 45 turned a data model 1.1 date into an epoch
+    with PHP's `gmmktime()`, which reads a year from 0 to 69 as 2000–2069
+    and from 70 to 100 as 1970–2000. XML Schema 1.1 §3.3.7 reads the year
+    as written. Measured: `xmlDateTime('0050-01-01T00:00:00Z')` gave
+    2050-01-01, so a credential whose `expirationDate` was in the year 50
+    was not `valid_until.invalid` (VC data model 1.1 §4.8), and one issued
+    then was `valid_from.invalid`. The year is read as written now, by
+    `DateTimeImmutable` in UTC. Never released: amendment 45 is new in
+    0.14.0. Data model 2.0 dates already went through `DateTimeImmutable`
+    and do not change.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
@@ -1641,3 +1654,4 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
 | AC21 (amendment 19)  | `tests/Unit/Cawg/IcaIngredientReferenceTest.php`, `tests/Unit/Cawg/X509TrustTest.php` / group SPEC-095 | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Verifier/Verifier.php`, `bin/make-ica-variants.php` |
 | AC22 (amendment 20)  | `tests/Unit/Cawg/IcaHardBindingTest.php` / group SPEC-095 | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Manifest/UpdateManifestCheck.php`, `src/Verifier/Verifier.php`, `src/Report/StatusCode.php`, `bin/make-ica-variants.php` |
 | AC23 (amendment 21)  | `tests/Unit/Cawg/IdentityRefusalTest.php` / group SPEC-095 | `src/Cawg/IdentityEnvelopeCheck.php`, `src/Verifier/Verifier.php`, `src/Report/StatusCode.php` |
+| AC6 (amendments 45, 46) | `tests/Unit/Cawg/IcaXmlDateTimeTest.php`, `tests/Unit/Cawg/IcaCredentialTest.php` / group SPEC-095 | `IcaCredentialCheck::xmlDateTime()` |

@@ -606,7 +606,12 @@ final class IcaCredentialCheck
         } elseif ($m[8] === null) {
             $offset = -$bias * 14 * 3600;   // the latest start, the earliest end
         }
-        $time = gmmktime(0, 0, 0, $month, $day, $year) + ($end ? 86400 : $hour * 3600 + $minute * 60 + $second) - $offset;
+        // the year as written (amendment 46): gmmktime() reads a year below 101 as 1970–2069
+        $midnight = \DateTimeImmutable::createFromFormat('!Y-m-d', sprintf('%04d-%02d-%02d', $year, $month, $day), new \DateTimeZone('UTC'));
+        if ($midnight === false) {
+            return null;
+        }
+        $time = $midnight->getTimestamp() + ($end ? 86400 : $hour * 3600 + $minute * 60 + $second) - $offset;
 
         return $time + ($fraction && $bias > 0 ? 1 : 0);
     }

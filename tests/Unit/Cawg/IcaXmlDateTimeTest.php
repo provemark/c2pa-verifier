@@ -60,3 +60,15 @@ it('amendment 45: anything else is no XML Schema dateTime', function (mixed $val
     'a trailing space' => ['2025-01-01T12:00:00Z '],
     'a number' => [1735732800],
 ])->group('SPEC-095');
+
+it('amendment 46: a year below 100 is that year, not PHP\'s two-digit reading of it', function (string $value): void {
+    expect(IcaCredentialCheck::xmlDateTime($value, 1))->toBe(spec095XmlUtc($value))
+        ->and(IcaCredentialCheck::xmlDateTime($value, -1))->toBe(spec095XmlUtc($value));
+})->with([
+    'year 0001' => ['0001-01-01T00:00:00Z'],
+    'year 0050' => ['0050-12-31T23:59:59Z'],
+    'year 0069' => ['0069-12-31T23:59:59Z'],
+    'year 0099' => ['0099-12-31T23:59:59Z'],
+    'year 0100' => ['0100-01-01T00:00:00Z'],
+    'the end of a day in 0050' => ['0050-12-31T24:00:00Z'],
+])->group('SPEC-095');

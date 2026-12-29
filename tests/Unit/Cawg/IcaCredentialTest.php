@@ -291,6 +291,13 @@ it('amendment 45: a data model 1.1 credential\'s dates without a time zone are r
         ->and(spec095IcaCodesOf($dated('2025-12-19T00:00:00Z', '2025-12-20T00:00:00Z')))->toBe([]);
 })->group('SPEC-095');
 
+it('amendment 46: a data model 1.1 credential that expired in the year 0050 is expired, one issued then is issued', function (): void {
+    $v11 = spec095IcaWith(spec095IcaWith(spec095IcaCredential(), '@context', ['https://www.w3.org/2018/credentials/v1', 'https://cawg.io/identity/1.1/ica/context/']), 'validFrom', null, true);
+
+    expect(spec095IcaCodesOf(spec095IcaWith(spec095IcaWith($v11, 'issuanceDate', '0001-01-01T00:00:00Z'), 'expirationDate', '0050-01-01T00:00:00Z')))->toBe(['cawg.ica.valid_until.invalid'])
+        ->and(spec095IcaCodesOf(spec095IcaWith(spec095IcaWith($v11, 'issuanceDate', '0050-01-01T00:00:00Z'), 'expirationDate', '2030-01-01T00:00:00Z')))->toBe([]);
+})->group('SPEC-095');
+
 it('amendment 45: a data model 2.0 credential\'s validFrom stays a date-time with a zone', function (): void {
     expect(spec095IcaCodesOf(spec095IcaWith(spec095IcaCredential(), 'validFrom', '2025-01-01T00:00:00')))->toBe(['cawg.ica.valid_from.invalid']);
 })->group('SPEC-095');

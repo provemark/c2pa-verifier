@@ -102,7 +102,11 @@ The current tag is **`v0.14.0`**, still a `0.x` on purpose. `0.14.0` validates
 CAWG's identity assertion (CAWG Identity Assertion 1.4), which every earlier
 release refused: the identity claims aggregation credential and the X.509
 credential, each with its time stamp and revocation (SPEC-095, SPEC-096), and
-`identities()` says who signed (SPEC-097). `0.13.2` refuses a
+`identities()` says who signed (SPEC-097). It also closes three ways to a
+wrong `Valid` or `Trusted`: a revoked certificate behind other
+certificate-status responses, a signer's CA revoked in one (SPEC-066
+amendments 4 and 5), and a date in a year below 100 (SPEC-016 amendment 9).
+`0.13.2` refuses a
 signing certificate that is not a CA but carries a path length, which was a
 wrong `Trusted` (SPEC-015 amendment 13). `0.13.1` reads the
 signer's list of parts when the hash over the whole file fails, so a photo

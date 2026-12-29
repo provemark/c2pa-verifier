@@ -286,12 +286,13 @@ final readonly class Der
             throw new Asn1Exception(sprintf('%s at offset %d: %s is not a date (day %d)', $name, $this->offset, $text, $day));
         }
 
-        $epoch = gmmktime($hour, $minute, $second, $month, $day, $year);
+        // the year as written (amendment 9): gmmktime() reads a year below 101 as 1970–2069
+        $epoch = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', sprintf('%04d-%02d-%02d %02d:%02d:%02d', $year, $month, $day, $hour, $minute, $second), new \DateTimeZone('UTC'));
         if ($epoch === false) {
             throw new Asn1Exception(sprintf('%s at offset %d: %s is out of range', $name, $this->offset, $text));
         }
 
-        return $epoch;
+        return $epoch->getTimestamp();
     }
 
     /**

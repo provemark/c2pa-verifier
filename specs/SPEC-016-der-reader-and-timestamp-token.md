@@ -674,6 +674,30 @@ final class TimestampException extends \RuntimeException {}
 
    **Weight A.** No verdict and no status moves. Only memory changes.
 
+9. **2026-12-29, step 708, found by a review before 0.14.0; measured** *(approved by Maurice van Loon, 2026-12-29: "ja, bouw 708 en tel de DER-lezer mee")* —
+   `Der::time()` turned a GeneralizedTime into an epoch with PHP's
+   `gmmktime()`, which reads a year from 0 to 69 as 2000–2069 and a year
+   from 70 to 100 as 1970–2000. A GeneralizedTime has a four-digit year
+   (X.680 §46; RFC 5280 §4.1.2.5.2: `YYYYMMDDHHMMSSZ`), so `00501231235959Z`
+   is the end of the year 50, and it was read as the end of 2050.
+
+   Measured: `Der::time()` on `00501231235959Z` gave 2556143999
+   (2050-12-31T23:59:59Z); `0001…` gave 2001, `0100…` gave 2000. A
+   certificate whose `notAfter` is in the year 50, long expired, was
+   held valid until 2050; an OCSP `nextUpdate` in the year 50 likewise.
+   Every such value is inside a signature (the CA's, the responder's or
+   the TSA's), so a signer could as well have written 2050; it is still
+   an expired certificate that did not fail, from `0.1.0` to `0.13.2`.
+
+   The year is read as written now, by `DateTimeImmutable` in UTC. UTCTime
+   is unchanged (its years are 1950–2049 by RFC 5280 §4.1.2.5.1). New
+   cases under AC1: years 0001, 0050, 0069, 0099 and 0100 are those years,
+   and a certificate with a `notAfter` of `00501231235959Z` ends in the
+   year 50, before its `notBefore`.
+
+   **Weight B.** A wrong `Valid` or `Trusted` closed. No corpus file
+   carries such a year; nothing in the corpus moves (step 708 note).
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
@@ -696,3 +720,4 @@ least one test; every source file maps back to this spec.
 | AC12 | tests/Unit/Asn1/IntegerBoundTest.php :: AC12 / SPEC-016 | src/Support/Bytes.php (`hexToDecimal()`, `MAX_DECIMAL_OCTETS`, `decimalOctets()`); src/Asn1/Der.php (`integer()`) |
 | AC13 (amendment 7) | tests/Unit/Timestamp/TimeStampTokenTest.php :: SPEC-016 AC13: an Extension without its extnID is a refusal, never a PHP error (amendment 7) / SPEC-016 | src/Timestamp/TstInfo.php :: extensions() |
 | AC14 (amendment 8) | tests/Unit/Asn1/NestedCopiesTest.php :: AC14: what a parse holds does not grow with depth; AC14: a deep token through verify() is malformed, and costs what a shallow one costs / SPEC-016 | src/Asn1/Der.php :: contents(), encoded(), length() ($input, $contentsLength); src/Asn1/DerReader.php :: element() (no copy) |
+| AC1 (amendment 9) | tests/Unit/Asn1/DerReaderTest.php :: SPEC-016 amendment 9: a GeneralizedTime year below 100 is that year, not PHP's two-digit reading of it (6); tests/Unit/Trust/CertificateValidityTest.php :: SPEC-016 amendment 9: a notAfter in the year 0050 is that year, so the certificate is long expired / SPEC-016 | src/Asn1/Der.php :: time() |

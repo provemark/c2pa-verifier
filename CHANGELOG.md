@@ -29,12 +29,15 @@ and `VerifiedIdentity`. A caller that matches every `StatusCode` case needs
 more arms; a file that was `Invalid` because of its identity assertion can
 now be `Valid` or `Trusted`.
 
-Three reviews of the CAWG work found faults, all fixed before this release
-(under *Fixed*). Two were a wrong `Trusted` in released code, from `0.6.0`
-to `0.13.2`, and are counted in `SECURITY.md`: a revoked signer kept behind
-four other certificate-status responses (step 695), and a signer's CA
-revoked in a certificate-status assertion (step 705). Both need a CA that
-revoked a certificate it issued.
+Three reviews of the CAWG work, and a fourth of its last fixes, found
+faults, all fixed before this release (under *Fixed*). Three were a wrong
+`Valid` or `Trusted` in released code and are counted in `SECURITY.md`: a
+revoked signer kept behind four other certificate-status responses (step
+695) and a signer's CA revoked in a certificate-status assertion (step
+705), both from `0.6.0` to `0.13.2` and both needing a CA that revoked a
+certificate it issued; and a certificate's or an OCSP response's time in a
+year below 100 read as 1970–2069 (step 708), up to `0.13.2`, needing a
+signer that wrote such a year.
 
 Against `0.13.2`, every fixture was run in four trust configurations, as a
 report and as crJSON: 1,455 files, 10,166 runs a side, validation time
@@ -324,6 +327,14 @@ files: 168 with the same state; every difference is one
 
 ### Fixed
 
+- **A year below 100 is that year** (SPEC-016 amendment 9, SPEC-095
+  amendment 46, step 708; X.680 §46, RFC 5280 §4.1.2.5.2, XML Schema 1.1
+  §3.3.7). A GeneralizedTime and a data model 1.1 date were turned into a
+  time with PHP's `gmmktime()`, which reads a year from 0 to 69 as
+  2000–2069 and from 70 to 100 as 1970–2000. A certificate whose `notAfter`
+  was in the year 50 was held valid until 2050, and an OCSP response whose
+  `nextUpdate` was then held current. The year is read as written now. A
+  wrong `Valid` or `Trusted`, found in review; no fixture moves.
 - **A revoked certificate can no longer hide behind other
   certificate-status responses** (SPEC-066 amendment 4, SPEC-096 amendment
   17, step 695). Only the first four responses of the store's
@@ -384,8 +395,9 @@ files: 168 with the same state; every difference is one
   `cawg.ica.valid_from.invalid` or `.valid_until.invalid`. It is read now, at
   the instant least in the credential's favour: 14 hours after UTC for
   `issuanceDate`, 14 hours before for `expirationDate`. Offsets up to
-  ±14:00 and `24:00:00` are taken; a leap second is not. Data model 2.0
-  dates and `verifiedAt` are unchanged.
+  ±14:00 and `24:00:00` are taken; a leap second is not. A year below 100
+  is that year (amendment 46, step 708). Data model 2.0 dates and
+  `verifiedAt` are unchanged.
 - **A verified identity's `provider.name` may be a language map** (SPEC-095
   amendment 44, step 703; CAWG 1.4 §8.1.2.5 and its "natural language
   string"). It can be one string, a language value object (`@value`,

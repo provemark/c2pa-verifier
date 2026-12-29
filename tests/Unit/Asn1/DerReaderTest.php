@@ -161,3 +161,14 @@ test('SPEC-016 AC2: malformed DER is refused with the offset, never read past â€
     expect(fn () => $reader->read("\x04\x0f".str_repeat('x', 15)))->toThrow(Asn1Exception::class, '17 bytes');
     expect((new DerReader(maxBytes: 17))->read("\x04\x0f".str_repeat('x', 15))->octets())->toBe(str_repeat('x', 15));
 })->group('SPEC-016');
+
+test('SPEC-016 amendment 9: a GeneralizedTime year below 100 is that year, not PHP\'s two-digit reading of it', function (string $text, string $utc): void {
+    expect(spec016Der('18 0f '.implode(' ', str_split(bin2hex($text), 2)))->time())->toBe((new DateTimeImmutable($utc))->getTimestamp());
+})->with([
+    'year 0001' => ['00010101000000Z', '0001-01-01T00:00:00Z'],
+    'year 0050' => ['00501231235959Z', '0050-12-31T23:59:59Z'],
+    'year 0069' => ['00691231235959Z', '0069-12-31T23:59:59Z'],
+    'year 0099' => ['00991231235959Z', '0099-12-31T23:59:59Z'],
+    'year 0100' => ['01000101000000Z', '0100-01-01T00:00:00Z'],
+    'year 2050, as before' => ['20500101000000Z', '2050-01-01T00:00:00Z'],
+])->group('SPEC-016');
