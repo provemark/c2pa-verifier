@@ -332,6 +332,11 @@ verdict and now name what is wrong with it.
   used again on another store, with another key, or with another list of
   the same length could answer from the first. The Verifier makes its
   checks once per verification, so no verdict of `verify()` moved.
+- **An X.509 identity names at most 16 store responses it could not use**
+  (SPEC-096 amendment 19, step 698), and how many more. It named all of
+  them, so a file with many identities and many certificate-status
+  responses cost seconds: 6.6 s for 1,300 identities and 38,000 responses,
+  1.34 s now.
 - **`identities()` shows a data model 1.1 credential's dates**
   (SPEC-097 amendment 5, step 693): `issuanceDate` and `expirationDate`,
   where only the 2.0 names were read. Found in review.

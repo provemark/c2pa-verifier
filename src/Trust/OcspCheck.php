@@ -50,7 +50,7 @@ final readonly class OcspCheck
     private const INDEX = "\0#\0";
 
     /** The most responses one judgement lists as evidence and names in an explanation (amendment 4). */
-    private const MAX_SHOWN = 16;
+    public const MAX_SHOWN = 16;
 
     public const DEFAULT_MAX_RESPONSES = 4;
 

@@ -374,8 +374,15 @@ final readonly class X509IdentityCheck
         [$found, $reasons] = $this->ocsp->readings($rVals, $chain[0], $issuer);
         if ($extra !== []) {
             $key = $chain[0]->sha256.$issuer->sha256;
-            [$stored, $storedReasons] = $this->memo->readings[$key] ??= $this->ocsp->readings([], $chain[0], $issuer, $extra);
-            [$found, $reasons] = [[...$found, ...$stored], [...$reasons, ...$storedReasons]];
+            if (! isset($this->memo->readings[$key])) {
+                // the reasons bounded as for a signer (SPEC-066 amendment 4; SPEC-096 amendment 19): the store can
+                // hold any number of responses, and each identity names them in its own explanation
+                [$stored, $all] = $this->ocsp->readings([], $chain[0], $issuer, $extra);
+                $this->memo->readings[$key] = [$stored, array_slice($all, 0, OcspCheck::MAX_SHOWN), max(0, count($all) - OcspCheck::MAX_SHOWN)];
+            }
+            [$stored, $storedReasons, $more] = $this->memo->readings[$key];
+            $reasons = [...$reasons, ...$storedReasons, ...($more > 0 ? [sprintf('and %d more', $more)] : [])];
+            $found = [...$found, ...$stored];
         }
         $judged = $stamped ?? $now;
         $at = $stamped === null ? 'the validation time '.$when($now).', without a trusted time stamp' : 'the trusted time stamp '.$when($stamped);

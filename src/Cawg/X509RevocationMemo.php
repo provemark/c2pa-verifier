@@ -28,7 +28,7 @@ final class X509RevocationMemo
     /** @var array<string, array{0: bool, 1: string}> by the chain's certificates and the time: trusted or not, and why */
     public array $walks = [];
 
-    /** @var array<string, array{0: list<array{status: string, revokedAt: int|null, reason: int|null, reasonName: string, thisUpdate: int, nextUpdate: int|null, responder: string, producedAt: int, from: string|null}>, 1: list<string>}> by leaf and issuer */
+    /** @var array<string, array{0: list<array{status: string, revokedAt: int|null, reason: int|null, reasonName: string, thisUpdate: int, nextUpdate: int|null, responder: string, producedAt: int, from: string|null}>, 1: list<string>, 2: int}> by leaf and issuer: what they say, the first OcspCheck::MAX_SHOWN reasons why one could not be used, and how many more (amendment 19) */
     public array $readings = [];
 
     /**

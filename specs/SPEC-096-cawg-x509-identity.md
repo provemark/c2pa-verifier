@@ -542,6 +542,22 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     about is named as such, no longer as one "about no certificate in this
     chain", which was wrong when it was about the identity's CA.
 
+19. **2026-12-29, step 698, an identity's explanation bounded** (found
+    while building step 697; under Maurice van Loon's word of 2026-12-29
+    for the third review's fixes). Amendment 17 read every response of the
+    store once per leaf and issuer, but each identity still named the
+    reason of every one it could not use. With 1,300 identities and
+    38,000 responses that cost 6.6 s, against 1.2 s with no responses.
+    The memo keeps the first 16 reasons and how many more, and an
+    identity names those, as a signer's explanation does (SPEC-066
+    amendment 4): 1.34 s now. What a usable response says is still
+    judged per identity, because the judgement depends on the identity's
+    own time stamp and trust. That costs the number of identities times
+    the number of usable responses about one leaf. Only that leaf's
+    issuer's responder can sign those, but for an untrusted identity the
+    issuer is the x5chain's second certificate, whose key the file's author
+    may hold. That cost is open; the size of the file bounds it.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

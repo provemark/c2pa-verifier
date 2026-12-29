@@ -103,3 +103,21 @@ it('SPEC-096 amendment 17: a revoked leaf of an X.509 identity is found behind f
 
     expect($codes)->toContain('cawg.identity.credential_revoked');
 })->with([0, 4, 5, 40])->group('SPEC-096');
+
+it('SPEC-096 amendment 19: an X.509 identity names the first 16 store responses it could not use, and how many more', function (): void {
+    $identity = spec066ManyStore('x509/x509-ocsp-nostamp.png')->active->assertions['cawg.identity'];
+    $signature = X509IdentityCheck::signatureOf($identity->data);
+    assert($signature !== null);
+    $payload = X509IdentityCheck::signerPayloadBytes($identity->box->contentBoxes()[0]->data);
+    $settings = TrustSettings::fromJson((string) file_get_contents(Corpus::fixtures().'/x509/x509-none.settings.json'));
+    $statuses = (new X509IdentityCheck)->check('u', 'cawg.identity', $payload, $signature, $settings, (new DateTimeImmutable('2027-06-01T00:00:00Z'))->getTimestamp(), null, false, false, spec066ManyBehind([], 40));
+    $skipped = '';
+    foreach ($statuses as $status) {
+        if ($status->code->value === 'cawg.x509.ocsp.skipped') {
+            $skipped = (string) $status->explanation;
+        }
+    }
+
+    expect(substr_count($skipped, 'is not successful'))->toBe(16)
+        ->and($skipped)->toContain('and 24 more');
+})->group('SPEC-096');
