@@ -94,8 +94,10 @@ it('the two settings differ only in the "cawg" entry, whose anchor is not the C2
 })->group('SPEC-096');
 
 it('no private key is kept beside the files', function (): void {
-    foreach (glob(Corpus::fixtures().'/x509/*') ?: [] as $path) {
+    // the folders beside the files too: ca-chain/ holds the parts of bin/make-x509-ca-chain.php (step 696)
+    $files = array_values(array_filter([...glob(Corpus::fixtures().'/x509/*') ?: [], ...glob(Corpus::fixtures().'/x509/*/*') ?: []], is_file(...)));
+    foreach ($files as $path) {
         expect((string) file_get_contents($path))->not->toContain('PRIVATE KEY');
     }
-    expect(glob(Corpus::fixtures().'/x509/*') ?: [])->not->toBe([]);
+    expect($files)->toContain(Corpus::fixtures().'/x509/ca-chain/identity-3.cose');
 })->group('SPEC-096');

@@ -42,6 +42,20 @@ script ended; only the two roots are here. The identity references
 | `x509-ingredient-unstamped.png` | the same without the assertion, the control | `Valid` | `Valid` (`cawg.x509.signature.outside_validity`) |
 | `x509-smime-mailbox.png` | P-256, EKU emailProtection, policy Mailbox-validated Multipurpose (2.23.140.1.5.1.2) | `Valid` (`cawg.x509.credential.untrusted`) | `Valid` (the same: not one of the six policies) |
 
+`ca-chain/` (step 696, SPEC-096 amendment 18) holds the parts of an identity,
+not a file: `bin/make-x509-ca-chain.php` makes a throw-away hierarchy of its
+own (named actor ← intermediate ← root, P-256), signs the `signer_payload` of
+`x509-es256.png` (`payload.cbor`) as a detached COSE_Sign1 with the x5chain
+`[actor, intermediate, root]` (`identity-3.cose`) and `[actor, intermediate]`
+(`identity-2.cose`) in the protected header, and has the root's responder
+answer about the intermediate: revoked (keyCompromise, `ca-revoked.der`) and
+good (`ca-good.der`); `root.pem` is that root. Then the keys are deleted. The
+unprotected header is empty, so a test staples a response there itself.
+With the response revoking the intermediate, `identity-3.cose` is rejected
+without any trust anchor (`cawg.identity.credential_revoked`); with the root
+left out, `identity-2.cose` is not, and says the intermediate's revocation
+is not established.
+
 `x509-crossed.settings.json` has both roots as legacy `trust_anchors` and no
 `"cawg"` entry: `c2patool` does not take a C2PA anchor for the identity
 either (`Valid`, `credential.untrusted`). `x509-cawg-email.settings.json`

@@ -660,7 +660,7 @@ final readonly class OcspCheck
             }
             $single = $this->matching($responses->sequence(), $leaf, $issuer);
             if ($single === null) {
-                return sprintf('response %s answers about no certificate in this chain', $i);
+                return sprintf('response %s is about another certificate than %s from %s', $i, $leaf->subjectCn(), $issuer->subjectCn());
             }
 
             $responder = $this->responder($basic[3] ?? null, $issuer, $producedAt);

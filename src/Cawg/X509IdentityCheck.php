@@ -240,7 +240,7 @@ final readonly class X509IdentityCheck
             static fn (ValidationStatus $s): bool => $s->code !== StatusCode::SigningCredentialExpired,
         ));
         if ($faults !== []) {
-            return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf(
+            return $this->untrusted(new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf(
                 'the certificate of %s is untrusted: it does not follow the certificate profile of C2PA §14.5 with the EKU %s (%s; CAWG 1.4 §%s): %s%s',
                 $label,
                 $eku === self::EKU_DOCUMENT_SIGNING ? 'id-kp-documentSigning' : 'id-kp-emailProtection',
@@ -248,7 +248,7 @@ final readonly class X509IdentityCheck
                 $eku === self::EKU_DOCUMENT_SIGNING ? '8.2.4' : '8.2.4.1',
                 implode('; ', array_map(static fn (ValidationStatus $s): string => (string) preg_replace('/^signing certificate invalid: /', '', $s->explanation ?? ''), $faults)),
                 $interim === null ? '' : '; the interim model of §8.2.4.1 does not apply: '.$interim,
-            )), null, false, false];
+            )), $chain, $at, $rVals, $extra, $url, $label, $settings);
         }
         $through = $eku === self::EKU_EMAIL_PROTECTION
             ? sprintf(' (under the interim S/MIME model of CAWG 1.4 §8.2.4.1: emailProtection with the policy %s, %s)', implode(', ', array_intersect(CertificateExtensions::policiesOf($chain[0]->x509->extensions) ?? [], self::SMIME_POLICIES)), $validation <= self::INTERIM_LAST ? 'validated on or before '.gmdate('Y-m-d\TH:i:s\Z', self::INTERIM_LAST) : 'a trusted time stamp of '.gmdate('Y-m-d\TH:i:s\Z', (int) $stamped))
@@ -261,12 +261,12 @@ final readonly class X509IdentityCheck
             }
         }
         if ($sets === []) {
-            return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted: no "cawg" trust anchor is configured (CAWG 1.4 §8.2.4); a C2PA anchor never anchors an identity', $label)), null, false, false];
+            return $this->untrusted(new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted: no "cawg" trust anchor is configured (CAWG 1.4 §8.2.4); a C2PA anchor never anchors an identity', $label)), $chain, $at, $rVals, $extra, $url, $label, $settings);
         }
         $anchorSettings = new TrustSettings([], [], [], true, $sets);
         [[$walk], $anchor, $issuer] = $this->chains->walk($chain, $anchorSettings, $url, $at);
         if ($walk->code !== StatusCode::SigningCredentialTrusted) {
-            return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted under the "cawg" trust anchors: %s', $label, (string) preg_replace('/^signing certificate untrusted: /', '', $walk->explanation ?? ''))), null, false, false];
+            return $this->untrusted(new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the certificate of %s is untrusted under the "cawg" trust anchors: %s', $label, (string) preg_replace('/^signing certificate untrusted: /', '', $walk->explanation ?? ''))), $chain, $at, $rVals, $extra, $url, $label, $settings);
         }
         // a CA of the path revoked at the trusted time, else now, by a stapled response rejects the assertion
         // (§8.2.2.3): the same walk, now offered the identity's rVals (SPEC-066's reading of a response about a CA)
@@ -298,6 +298,43 @@ final readonly class X509IdentityCheck
             $anchor !== null && $anchor->depth >= 1,
             false,
         ];
+    }
+
+    /**
+     * An untrusted identity, unless a CA of its x5chain is revoked (§8.2.2.3; SPEC-096 amendment 18): with no anchor
+     * to walk to, each CA whose issuer is in the x5chain too is read, with that issuer as the responder's, against
+     * the identity's rVals and every response of the store's certificate-status assertions. A verified revoked
+     * rejects the identity, as with an anchor; a good proves nothing without one (SPEC-030 amendment 6). The x5chain
+     * is in the signed header, so a revoked found through it harms only whoever signed.
+     *
+     * @param  list<Certificate>  $chain
+     * @param  array<string, mixed>  $rVals
+     * @param  list<array{0: string, 1: string}>  $extra
+     * @return array{0: ValidationStatus, 1: null, 2: false, 3: bool}
+     */
+    private function untrusted(ValidationStatus $status, array $chain, int $at, array $rVals, array $extra, string $url, string $label, ?TrustSettings $settings): array
+    {
+        if (count($chain) < 2 || ($rVals === [] && $extra === [])) {
+            return [$status, null, false, false];
+        }
+        $path = array_reverse($chain);   // the top first, the leaf last, as a walk's path
+        $why = $rVals === [] ? null : $this->ocsp->revokedCa($rVals, $path, $at);
+        if ($why === null && $extra !== []) {
+            // read once per chain and time for all identities of the store (amendment 17)
+            $key = 'u'.implode('', array_map(static fn (Certificate $c): string => $c->sha256, $chain)).pack('J3', $at, $settings === null ? 0 : spl_object_id($settings), count($extra));
+            $this->memo->walks[$key] ??= [false, (string) $this->ocsp->revokedCa([], $path, $at, $extra)];
+            $why = $this->memo->walks[$key][1] === '' ? null : $this->memo->walks[$key][1];
+        }
+        $explanation = (string) preg_replace('/^the certificate of .*? is untrusted: /', '', $status->explanation ?? '');
+        if ($why !== null) {
+            return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the identity in %s is rejected: a CA certificate of its chain is revoked (CAWG 1.4 §8.2.2.3): %s; it is untrusted besides: %s', $label, $why, $explanation)), null, false, true];
+        }
+        $top = $path[0];
+        if ($top->isCa && ! $top->signedBy($top)) {
+            return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('%s; the revocation of the CA certificate %s is not established: its issuer is not in the x5chain, so no response can be matched to it', $status->explanation ?? '', $top->subjectCn())), null, false, false];
+        }
+
+        return [$status, null, false, false];
     }
 
     /**

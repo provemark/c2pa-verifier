@@ -315,6 +315,17 @@ verdict and now name what is wrong with it.
   responses kept a revoked ingredient signer `signingCredential.trusted`
   and a revoked identity CA `cawg.identity.trusted`. Every one is read now,
   each certificate once per store. A wrong `Trusted`, found in review.
+- **A revoked CA rejects an X.509 identity without a trust anchor too**
+  (SPEC-096 amendment 18, step 696). CAWG 1.4 §8.2.2.3 rejects an identity
+  whose CA certificate is found revoked, with or without an anchor; the CA
+  was read only on the walk to a `"cawg"` anchor, so an untrusted identity
+  stayed `Valid` beside a verified response revoking its intermediate. Now
+  each CA of the x5chain whose issuer is in the x5chain too is read against
+  the same responses: a revoked one gives `cawg.identity.credential_revoked`
+  and `Invalid`; a good one proves nothing without an anchor. Where the
+  issuer is missing, the explanation says the CA's revocation is not
+  established, and a response about another certificate is named as such
+  (no longer "about no certificate in this chain"). Found in review.
 - **`identities()` shows a data model 1.1 credential's dates**
   (SPEC-097 amendment 5, step 693): `issuanceDate` and `expirationDate`,
   where only the 2.0 names were read. Found in review.

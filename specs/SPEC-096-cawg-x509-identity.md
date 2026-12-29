@@ -516,6 +516,32 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     identities against 38,000 responses took 6.4 s with every one read and
     no memo, and take 1.2 s, as without responses.
 
+18. **2026-12-29, step 696, a revoked CA without a trust anchor** (the
+    third review of the CAWG work, finding B2; approved by Maurice van
+    Loon, 2026-12-29: "ja, akkoord, bouw B2 met de CA-controle zonder
+    anker"). §8.2.2.3 says that when the validator determines that a CA
+    certificate was revoked, the identity assertion MUST be rejected with
+    `cawg.x509.credential.untrusted`; it does not make that depend on a
+    trust anchor. The CA check ran only inside the walk to a "cawg"
+    anchor, so an identity whose chain reached none kept its state `Valid`
+    (SPEC-096 Q1) beside a verified response revoking its intermediate.
+    Now, when the identity is untrusted for any reason (no "cawg" anchor,
+    a walk that reaches none, a leaf that breaks the profile), every CA
+    certificate of its x5chain whose issuer is in the x5chain too is read
+    against the same responses as with an anchor: its own `rVals`, then
+    every response of the store's certificate-status assertions. A
+    `revoked` that verifies under that issuer's responder rejects the
+    identity as with an anchor: `cawg.x509.credential.untrusted` saying so,
+    and `cawg.identity.credential_revoked`, a failure, so the identity and
+    the manifest are `Invalid`. A good one proves nothing without an
+    anchor, as for the leaf (SPEC-030 amendment 6). The x5chain is the
+    signer's own, in the protected header: a revoked found through it can
+    harm only whoever signed. A CA whose issuer is not in the x5chain
+    cannot be read; the explanation says so when responses were there to
+    read. And a response about another certificate than the one asked
+    about is named as such, no longer as one "about no certificate in this
+    chain", which was wrong when it was about the identity's CA.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
