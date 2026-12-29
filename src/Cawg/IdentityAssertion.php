@@ -65,11 +65,9 @@ final readonly class IdentityAssertion
             if (! is_string($role) || $role === '') {
                 throw new CawgException('signer_payload.role holds something that is not text of one byte at least');
             }
-            // §5.1.2: other values "subject to the restrictions described in" §5.3 (SPEC-095 amendment 38)
-            $label = Labels::fault($role, Labels::ROLES);
-            if ($label !== null) {
-                throw new CawgException('signer_payload.role holds a role that '.$label);
-            }
+            // §5.1.2 lets other roles be used "subject to the restrictions described in" §5.3: a rule for the writer.
+            // cawg.identity.cbor.invalid is for the CDDL `identity` rule (§9), whose role is any non-empty text, so
+            // a role outside §5.3 is kept as written (SPEC-095 amendment 42, which takes back amendment 38 for roles)
         }
 
         // ? "pad2": bstr: absent, or a byte string (null is neither)

@@ -1521,6 +1521,19 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     passed on unchanged compares as the same array at once, so this costs
     nothing.
 
+42. **2026-12-29, step 700, a role is held to §5.3 by its writer only**
+    (the third review of the CAWG work, finding C2; on Maurice van Loon's
+    word, 2026-12-29: "ja, bouw eerst de OCSP-fix en dan de rest"). This
+    takes back amendment 38 for roles. §5.1.2 lets roles other than CAWG's
+    be used "subject to the restrictions described in" §5.3. That is a
+    rule for whoever writes the role. The validator's rule is §9:
+    `cawg.identity.cbor.invalid` reports an assertion that does not follow
+    the CDDL `identity` rule, and there a role is any non-empty text
+    string. Amendment 38 refused a role outside §5.3 as invalid CBOR,
+    which the CBOR is not. A role is now kept as written: non-empty text
+    still, as amendment 12 has it. The label rule for a verified
+    identity's `type` and `method` (§8.1.2.5) is unchanged.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

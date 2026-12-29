@@ -82,8 +82,11 @@ it('amendment 38: the username of a social media identity and the address of a c
         ->and(spec095LabelFault(spec095LabelIdentity('cawg.affiliation', ['username' => 'test_user'])))->toBe('');
 })->group('SPEC-095');
 
-it('amendment 38: a role is a §5.3 label; a cawg. role CAWG 1.4 does not define is refused', function (): void {
+it('amendment 42: a role outside §5.3 is the writer\'s fault, not invalid CBOR: it is kept as written', function (): void {
+    // §9: cawg.identity.cbor.invalid is for an assertion that breaks the CDDL `identity` rule, whose role is any
+    // non-empty text; the label rule of §5.3 binds whoever writes a role, and no validation step names it
     expect(IdentityAssertion::fromData(spec095LabelRoles(['cawg.creator', 'cawg.translator', 'com.example.photographer']))->roles)->toBe(['cawg.creator', 'cawg.translator', 'com.example.photographer'])
-        ->and(static fn () => IdentityAssertion::fromData(spec095LabelRoles(['photographer'])))->toThrow(CawgException::class)
-        ->and(static fn () => IdentityAssertion::fromData(spec095LabelRoles(['cawg.creator', 'cawg.author'])))->toThrow(CawgException::class);
+        ->and(IdentityAssertion::fromData(spec095LabelRoles(['photographer']))->roles)->toBe(['photographer'])
+        ->and(IdentityAssertion::fromData(spec095LabelRoles(['cawg.creator', 'cawg.author']))->roles)->toBe(['cawg.creator', 'cawg.author'])
+        ->and(static fn () => IdentityAssertion::fromData(spec095LabelRoles([''])))->toThrow(CawgException::class);
 })->group('SPEC-095');

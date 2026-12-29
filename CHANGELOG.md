@@ -352,11 +352,17 @@ verdict and now name what is wrong with it.
   the protected header is ignored, as for the claim signature and in
   c2pa-rs. Found in review. (Step 691 did the same for an X.509 identity;
   step 699 takes that back.)
-- **Verified identity types and methods, and roles, follow the label
-  rules of CAWG 1.4 §5.3; a social media username and a crypto wallet
-  address are alphanumeric (§8.1.2.5)** (SPEC-095 amendment 38, step
-  690). A `cawg.` value CAWG 1.4 does not define is reserved. Found in
+- **A role outside the label rules of CAWG 1.4 §5.3 is no longer refused**
+  (SPEC-095 amendment 42, step 700). `cawg.identity.cbor.invalid` is for
+  an assertion that breaks the CDDL `identity` rule (§9), where a role is
+  any non-empty text. §5.3 binds whoever writes the role. The role is
+  kept as written. This takes back the role half of step 690. Found in
   review.
+- **Verified identity types and methods follow the label rules of CAWG
+  1.4 §5.3; a social media username and a crypto wallet address are
+  alphanumeric (§8.1.2.5)** (SPEC-095 amendment 38, step 690). A `cawg.`
+  value CAWG 1.4 does not define is reserved. Found in review. (Step 690
+  held roles to §5.3 too; step 700 takes that back.)
 - **An issuer that is not a DID, or of a DID method not resolved here,
   is `cawg.ica.untrusted_issuer` too** (SPEC-095 amendment 37, step 689;
   CAWG 1.4 §8.1.5.2.3 MUST). No verdict changes. Found in review.

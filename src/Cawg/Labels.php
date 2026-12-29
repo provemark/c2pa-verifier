@@ -6,7 +6,8 @@ namespace Provemark\C2paVerifier\Cawg;
 
 /**
  * CAWG Identity Assertion 1.4 §5.3, labels (SPEC-095 amendment 38): what a verified identity's `type` and `method`
- * (§8.1.2.5) and a role (§5.1.2) must be when they are not one of the values CAWG defines.
+ * (§8.1.2.5) must be when they are not one of the values CAWG defines. A role (§5.1.2) is held to it by its writer
+ * only (amendment 42).
  *
  * @internal SPEC-025: not part of the public API. It may change, move or be removed in any release; the contract is
  * the classes named in the README.
@@ -18,9 +19,6 @@ final class Labels
 
     /** §8.1.2.5.6: the identity verification methods CAWG 1.4 defines. */
     public const METHODS = ['cawg.dns_record', 'cawg.uri_file_verification', 'cawg.email', 'cawg.uri_meta_tag_verification', 'cawg.federated_login'];
-
-    /** §5.1.2: the named actor roles CAWG 1.4 defines. */
-    public const ROLES = ['cawg.creator', 'cawg.contributor', 'cawg.editor', 'cawg.producer', 'cawg.publisher', 'cawg.sponsor', 'cawg.translator'];
 
     /**
      * Why $value is not a label of §5.3 that may be used, or null when it is. The ABNF: two components at least,
