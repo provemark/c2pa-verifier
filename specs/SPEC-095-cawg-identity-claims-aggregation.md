@@ -469,6 +469,10 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    the text ("a valid URI") allows. Recorded so that a writer copying the
    example is understood. *Open.*
    *Status 2026-12-29 (step 702):* open, for Maurice van Loon to decide.
+   *Status 2026-12-29 (step 706):* decided by Maurice van Loon: refused, as
+   built. The text asks for "a valid URI" and an example is not normative;
+   the example itself is pinned as `cawg.ica.verified_identities.invalid`
+   in `tests/Unit/Cawg/IcaCredentialTest.php` (AC6). No code changes.
 
 ## Amendments
 

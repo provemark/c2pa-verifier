@@ -344,6 +344,7 @@ it('AC6 (amendment 2): verifiedIdentities missing, and each rule of §8.1.2.5 br
         'address a number' => spec095IcaWith($good, "{$entry}.address", 5),
         'empty method' => spec095IcaWith($good, "{$entry}.method", ''),
         'uri without scheme' => spec095IcaWith($good, "{$entry}.uri", 'example.org'),
+        'uri as in the spec\'s own example (§8.1.2.5.2, open question 7)' => spec095IcaWith($good, "{$entry}.uri", 'named-actor-site.example'),
         'no verifiedAt' => spec095IcaWith($good, "{$entry}.verifiedAt", null, true),
         'verifiedAt not RFC 3339' => spec095IcaWith($good, "{$entry}.verifiedAt", '2024-12-01'),
         'no provider' => spec095IcaWith($good, "{$entry}.provider", null, true),
