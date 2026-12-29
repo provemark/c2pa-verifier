@@ -23,14 +23,24 @@ final class IdentityReports
 {
     private const ICA = 'cawg.identity_claims_aggregation';
 
+    /** The longest explanation of an identity check, in bytes (SPEC-095 amendment 36). */
+    private const int MAX_EXPLANATION_BYTES = 4096;
+
     /**
      * A status of the identity checks as the report shows it (SPEC-095 amendment 35): its explanation quotes what the
      * file carries (a certificate's name, a DID, a URL), so the control characters C0, DEL and C1 and the
-     * bidirectional overrides become `?`, the set the command line escapes (SPEC-043). The status is otherwise the same.
+     * bidirectional overrides become `?`, the set the command line escapes (SPEC-043), and it is cut at
+     * MAX_EXPLANATION_BYTES (amendment 36). The status is otherwise the same.
      */
     public static function shown(ValidationStatus $status): ValidationStatus
     {
         $clean = (string) preg_replace('/[\x{00}-\x{1F}\x{7F}-\x{9F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '?', $status->explanation);
+        if (strlen($clean) > self::MAX_EXPLANATION_BYTES) {
+            // a DID, an issuer, a list of references or policies can be as long as the store allows (amendment 36):
+            // cut on a character, the length named
+            $tail = sprintf('… (%s bytes in all)', number_format(strlen($clean)));
+            $clean = mb_strcut($clean, 0, self::MAX_EXPLANATION_BYTES - strlen($tail), 'UTF-8').$tail;
+        }
 
         return $clean === $status->explanation ? $status : new ValidationStatus($status->code, $status->url, $clean, $status->ingredientUri, $status->acknowledged);
     }

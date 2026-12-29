@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Provemark\C2paVerifier\Report\StatusCode;
 use Provemark\C2paVerifier\Report\ValidationStatus;
 use Provemark\C2paVerifier\Tests\Support\Corpus;
 use Provemark\C2paVerifier\Trust\TrustSettings;
+use Provemark\C2paVerifier\Verifier\IdentityReports;
 use Provemark\C2paVerifier\Verifier\Verifier;
 
 /*
@@ -44,4 +46,16 @@ it('amendment 35: no control character from the file reaches an explanation of t
         ->and($text)->toContain('?]0;pw??[2J')
         ->and(preg_match('/[\x00-\x09\x0B-\x1F\x7F]/', $text))->toBe(0)
         ->and($report->identities()[0]->commonName ?? '')->toContain("\x1b]0;pw\x07");
+})->group('SPEC-095');
+
+it('amendment 36: an explanation of the identity checks is at most 4,096 bytes, cut on a character, its length named', function (): void {
+    $long = new ValidationStatus(StatusCode::CawgIcaUntrustedIssuer, 'u', 'the issuer did:web:'.str_repeat('é', 30_000).' is not listed');
+    $shown = IdentityReports::shown($long);
+    $short = new ValidationStatus(StatusCode::CawgIcaUntrustedIssuer, 'u', str_repeat('a', 4096));
+
+    expect(strlen($shown->explanation))->toBeLessThanOrEqual(4096)
+        ->and(mb_check_encoding($shown->explanation, 'UTF-8'))->toBeTrue()
+        ->and($shown->explanation)->toStartWith('the issuer did:web:é')
+        ->and($shown->explanation)->toContain('60,033 bytes')
+        ->and(IdentityReports::shown($short))->toBe($short);
 })->group('SPEC-095');

@@ -307,6 +307,9 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **An identity check's explanation is at most 4,096 bytes** (SPEC-095
+  amendment 36, step 688): an issuer or DID of 60 KB reached it whole.
+  Found in review.
 - **No control character from the file in an identity check's
   explanation** (SPEC-095 amendment 35, step 687): a certificate's name
   with terminal escapes reached them raw. The README's `identities()`

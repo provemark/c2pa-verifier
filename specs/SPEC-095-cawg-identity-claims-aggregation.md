@@ -1424,6 +1424,17 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     unchanged (SPEC-043 leaves them to the caller). Over the corpus nothing
     moves.
 
+36. **2026-12-29, step 688, explanations bounded** (the second review
+    after step 681, T2; on Maurice van Loon's word, 2026-12-28). Text from
+    the file reached the identity checks' explanations at any length the
+    store allows: a DID method name or an issuer of 60 KB gave an
+    explanation of 60 KB, and the lists of mismatched references, of
+    duplicates and of certificate policies were joined without a bound.
+    Each explanation of the identity checks is now at most 4,096 bytes,
+    cut on a character and naming its full length, in the same place as
+    amendment 35. The status codes are unchanged. Over the corpus nothing
+    moves.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
