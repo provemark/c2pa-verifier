@@ -27,6 +27,12 @@ use Provemark\C2paVerifier\Report\ValidationStatus;
  */
 final class IdentityEnvelopeCheck
 {
+    /** @var array<string, array<string, HashedUri>> the claim entries by absolute URI, per manifest and those it reaches */
+    private array $claimed = [];
+
+    /** @var array<string, list<string>> a manifest's own hard bindings, when the caller gives none */
+    private array $hardBindings = [];
+
     /** The sig_types whose credential this verifier validates: SPEC-095 and SPEC-096 */
     public const SIG_TYPES = ['cawg.identity_claims_aggregation', X509IdentityCheck::SIG_TYPE];
 
@@ -57,14 +63,20 @@ final class IdentityEnvelopeCheck
             $statuses[] = new ValidationStatus(StatusCode::CawgIdentityPadInvalid, $url, sprintf('%s: pad1 or pad2 holds a byte that is not zero (CAWG 1.4 §6.2)', $label));
         }
 
-        $claimed = [];
-        foreach ([$manifest, ...$reachable] as $holder) {
-            // each claim's entries absolute under its own manifest's label; the identity's own claim first
-            foreach ([...$holder->claim->createdAssertions, ...$holder->claim->gatheredAssertions] as $uri) {
-                $claimed[$holder->absoluteUri($uri->url)] ??= $uri;
+        // once per manifest and the manifests it reaches, however many identities it holds (SPEC-095 amendment 34)
+        $key = implode("\n", array_map(static fn (Manifest $m): string => $m->label, [$manifest, ...$reachable]));
+        if (! isset($this->claimed[$key])) {
+            $claimed = [];
+            foreach ([$manifest, ...$reachable] as $holder) {
+                // each claim's entries absolute under its own manifest's label; the identity's own claim first
+                foreach ([...$holder->claim->createdAssertions, ...$holder->claim->gatheredAssertions] as $uri) {
+                    $claimed[$holder->absoluteUri($uri->url)] ??= $uri;
+                }
             }
+            $this->claimed[$key] = $claimed;
         }
-        $hardBindings ??= HardBindings::uris($manifest);
+        $claimed = $this->claimed[$key];
+        $hardBindings ??= $this->hardBindings[$manifest->label] ??= HardBindings::uris($manifest);
         $mismatches = [];
         $seen = [];
         $duplicates = [];

@@ -42,6 +42,9 @@ final class BitstringStatusList
 
     private readonly bool $gzip;
 
+    /** @var array<string, string|array{0: StatusCode, 1: string}> lists read, by URL, issuer, time and content (amendment 34) */
+    private array $read = [];
+
     /** @param  bool|null  $gzip  whether gzdecode() can be used; null asks PHP (ext-zlib) */
     public function __construct(
         private readonly SignatureVerifier $signatures = new SignatureVerifier,
@@ -76,8 +79,10 @@ final class BitstringStatusList
         if (! is_string($url) || ! isset($lists[$url])) {
             return $unavailable(self::NOT_GIVEN);
         }
-        // one credential's entries share its issuer, keys and time: a list they name is read once (SPEC-095 amendment 26)
-        $bits = $read[$url] ??= $this->bits($lists[$url], $url, $issuer, $keys, $at);
+        // one credential's entries share its issuer, keys and time: a list they name is read once (SPEC-095 amendment 26);
+        // and once for every credential of the same issuer judged at the same time (amendment 34): its keys follow from
+        // the issuer's DID
+        $bits = $read[$url] ??= $this->read[$url."\n".$issuer."\n".$at."\n".($keys === null ? '-' : '+')."\n".hash('xxh128', $lists[$url])] ??= $this->bits($lists[$url], $url, $issuer, $keys, $at);
         if (is_array($bits)) {
             return $bits;
         }

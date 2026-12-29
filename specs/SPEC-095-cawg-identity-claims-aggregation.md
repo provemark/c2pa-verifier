@@ -1393,6 +1393,22 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     end to end: the case needs an attacker's signature. Over the corpus
     nothing moves.
 
+34. **2026-12-29, step 686, work done once per manifest** (the second
+    review after step 681, R1; on Maurice van Loon's word, 2026-12-28).
+    The identity checks repeated, for every identity assertion, work that
+    does not depend on it: the claim entries its references are looked up
+    in, the manifests below its own, the specific hard binding, the store's
+    certificate-status responses and whether a manifest failed. A file of
+    many identities and a large claim cost their product: measured on
+    `tests/Fixtures/cawg/many-identities-claim.png` (1,300 identities, 8,000
+    more claim entries, 944 KB), 5.3 s here against 1.06 s in `0.13.2`.
+    Now each is worked out once per manifest or per file, and a status list
+    is read once for every credential of the same issuer at the same time:
+    1.07 s, the C2PA checks' own share; `many-identities.png` (1,300
+    identities) 0.12 s, as in `0.13.2`, from 0.89 s. Both files are made by
+    `bin/make-many-identities.php` from `x509-es256.png`, without a key. No
+    verdict changes.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

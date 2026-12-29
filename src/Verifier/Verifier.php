@@ -274,6 +274,14 @@ final readonly class Verifier
         $stampsOf = static fn (Manifest $manifest): array => $manifest === $manifestStore->active
             ? $timestamp->evidence
             : (isset($evidence[$manifest->label]) ? $evidence[$manifest->label]->timestamps : []);
+        // what does not depend on the identity, once per manifest or per file (SPEC-095 amendment 34): the claims an
+        // identity's references are looked up in, the manifests below, the specific hard binding, the store's
+        // certificate-status responses
+        $envelopeCheck = new IdentityEnvelopeCheck;
+        $icaCheck = new IcaCredentialCheck;
+        $belowOf = [];
+        $hardBindingsOf = [];
+        $certificateStatus = null;
         foreach (array_filter($reached) as $manifest) {
             foreach (array_keys($manifest->assertions) as $label) {
                 $base = (string) preg_replace('/__\d+\z/', '', (string) $label);
@@ -281,14 +289,16 @@ final readonly class Verifier
                     // its envelope, whatever the sig_type (SPEC-095 amendment 1)
                     $data = $manifest->assertions[$label]->data;
                     // the claims its ingredients reach count as its own (SPEC-095 amendment 19, CAWG 1.4 §5.1.1)
-                    $below = $graph === null ? [] : array_values(array_filter(array_map(static fn (string $l): ?Manifest => $manifestStore->manifests[$l] ?? null, $graph->below($manifest->label))));
+                    $below = $belowOf[$manifest->label] ??= $graph === null ? [] : array_values(array_filter(array_map(static fn (string $l): ?Manifest => $manifestStore->manifests[$l] ?? null, $graph->below($manifest->label))));
                     // the specific hard binding of §15.12 for the identity's own manifest (amendment 20): a standard
                     // manifest's own; an update manifest's from the first standard manifest up its parentOf chain
-                    $bound = $manifest->isUpdateManifest
-                        ? ($graph === null ? null : UpdateManifestCheck::bindingManifest($manifestStore, $graph->ingredients, self::hasOwnHardBinding(...), $manifest->label))
-                        : $manifest;
-                    $hardBindings = $bound === null ? [] : HardBindings::uris($bound);
-                    $envelope = (new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data, $below, $hardBindings);
+                    if (! isset($hardBindingsOf[$manifest->label])) {
+                        $bound = $manifest->isUpdateManifest
+                            ? ($graph === null ? null : UpdateManifestCheck::bindingManifest($manifestStore, $graph->ingredients, self::hasOwnHardBinding(...), $manifest->label))
+                            : $manifest;
+                        $hardBindingsOf[$manifest->label] = $bound === null ? [] : HardBindings::uris($bound);
+                    }
+                    $envelope = $envelopeCheck->check($manifest, (string) $label, $data, $below, $hardBindingsOf[$manifest->label]);
                     $own = $envelope;
                     // its own manifest failed, or one whose assertion it vouches for, acknowledged or not (§7.1, §9.4.6;
                     // SPEC-095 amendment 32): then nothing it says is interpreted
@@ -296,7 +306,7 @@ final readonly class Verifier
                     // an ICA credential, checked in full (SPEC-095 amendments 2–4)
                     $ica = IcaCredentialCheck::credentialOf($data);
                     if ($ica !== null) {
-                        array_push($own, ...(new IcaCredentialCheck)->check(
+                        array_push($own, ...$icaCheck->check(
                             sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/%s', $manifest->label, $label),
                             (string) $label,
                             IcaCredentialCheck::keptSignerPayload(self::cborContent($manifest->assertions[$label]->box)),   // maps kept (amendment 11)
@@ -324,7 +334,7 @@ final readonly class Verifier
                             $stampedAt($manifest),   // its own manifest's trusted time stamp (SPEC-095 amendment 24)
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
                             $failed,   // the C2PA validation, before any CAWG code (§9.4.6; SPEC-096 amendment 7; SPEC-095 amendment 32)
-                            OcspCheck::assertionResponses($manifestStore),   // AC8: certificate-status assertions (§8.2.2.3)
+                            $certificateStatus ??= OcspCheck::assertionResponses($manifestStore),   // AC8: certificate-status assertions (§8.2.2.3)
                             $stampsOf($manifest),   // a time-stamp assertion's token, coded (§8.2.2.2.1; amendment 12)
                         ));
                     }

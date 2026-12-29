@@ -307,6 +307,11 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **Many identity assertions no longer cost their number times the size
+  of the claim** (SPEC-095 amendment 34, step 686): what does not depend
+  on the identity is worked out once per manifest or per file. A hostile
+  944 KB file took 5.3 s, against 1.06 s in `0.13.2`; now 1.07 s. Found in
+  review; no verdict changes.
 - **An X.509 identity's certificate chain must be in the protected
   header** (SPEC-096 amendment 14, step 685), as SPEC-047 asks of a v2
   claim: an `"x5chain"` in the unprotected header is
