@@ -24,6 +24,18 @@ final class IdentityReports
     private const ICA = 'cawg.identity_claims_aggregation';
 
     /**
+     * A status of the identity checks as the report shows it (SPEC-095 amendment 35): its explanation quotes what the
+     * file carries (a certificate's name, a DID, a URL), so the control characters C0, DEL and C1 and the
+     * bidirectional overrides become `?`, the set the command line escapes (SPEC-043). The status is otherwise the same.
+     */
+    public static function shown(ValidationStatus $status): ValidationStatus
+    {
+        $clean = (string) preg_replace('/[\x{00}-\x{1F}\x{7F}-\x{9F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '?', $status->explanation);
+
+        return $clean === $status->explanation ? $status : new ValidationStatus($status->code, $status->url, $clean, $status->ingredientUri, $status->acknowledged);
+    }
+
+    /**
      * The manifests a failure was found in, by label (SPEC-095 amendments 23, 33): every failure but an untrusted
      * signer (as for the active manifest) whose url names a manifest, the manifest itself or a part of it, with or
      * without the leading slash (C2PA 2.4 §8.3). Acknowledged failures count: an identity is not interpreted in a

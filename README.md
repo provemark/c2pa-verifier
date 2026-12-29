@@ -285,11 +285,13 @@ and `identities()` gives who it names next to its own state (SPEC-097; on
 `main`, not in a release yet):
 
 ```php
+// what the file says is untrusted text: no control characters to the terminal
+$shown = static fn (?string $text): string => (string) preg_replace('/[\x{00}-\x{1F}\x{7F}-\x{9F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '?', (string) $text);
 foreach ($report->identities() as $identity) {
     // the name, and whether it was checked: Trusted, Valid or Invalid
-    echo $identity->commonName ?? $identity->issuer, ': ', $identity->state->value, "\n";
+    echo $shown($identity->commonName ?? $identity->issuer), ': ', $identity->state->value, "\n";
     foreach ($identity->verifiedIdentities as $verified) {
-        echo '  ', $verified->type, ' ', $verified->uri ?? $verified->username ?? $verified->name, "\n";
+        echo '  ', $shown($verified->type), ' ', $shown($verified->uri ?? $verified->username ?? $verified->name), "\n";
     }
 }
 ```

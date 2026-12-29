@@ -1409,6 +1409,21 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     `bin/make-many-identities.php` from `x509-es256.png`, without a key. No
     verdict changes.
 
+35. **2026-12-29, step 687, explanations without control characters**
+    (the second review after step 681, T1; on Maurice van Loon's word,
+    2026-12-28). The explanations of the identity checks quote what the
+    file carries: a certificate's common name, a DID, a URL. Step 680
+    cleaned the envelope's URLs; a common name with terminal escapes still
+    reached the explanations of the X.509 checks raw, and from there any
+    caller that prints them. Now every status of the identity checks has
+    the control characters C0, DEL and C1 and the bidirectional overrides
+    of its explanation replaced by `?`, the set the command line escapes
+    (SPEC-043). The report's data, `IdentityReport::$commonName` and the
+    rest, stays as the file holds it; the README's `identities()` example
+    now escapes it before it prints. The C2PA checks' own explanations are
+    unchanged (SPEC-043 leaves them to the caller). Over the corpus nothing
+    moves.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

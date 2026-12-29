@@ -307,6 +307,10 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **No control character from the file in an identity check's
+  explanation** (SPEC-095 amendment 35, step 687): a certificate's name
+  with terminal escapes reached them raw. The README's `identities()`
+  example now escapes what it prints. Found in review.
 - **Many identity assertions no longer cost their number times the size
   of the claim** (SPEC-095 amendment 34, step 686): what does not depend
   on the identity is worked out once per manifest or per file. A hostile

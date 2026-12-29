@@ -339,6 +339,7 @@ final readonly class Verifier
                         ));
                     }
                     // no refusal any more (SPEC-095 amendment 21): an unknown sig_type is named by the envelope check
+                    $own = array_map(IdentityReports::shown(...), $own);   // text from the file, printable (amendment 35)
                     array_push($refusals, ...$own);
                     $identities[] = IdentityReports::of($manifest->label, (string) $label, $data, $own, $failed);
                 }
