@@ -1499,6 +1499,28 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     at it is refused until the list is updated: a wrong `Invalid`, never a
     wrong `Valid`. Over the corpus nothing moves.
 
+41. **2026-12-29, step 697, what is kept is keyed on what it came from**
+    (the third review of the CAWG work, finding B3; on Maurice van Loon's
+    word, 2026-12-29: "ja, bouw eerst de OCSP-fix en dan de rest"). Four
+    things a check keeps between calls were keyed on something that only
+    happened to be unique in the way the Verifier calls them today. Each
+    gave a wrong answer once a check object is used again (measured, red
+    first). (1) The envelope check kept a manifest's claim entries and hard
+    bindings by its label. Two stores can hold manifests of one label (a
+    file and an altered copy), and the copy was then judged by the
+    original's claim: its broken reference passed. They are kept per
+    Manifest object now (a `WeakMap`). (2) The status list reader kept a
+    list read by whether keys were given, not by which. Another key for the
+    same issuer (a did:web document can differ between callers) got the
+    first key's `not_revoked`. The keys' SubjectPublicKeyInfo is part of
+    the key now. (3) and (4) are the memos of step 695 (SPEC-066 amendment 4,
+    SPEC-096 amendment 17). They were keyed by the number of the store's
+    responses and the settings' object id, so another list of the same
+    length got the first list's answer. A memo now holds for one list (and
+    one settings object) and starts again when handed another. An array
+    passed on unchanged compares as the same array at once, so this costs
+    nothing.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

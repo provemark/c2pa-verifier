@@ -81,8 +81,10 @@ final class BitstringStatusList
         }
         // one credential's entries share its issuer, keys and time: a list they name is read once (SPEC-095 amendment 26);
         // and once for every credential of the same issuer judged at the same time (amendment 34): its keys follow from
-        // the issuer's DID
-        $bits = $read[$url] ??= $this->read[$url."\n".$issuer."\n".$at."\n".($keys === null ? '-' : '+')."\n".hash('xxh128', $lists[$url])] ??= $this->bits($lists[$url], $url, $issuer, $keys, $at);
+        // the issuer's DID, and the keys are part of the key all the same: a did:web document can differ between
+        // callers (amendment 41)
+        $keyed = $keys === null ? '-' : hash('xxh128', implode("\0", array_map(static fn (PublicKey $k): string => $k->spki, $keys)));
+        $bits = $read[$url] ??= $this->read[$url."\n".$issuer."\n".$at."\n".$keyed."\n".hash('xxh128', $lists[$url])] ??= $this->bits($lists[$url], $url, $issuer, $keys, $at);
         if (is_array($bits)) {
             return $bits;
         }

@@ -326,6 +326,12 @@ verdict and now name what is wrong with it.
   issuer is missing, the explanation says the CA's revocation is not
   established, and a response about another certificate is named as such
   (no longer "about no certificate in this chain"). Found in review.
+- **What a check keeps between calls is keyed on what it came from**
+  (SPEC-095 amendment 41, step 697). It was keyed on a manifest's label,
+  on whether keys were given, and on a count of responses. A check object
+  used again on another store, with another key, or with another list of
+  the same length could answer from the first. The Verifier makes its
+  checks once per verification, so no verdict of `verify()` moved.
 - **`identities()` shows a data model 1.1 credential's dates**
   (SPEC-097 amendment 5, step 693): `issuanceDate` and `expirationDate`,
   where only the 2.0 names were read. Found in review.

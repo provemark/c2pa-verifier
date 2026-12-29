@@ -27,11 +27,20 @@ use Provemark\C2paVerifier\Report\ValidationStatus;
  */
 final class IdentityEnvelopeCheck
 {
-    /** @var array<string, array<string, HashedUri>> the claim entries by absolute URI, per manifest and those it reaches */
-    private array $claimed = [];
+    /**
+     * @var \WeakMap<Manifest, array<string, array<string, HashedUri>>> the claim entries by absolute URI, per manifest
+     *                                                                  object and the labels of those it reaches, all of one store (SPEC-095 amendment 41)
+     */
+    private \WeakMap $claimed;
 
-    /** @var array<string, list<string>> a manifest's own hard bindings, when the caller gives none */
-    private array $hardBindings = [];
+    /** @var \WeakMap<Manifest, list<string>> a manifest's own hard bindings, when the caller gives none */
+    private \WeakMap $hardBindings;
+
+    public function __construct()
+    {
+        $this->claimed = new \WeakMap;
+        $this->hardBindings = new \WeakMap;
+    }
 
     /** The sig_types whose credential this verifier validates: SPEC-095 and SPEC-096 */
     public const SIG_TYPES = ['cawg.identity_claims_aggregation', X509IdentityCheck::SIG_TYPE];
@@ -63,9 +72,12 @@ final class IdentityEnvelopeCheck
             $statuses[] = new ValidationStatus(StatusCode::CawgIdentityPadInvalid, $url, sprintf('%s: pad1 or pad2 holds a byte that is not zero (CAWG 1.4 §6.2)', $label));
         }
 
-        // once per manifest and the manifests it reaches, however many identities it holds (SPEC-095 amendment 34)
-        $key = implode("\n", array_map(static fn (Manifest $m): string => $m->label, [$manifest, ...$reachable]));
-        if (! isset($this->claimed[$key])) {
+        // once per manifest and the manifests it reaches, however many identities it holds (SPEC-095 amendment 34):
+        // kept by the manifest object, never by its label alone, which another store can hold too (amendment 41); the
+        // manifests it reaches are of its store, where a label names one manifest
+        $key = implode("\n", array_map(static fn (Manifest $m): string => $m->label, $reachable));
+        $mine = $this->claimed[$manifest] ?? [];
+        if (! isset($mine[$key])) {
             $claimed = [];
             foreach ([$manifest, ...$reachable] as $holder) {
                 // each claim's entries absolute under its own manifest's label; the identity's own claim first
@@ -73,10 +85,11 @@ final class IdentityEnvelopeCheck
                     $claimed[$holder->absoluteUri($uri->url)] ??= $uri;
                 }
             }
-            $this->claimed[$key] = $claimed;
+            $mine[$key] = $claimed;
+            $this->claimed[$manifest] = $mine;
         }
-        $claimed = $this->claimed[$key];
-        $hardBindings ??= $this->hardBindings[$manifest->label] ??= HardBindings::uris($manifest);
+        $claimed = $mine[$key];
+        $hardBindings ??= $this->hardBindings[$manifest] ??= HardBindings::uris($manifest);
         $mismatches = [];
         $seen = [];
         $duplicates = [];

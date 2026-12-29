@@ -130,6 +130,8 @@ final readonly class X509IdentityCheck
         $time = $stamped ?? $at ?? time();
         $source = $ownTime !== null ? "the identity's own trusted time stamp" : ($manifestTime !== null ? "the manifest's trusted time stamp" : null);
         $rVals = self::rVals($cose);
+        // what the store's responses say is kept for this list and these settings only (SPEC-095 amendment 41)
+        $this->memo->for($extra, $settings);
         [$trust, $issuer, $anchored, $rejected] = $this->trust($chain, $settings, $url, $label, $time, $at ?? time(), $stamped, $rVals, $extra);
         $statuses = [
             ...$statuses, ...$stampStatuses, $trust, ...self::validity($chain, $url, $label, $time, $source),
@@ -280,7 +282,7 @@ final readonly class X509IdentityCheck
         if ($extra !== []) {
             // every one of them, however many the store holds (amendment 17): a limit let added ones hide a revoking
             // one; read once per chain and time, for they are the same for every identity of the store
-            $key = implode('', array_map(static fn (Certificate $c): string => $c->sha256, $chain)).pack('J3', $at, $settings === null ? 0 : spl_object_id($settings), count($extra));
+            $key = implode('', array_map(static fn (Certificate $c): string => $c->sha256, $chain)).pack('J', $at);
             if (! isset($this->memo->walks[$key])) {
                 [[$again]] = $this->chains->walk($chain, $anchorSettings, $url, $at, [], null, $extra);
                 $this->memo->walks[$key] = [$again->code === StatusCode::SigningCredentialTrusted, (string) preg_replace('/^signing certificate untrusted: /', '', $again->explanation ?? '')];
@@ -321,7 +323,7 @@ final readonly class X509IdentityCheck
         $why = $rVals === [] ? null : $this->ocsp->revokedCa($rVals, $path, $at);
         if ($why === null && $extra !== []) {
             // read once per chain and time for all identities of the store (amendment 17)
-            $key = 'u'.implode('', array_map(static fn (Certificate $c): string => $c->sha256, $chain)).pack('J3', $at, $settings === null ? 0 : spl_object_id($settings), count($extra));
+            $key = 'u'.implode('', array_map(static fn (Certificate $c): string => $c->sha256, $chain)).pack('J', $at);
             $this->memo->walks[$key] ??= [false, (string) $this->ocsp->revokedCa([], $path, $at, $extra)];
             $why = $this->memo->walks[$key][1] === '' ? null : $this->memo->walks[$key][1];
         }
@@ -371,7 +373,7 @@ final readonly class X509IdentityCheck
         // its own stapled responses, then the store's, these read once per leaf and issuer (amendment 17)
         [$found, $reasons] = $this->ocsp->readings($rVals, $chain[0], $issuer);
         if ($extra !== []) {
-            $key = $chain[0]->sha256.$issuer->sha256.pack('J', count($extra));
+            $key = $chain[0]->sha256.$issuer->sha256;
             [$stored, $storedReasons] = $this->memo->readings[$key] ??= $this->ocsp->readings([], $chain[0], $issuer, $extra);
             [$found, $reasons] = [[...$found, ...$stored], [...$reasons, ...$storedReasons]];
         }

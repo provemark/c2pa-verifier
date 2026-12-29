@@ -223,7 +223,8 @@ final readonly class OcspCheck
         if ($ownRevoked || $extra === []) {
             [$storeBest, $storeReadings, $storeReasons, $storeMore] = [null, [], [], 0];
         } else {
-            $key = $leaf->sha256.$issuer->sha256.pack('J2', $n, count($extra));
+            $memo?->for($extra);
+            $key = $leaf->sha256.$issuer->sha256.pack('J', $n);
             [$storeBest, $storeReadings, $storeReasons, $storeMore] = $memo === null
                 ? $this->segment($extra, $leaf, $issuer, $n)
                 : ($memo->segments[$key] ??= $this->segment($extra, $leaf, $issuer, $n));
