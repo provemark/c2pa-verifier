@@ -307,6 +307,9 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **`identities()` shows a data model 1.1 credential's dates**
+  (SPEC-097 amendment 5, step 693): `issuanceDate` and `expirationDate`,
+  where only the 2.0 names were read. Found in review.
 - **A credential's dates keep to the ranges of RFC 3339** (SPEC-095
   amendment 40, step 692): an offset's hour 00–23 and minute 00–59; second
   60 only at a leap second. Found in review.

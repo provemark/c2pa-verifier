@@ -87,12 +87,16 @@ final class IdentityReports
         if ($credential !== null) {
             $subject = $credential->credentialSubject ?? null;
             $subject = is_array($subject) ? ($subject[0] ?? null) : $subject;
+            // each data model its own names, as the check reads them (SPEC-097 amendment 5)
+            $contexts = $credential->{'@context'} ?? null;
+            $first = is_array($contexts) ? ($contexts[0] ?? null) : null;
+            [$from, $until] = is_string($first) && (IcaCredentialCheck::MODELS[$first] ?? null) === '1.1' ? ['issuanceDate', 'expirationDate'] : ['validFrom', 'validUntil'];
 
             return new IdentityReport(
                 $manifest, $label, $sigType, $state, $roles,
                 issuer: self::issuerOf($credential),
-                validFrom: self::text($credential->validFrom ?? null),
-                validUntil: self::text($credential->validUntil ?? null),
+                validFrom: self::text($credential->{$from} ?? null),
+                validUntil: self::text($credential->{$until} ?? null),
                 verifiedIdentities: $subject instanceof \stdClass ? self::verifiedOf($subject) : [],
             );
         }

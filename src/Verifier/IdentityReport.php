@@ -24,8 +24,8 @@ final readonly class IdentityReport
      * @param  string|null  $issuer  an identity claims aggregation credential's issuer (a DID); an X.509 leaf's O
      * @param  string|null  $commonName  X.509: the leaf's CN
      * @param  string|null  $serialNumber  X.509: the leaf's serial, in decimal
-     * @param  string|null  $validFrom  identity claims aggregation: as written
-     * @param  string|null  $validUntil  identity claims aggregation: as written
+     * @param  string|null  $validFrom  identity claims aggregation: as written (data model 1.1: issuanceDate)
+     * @param  string|null  $validUntil  identity claims aggregation: as written (data model 1.1: expirationDate)
      * @param  list<VerifiedIdentity>  $verifiedIdentities  identity claims aggregation: each verified identity
      */
     public function __construct(

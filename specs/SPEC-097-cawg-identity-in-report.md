@@ -317,6 +317,17 @@ public function identities(): array;
 3. AC5, AC6: `identities()`.
 4. Closing: `implemented`, Traceability, README, comparison.
 
+5. **2026-12-29, step 693, the dates of a data model 1.1 credential**
+   (the second review after step 681, P2; on Maurice van Loon's word,
+   2026-12-28). A credential of the W3C VC data model 1.1 names its dates
+   `issuanceDate` and `expirationDate`, where 2.0 says `validFrom` and
+   `validUntil`; the check reads each model's own names (SPEC-095), but
+   `IdentityReport::$validFrom` and `$validUntil` read only the 2.0 names,
+   so a 1.1 credential showed none. They now follow the model as the check
+   does, by the first `@context`; a 2.0 credential's `issuanceDate` is not
+   shown. The verdict is unchanged. Over the corpus nothing moves: no
+   identity in it is of data model 1.1.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at
