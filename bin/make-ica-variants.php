@@ -70,6 +70,9 @@ declare(strict_types=1);
  *                              claim signature above, acknowledged: a failure of another manifest (step 667)
  *   ica-ingredient-changed-reference.png  the same with one byte of the hash inside its c2pa.hash.data changed: the
  *                              assertion the identity references no longer matches its hashed URI (step 667)
+ *   ica-ingredient-acknowledged.png  the identity in the active manifest references its parentOf ingredient's
+ *                              c2pa.thumbnail.claim as that claim lists it, but one byte of that thumbnail is changed,
+ *                              so it no longer matches the claim; the failure is acknowledged (step 683)
  *
  * Usage: php bin/make-ica-variants.php <scratch-dir> <c2patool-0.29.1>
  * The C2PA keys live in a scratch directory for the run and are deleted before it ends; the did:jwk keys
@@ -712,6 +715,40 @@ foreach ([
 ] as $name => $more) {
     file_put_contents("{$dir}/{$name}", icReplace($pi, $ed25519, $key, more: $more));
 }
+// step 683: a reference into M, but M's c2pa.thumbnail.claim changed after signing; the file that takes M' as
+// its parent acknowledges that failure, which must still stop the identity that vouches for the assertion
+$mBroken = (string) file_get_contents("{$keys}/m.png");
+[$mTop, $mStore] = icManifest($mBroken);
+$thumbnailBox = null;
+foreach ($mTop->assertionStore->children as $box) {
+    if ($box instanceof Superbox && $box->description->label === 'c2pa.thumbnail.claim') {
+        $thumbnailBox = substr($mStore, $box->offset, $box->length);
+    }
+}
+if ($thumbnailBox === null) {
+    throw new RuntimeException('no c2pa.thumbnail.claim in M');
+}
+$middle = intdiv(strlen($thumbnailBox), 2);
+$changedBox = substr($thumbnailBox, 0, $middle).chr(ord($thumbnailBox[$middle]) ^ 0x01).substr($thumbnailBox, $middle + 1);
+icSwap($mBroken, $thumbnailBox, $changedBox, 1);
+file_put_contents("{$keys}/m-broken.png", icCrc($mBroken));
+icSignWithParent($keys, $tool, $root.'/tests/Fixtures/fixture-unsigned.png', "{$keys}/m-broken.png", "{$keys}/pib.png");
+$pib = (string) file_get_contents("{$keys}/pib.png");
+[$activeB, $pibStore] = icManifest($pib);
+$treeB = ManifestStore::fromTree((new JumbfParser)->parse($pibStore));
+$mBrokenManifest = $treeB->manifests[$mManifest->label] ?? null;
+if ($mBrokenManifest === null) {
+    throw new RuntimeException('M is not in the file that takes M\' as its parent');
+}
+$thumbnailOf = static function (Manifest $m): array {
+    foreach ($m->claim->createdAssertions as $uri) {
+        if (str_ends_with($uri->url, '/c2pa.thumbnail.claim')) {
+            return [sprintf('self#jumbf=/c2pa/%s/c2pa.assertions/c2pa.thumbnail.claim', $m->label), $uri->hash->bytes];
+        }
+    }
+    throw new RuntimeException("no c2pa.thumbnail.claim in {$m->label}");
+};
+file_put_contents("{$dir}/ica-ingredient-acknowledged.png", icReplace($pib, $ed25519, $key, more: [$thumbnailOf($mBrokenManifest)]));
 
 // the specific hard binding (step 658)
 $hashDataOf = static function (Manifest $m): array {
@@ -812,7 +849,7 @@ foreach (['ica-unlisted' => $base, 'ica-listed' => $listed, 'ica-listed-tsa' => 
 }
 
 // ---- the oracle ----
-foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png', 'ica-two.png', 'ica-two-hash.png', 'ica-two-cycle.png', 'ica-ingredient.png', 'ica-ingredient-deep.png', 'ica-ingredient-hash.png', 'ica-ingredient-absent.png', 'ica-update.png', 'ica-update-none.png', 'ica-binding-ingredient.png', 'ica-binding-both.png', 'ica-update-ingredient.png', 'ica-ingredient-failed-signature.png', 'ica-ingredient-changed-reference.png', 'ica-active-beside-failed.png', 'ica-ingredient-pixel.png', 'ica-ingredient-stamped.png', 'ica-ingredient-stamped-early.png'] as $name) {
+foreach (['ica-ed25519.png', 'ica-es256.jpg', 'ica-ed25519-pixel.png', 'ica-ed25519-credential-signature.png', 'ica-expected-fields.png', 'ica-empty-containers.png', 'ica-empty-role.png', 'ica-tst.png', 'ica-tst-imprint.png', 'ica-tst-two.png', 'ica-tst-v1.png', 'ica-tst-before.png', 'ica-status.png', 'ica-status-other.png', 'ica-two.png', 'ica-two-hash.png', 'ica-two-cycle.png', 'ica-ingredient.png', 'ica-ingredient-acknowledged.png', 'ica-ingredient-deep.png', 'ica-ingredient-hash.png', 'ica-ingredient-absent.png', 'ica-update.png', 'ica-update-none.png', 'ica-binding-ingredient.png', 'ica-binding-both.png', 'ica-update-ingredient.png', 'ica-ingredient-failed-signature.png', 'ica-ingredient-changed-reference.png', 'ica-active-beside-failed.png', 'ica-ingredient-pixel.png', 'ica-ingredient-stamped.png', 'ica-ingredient-stamped-early.png'] as $name) {
     foreach (['ica-unlisted', 'ica-listed', 'ica-listed-tsa'] as $settings) {
         $lines = [];
         exec(icSh($tool, "{$dir}/{$name}", '--settings', "{$dir}/{$settings}.settings.json").' 2>&1', $lines);

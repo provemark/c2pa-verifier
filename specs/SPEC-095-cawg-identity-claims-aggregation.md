@@ -1360,6 +1360,25 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     ASCII, a `?` for any other byte, at most 256 bytes, as the `sig_type`
     already was. Over the corpus nothing moves.
 
+32. **2026-12-29, step 683, an identity that vouches for a failed manifest's
+    assertion** (AC11; the second review after step 681, W2; on Maurice van
+    Loon's word, 2026-12-28). Amendment 23 stops an identity whose own
+    manifest failed, acknowledged or not (§9.4.6). An identity may also
+    reference an assertion of an ingredient's manifest (amendment 19); that
+    reference was compared with the ingredient's claim only, so an
+    assertion whose bytes no longer match that claim, the failure
+    acknowledged by the active manifest, was still vouched for: the identity
+    `Trusted`. Now an identity that references an assertion of another
+    manifest whose C2PA validation failed is not interpreted either, for
+    `cawg.identity_claims_aggregation` and `cawg.x509.cose` alike: no
+    `credential_valid`, no outcome, `Invalid` in `identities()`; the file's
+    state stays the acknowledgment's, as in amendment 23. Measured on
+    `tests/Fixtures/ica/ica-ingredient-acknowledged.png` (new): before,
+    `Trusted` with the issuer listed, the identity `Trusted`; now the file
+    `Trusted`, the identity `Invalid`. `c2patool` 0.29.1 calls it `Valid`
+    under all three ICA settings. Over the corpus only that file moves, its
+    identity only; regenerating the ICA files moved nothing.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

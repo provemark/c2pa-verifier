@@ -307,6 +307,11 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **An identity that vouches for an assertion of a failed manifest is not
+  interpreted** (SPEC-095 amendment 32, step 683): before, a reference into
+  an ingredient manifest whose failure was acknowledged left the identity
+  `Trusted`. A wrong `Trusted` for the identity, found in review; the
+  file's state is unchanged.
 - **A revoked CA from a certificate-status assertion rejects an X.509
   identity** (SPEC-096 amendment 13, step 682): before, only a response in
   the identity's own `rVals` was read for a CA, so the identity stayed

@@ -104,3 +104,16 @@ it('AC11 (amendment 23): an acknowledged failure of another manifest leaves the 
         ->and($codes)->toContain('cawg.ica.credential_valid')
         ->and(array_map(static fn ($i): string => ($i->manifest === $active ? 'active' : 'ingredient').' '.$i->state->value, $report->identities()))->toBe(['active Trusted', 'ingredient Invalid']);
 })->group('SPEC-095');
+
+it('AC11 (amendment 32): an identity that references an assertion of a manifest whose failure is acknowledged is not interpreted', function (string $settings): void {
+    $report = spec095IngredientReport('ica/ica-ingredient-acknowledged.png', $settings);
+    $active = $report->store?->active->label;
+    $acknowledged = array_values(array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->acknowledged && $s->code === StatusCode::AssertionHashedUriMismatch && ! str_starts_with($s->url, "self#jumbf=/c2pa/{$active}/")));
+    $codes = array_map(static fn (ValidationStatus $s): string => $s->code->value, array_filter($report->result->statuses, static fn (ValidationStatus $s): bool => $s->url === "self#jumbf=/c2pa/{$active}/c2pa.assertions/cawg.identity"));
+
+    expect($acknowledged)->toHaveCount(1)
+        ->and($codes)->not->toContain('cawg.ica.credential_valid')
+        ->and($codes)->not->toContain('cawg.identity.trusted')
+        ->and($codes)->not->toContain('cawg.identity.well-formed')
+        ->and(array_map(static fn ($i): string => $i->state->value, $report->identities()))->toBe(['Invalid']);
+})->with(['ica/ica-listed.settings.json', 'ica/ica-unlisted.settings.json'])->group('SPEC-095');

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Provemark\C2paVerifier\Verifier;
 
+use Closure;
+use Provemark\C2paVerifier\Cawg\CawgException;
 use Provemark\C2paVerifier\Cawg\IcaCredentialCheck;
+use Provemark\C2paVerifier\Cawg\IdentityAssertion;
 use Provemark\C2paVerifier\Cawg\IdentityEnvelopeCheck;
 use Provemark\C2paVerifier\Cawg\X509IdentityCheck;
 use Provemark\C2paVerifier\Cbor\CborException;
@@ -288,6 +291,9 @@ final readonly class Verifier
                     $hardBindings = $bound === null ? [] : HardBindings::uris($bound);
                     $envelope = (new IdentityEnvelopeCheck)->check($manifest, (string) $label, $data, $below, $hardBindings);
                     $own = $envelope;
+                    // its own manifest failed, or one whose assertion it vouches for, acknowledged or not (§7.1, §9.4.6;
+                    // SPEC-095 amendment 32): then nothing it says is interpreted
+                    $failed = $c2paFailed($manifest->label) || self::referencesFailed($manifest, $data, $c2paFailed);
                     // an ICA credential, checked in full (SPEC-095 amendments 2–4)
                     $ica = IcaCredentialCheck::credentialOf($data);
                     if ($ica !== null) {
@@ -300,7 +306,7 @@ final readonly class Verifier
                             $stampedAt($manifest),   // its own manifest's trusted time stamp (SPEC-095 amendment 24)
                             $icaIssuers,
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
-                            $c2paFailed($manifest->label),   // the C2PA validation, before any CAWG code (amendments 6, 23)
+                            $failed,   // the C2PA validation, before any CAWG code (amendments 6, 23, 32)
                             $settings === null ? [] : $settings->didDocuments,   // given, never fetched (amendment 8)
                             $settings,   // the TSA anchors of the credential's own time stamp (amendment 13)
                             $settings === null ? [] : $settings->statusLists,   // given, never fetched (amendment 16)
@@ -318,14 +324,14 @@ final readonly class Verifier
                             $now,
                             $stampedAt($manifest),   // its own manifest's trusted time stamp (SPEC-095 amendment 24)
                             array_filter($envelope, static fn (ValidationStatus $s): bool => $s->code->isFailure()) !== [],
-                            $c2paFailed($manifest->label),   // the C2PA validation, before any CAWG code (§9.4.6; SPEC-096 amendment 7)
+                            $failed,   // the C2PA validation, before any CAWG code (§9.4.6; SPEC-096 amendment 7; SPEC-095 amendment 32)
                             OcspCheck::assertionResponses($manifestStore),   // AC8: certificate-status assertions (§8.2.2.3)
                             $stampsOf($manifest),   // a time-stamp assertion's token, coded (§8.2.2.2.1; amendment 12)
                         ));
                     }
                     // no refusal any more (SPEC-095 amendment 21): an unknown sig_type is named by the envelope check
                     array_push($refusals, ...$own);
-                    $identities[] = IdentityReports::of($manifest->label, (string) $label, $data, $own, $c2paFailed($manifest->label));
+                    $identities[] = IdentityReports::of($manifest->label, (string) $label, $data, $own, $failed);
                 }
             }
         }
@@ -636,6 +642,30 @@ final readonly class Verifier
      * Whether the manifest carries any hard-binding assertion, supported or not: one that is not
      * supported is then refused on this manifest rather than replaced by a parent's.
      */
+    /**
+     * Whether an identity references an assertion of another manifest whose C2PA validation failed (SPEC-095
+     * amendment 32): an identity vouches for what it references (CAWG 1.4 §5.1.1), so an acknowledged failure there
+     * stops it as one in its own manifest does (§9.4.6). An envelope that does not parse references nothing here;
+     * the envelope check names it.
+     *
+     * @param  Closure(string): bool  $failed
+     */
+    private static function referencesFailed(Manifest $manifest, mixed $data, Closure $failed): bool
+    {
+        try {
+            $assertion = IdentityAssertion::fromData($data);
+        } catch (CawgException) {
+            return false;
+        }
+        foreach ($assertion->referencedAssertions as $reference) {
+            if (preg_match('#^self\#jumbf=/c2pa/([^/]+)/#', $manifest->absoluteUri($reference->url), $m) === 1 && $m[1] !== $manifest->label && $failed($m[1])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function hasOwnHardBinding(Manifest $manifest): bool
     {
         return HardBindings::in($manifest) !== [];
