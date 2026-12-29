@@ -163,15 +163,15 @@ final class IcaCredentialCheck
         if (! property_exists($vc, $fromName)) {
             $fail(StatusCode::CawgIcaValidFromMissing, sprintf('the credential has no %s (CAWG 1.4 §8.1.2.4, §8.1.5.2.6)', $fromName));
         } else {
-            $from = self::dateTime($vc->{$fromName});
+            $from = $model === '1.1' ? self::xmlDateTime($vc->{$fromName}, 1) : self::dateTime($vc->{$fromName});
             if ($from === null || $from > min($times)) {
-                $fail(StatusCode::CawgIcaValidFromInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $fromName, $from === null ? 'not an RFC 3339 date-time' : 'later than the validation time, the manifest\'s time stamp or the credential\'s own time stamp'));
+                $fail(StatusCode::CawgIcaValidFromInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $fromName, $from === null ? ($model === '1.1' ? 'not an XML Schema date-time' : 'not an RFC 3339 date-time') : 'later than the validation time, the manifest\'s time stamp or the credential\'s own time stamp'));
             }
         }
         if (property_exists($vc, $untilName)) {
-            $until = self::dateTime($vc->{$untilName});
+            $until = $model === '1.1' ? self::xmlDateTime($vc->{$untilName}, -1) : self::dateTime($vc->{$untilName});
             if ($until === null || $until < max($times)) {
-                $fail(StatusCode::CawgIcaValidUntilInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $untilName, $until === null ? 'not an RFC 3339 date-time' : 'earlier than the validation time, the manifest\'s time stamp or the credential\'s own time stamp'));
+                $fail(StatusCode::CawgIcaValidUntilInvalid, sprintf('%s is %s (CAWG 1.4 §8.1.5.2.6)', $untilName, $until === null ? ($model === '1.1' ? 'not an XML Schema date-time' : 'not an RFC 3339 date-time') : 'earlier than the validation time, the manifest\'s time stamp or the credential\'s own time stamp'));
             }
         }
 
@@ -576,6 +576,39 @@ final class IcaCredentialCheck
         }
 
         return $time->getTimestamp();
+    }
+
+    /**
+     * An XML Schema 1.1 dateTime (§3.3.7; VC data model 1.1 §4.6, §4.8; SPEC-095 amendment 45): the time zone
+     * optional, an offset from -14:00 to +14:00, 24:00:00 for the end of a day, no leap second, a year of four digits
+     * from 0001. A value without a zone is no single instant (§3.3.7.3: within 14 hours of UTC either way), so it is
+     * read at the instant least in the credential's favour: the latest for $bias 1 (a start), the earliest for $bias
+     * -1 (an end). A fraction of a second moves a start to the next second. Null for anything else.
+     */
+    public static function xmlDateTime(mixed $value, int $bias): ?int
+    {
+        if (! is_string($value) || preg_match('/\A(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})?\z/', $value, $m, PREG_UNMATCHED_AS_NULL) !== 1) {
+            return null;
+        }
+        [$year, $month, $day, $hour, $minute, $second] = array_map('intval', array_slice($m, 1, 6));
+        $fraction = $m[7] !== null && trim(substr($m[7], 1), '0') !== '';
+        $end = $hour === 24 && $minute === 0 && $second === 0 && ! $fraction;
+        if ($year < 1 || ! checkdate($month, $day, $year) || ($hour > 23 && ! $end) || $minute > 59 || $second > 59) {
+            return null;
+        }
+        $offset = 0;
+        if ($m[8] !== null && $m[8] !== 'Z') {
+            [$oh, $om] = [(int) substr($m[8], 1, 2), (int) substr($m[8], 4, 2)];
+            if ($om > 59 || $oh * 60 + $om > 14 * 60) {
+                return null;
+            }
+            $offset = ($m[8][0] === '-' ? -1 : 1) * ($oh * 3600 + $om * 60);
+        } elseif ($m[8] === null) {
+            $offset = -$bias * 14 * 3600;   // the latest start, the earliest end
+        }
+        $time = gmmktime(0, 0, 0, $month, $day, $year) + ($end ? 86400 : $hour * 3600 + $minute * 60 + $second) - $offset;
+
+        return $time + ($fraction && $bias > 0 ? 1 : 0);
     }
 
     /** CBOR to JSON as §8.1.2.6 says: byte strings as base64 text; null when a value has no JSON form. */

@@ -273,6 +273,28 @@ it('AC6: the validity range against the validation time and the manifest time-st
         ->and(spec095IcaCodesOf(spec095IcaWith(spec095IcaWith($v11, 'issuanceDate', '2025-01-01T00:00:00Z'), 'expirationDate', '2025-02-01T00:00:00Z')))->toBe(['cawg.ica.valid_until.invalid']);
 })->group('SPEC-095');
 
+it('amendment 45: a data model 1.1 credential\'s dates without a time zone are read, at the instant least in its favour', function (): void {
+    $v11 = spec095IcaWith(spec095IcaWith(spec095IcaCredential(), '@context', ['https://www.w3.org/2018/credentials/v1', 'https://cawg.io/identity/1.1/ica/context/']), 'validFrom', null, true);
+    $dated = static fn (string $from, ?string $until = null): array => $until === null
+        ? spec095IcaWith($v11, 'issuanceDate', $from)
+        : spec095IcaWith(spec095IcaWith($v11, 'issuanceDate', $from), 'expirationDate', $until);
+
+    // the validation time is 2025-12-19T12:00:00Z
+    expect(spec095IcaCodesOf($dated('2025-01-01T00:00:00', '2030-01-01T00:00:00')))->toBe([])
+        // without a zone issuanceDate may be as late as 14 hours after UTC: 2025-12-19T00:00:00 could be 14:00 UTC
+        ->and(spec095IcaCodesOf($dated('2025-12-19T00:00:00')))->toBe(['cawg.ica.valid_from.invalid'])
+        ->and(spec095IcaCodesOf($dated('2025-12-18T22:00:00')))->toBe([])
+        // and expirationDate as early as 14 hours before: 2025-12-20T00:00:00 could be 2025-12-19T10:00 UTC
+        ->and(spec095IcaCodesOf($dated('2025-01-01T00:00:00', '2025-12-20T00:00:00')))->toBe(['cawg.ica.valid_until.invalid'])
+        ->and(spec095IcaCodesOf($dated('2025-01-01T00:00:00', '2025-12-20T02:00:00')))->toBe([])
+        // the same values with a zone are that instant
+        ->and(spec095IcaCodesOf($dated('2025-12-19T00:00:00Z', '2025-12-20T00:00:00Z')))->toBe([]);
+})->group('SPEC-095');
+
+it('amendment 45: a data model 2.0 credential\'s validFrom stays a date-time with a zone', function (): void {
+    expect(spec095IcaCodesOf(spec095IcaWith(spec095IcaCredential(), 'validFrom', '2025-01-01T00:00:00')))->toBe(['cawg.ica.valid_from.invalid']);
+})->group('SPEC-095');
+
 it('AC6 (amendment 2): c2paAsset equals signer_payload with byte strings as base64 text, nothing else (§8.1.2.6, §8.1.5.3)', function (): void {
     $good = spec095IcaCredential();
     $hash = str_repeat("\x2a", 32);

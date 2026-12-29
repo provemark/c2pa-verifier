@@ -352,6 +352,14 @@ verdict and now name what is wrong with it.
   the protected header is ignored, as for the claim signature and in
   c2pa-rs. Found in review. (Step 691 did the same for an X.509 identity;
   step 699 takes that back.)
+- **A data model 1.1 credential's dates are read as XML Schema dates**
+  (SPEC-095 amendment 45, step 704; VC data model 1.1 §4.6, §4.8). An
+  `issuanceDate` or `expirationDate` without a time zone was
+  `cawg.ica.valid_from.invalid` or `.valid_until.invalid`. It is read now, at
+  the instant least in the credential's favour: 14 hours after UTC for
+  `issuanceDate`, 14 hours before for `expirationDate`. Offsets up to
+  ±14:00 and `24:00:00` are taken; a leap second is not. Data model 2.0
+  dates and `verifiedAt` are unchanged.
 - **A verified identity's `provider.name` may be a language map** (SPEC-095
   amendment 44, step 703; CAWG 1.4 §8.1.2.5 and its "natural language
   string"). It can be one string, a language value object (`@value`,

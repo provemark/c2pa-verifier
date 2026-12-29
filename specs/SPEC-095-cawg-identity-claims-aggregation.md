@@ -461,6 +461,9 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    XML Schema dateTime makes the time zone optional; read as RFC 3339 here,
    such a date is `valid_from.invalid` or `valid_until.invalid`. *Open.*
    *Status 2026-12-29 (step 702):* open, for Maurice van Loon to decide.
+   *Status 2026-12-29 (step 704):* decided by Maurice van Loon: read as XML
+   Schema dateTime, a value without a zone at the instant least in its
+   favour; amendment 45.
 7. **The spec's own `uri` example** (step 702). §8.1.2.5.2 shows
    `"uri": "named-actor-site.example"`, which is no URI; refused here as
    the text ("a valid URI") allows. Recorded so that a writer copying the
@@ -1587,6 +1590,25 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     grandfathered tags are not taken. In `identities()` the provider's name
     is the `@value`, or for a language map the value of its first entry; the
     JSON report shows the credential as signed (amendment 1 of SPEC-097).
+
+45. **2026-12-29, step 704, a data model 1.1 credential's dates as XML
+    Schema reads them** (open question 6; decided by Maurice van Loon,
+    2026-12-29: "ja, bouw de VC 1.1-datums zo"). VC data model 1.1 §4.6 and
+    §4.8: `issuanceDate` and `expirationDate` are "[XMLSCHEMA11-2] combined
+    date-time" strings, whose time zone is optional (XML Schema 1.1 §3.3.7),
+    with an offset from -14:00 to +14:00, `24:00:00` for the end of a day,
+    and no leap second. They were read as RFC 3339, so a date without a
+    zone was `valid_from.invalid` or `valid_until.invalid`. They are read as
+    XML Schema dateTime now, a year of four digits from 0001. A value
+    without a zone is no single instant: XML Schema 1.1 §3.3.7.3 places it
+    within 14 hours either way of the same value in UTC. It is read fail
+    closed, at the instant least in its favour. `issuanceDate` is read at
+    its latest possible instant (14 hours after UTC), `expirationDate` at
+    its earliest (14 hours before), so no credential is held valid at a
+    time some reading of the value puts outside its range. A data model 2.0
+    credential's `validFrom` and `validUntil` are XML Schema `dateTimeStamp`
+    values (VC 2.0 §4.9), whose zone is required; they and every
+    `verifiedAt` (RFC 3339 by CAWG 1.4 §8.1.2.5) are read as before.
 
 ## Traceability
 
