@@ -443,6 +443,20 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     one file move, no state: the two success codes with a TSA anchor,
     `.untrusted` without one (where `c2patool` gives none).
 
+13. **2026-12-29, step 682, a revoked CA from a certificate-status assertion** (AC8;
+    the second review after step 681, W1; decided by Maurice van Loon,
+    2026-12-28, "ja, bouw alles van W1 tot en met P2"). A response revoking
+    a CA of the identity's chain was read from the identity's own `rVals`
+    only; one held by a `c2pa.certificate-status` assertion was read for the
+    leaf alone, so the identity stayed `Trusted`. CAWG 1.4 §8.2.2.3 asks for
+    the relevant responses of the manifest for each CA, and §8.2.2.3.1 names
+    those assertions as a source. The CA walk is now also offered the
+    store's certificate-status responses: a revoked CA rejects the identity
+    as amendment 11 says (`cawg.x509.credential.untrusted`, naming the
+    assertion, and `cawg.identity.credential_revoked`). The claim signer's
+    CA check reads `rVals` only, as before (SPEC-066). Over the corpus
+    nothing moves: no file holds such a response.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

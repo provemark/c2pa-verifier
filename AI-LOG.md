@@ -13539,3 +13539,9 @@ README are where the disclosure lives.
 - Measured: CAWG 1.4 §8.2.2.2–§8.2.2.2.2 read at cawg.io/identity/1.4; `c2patool` 0.29.1's recorded answers for `x509-ingredient-stamped.png` (the two success codes with `x509-cawg-tsa`, none otherwise); red first (3 tests); the corpus before/after, 3,915 and 2,610 runs a side (five runs of that file move, no state); `pest --parallel` (2,429 passed, 1 skipped).
 - Decided by Maurice: build 681 as proposed.
 
+## 2026-12-29 — The second review after step 681, and its fixes (steps 682 onward)
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: "kan je alle nieuwe code goed reviewen"; after the findings, "ja, bouw alles van W1 tot en met P2".
+- Produced: a review of `git diff v0.13.2..HEAD -- src` by three independent subagents (fail-closed, hostile input, the letter of CAWG 1.4), each finding checked again before it was proposed; then one step per finding, below.
+- Decided by Maurice: build W1 to P2 as proposed; S5 and P1 recorded only.
+- Step 682 (W1): `src/Cawg/X509IdentityCheck.php` (the CA walk offered the certificate-status responses), a test in `tests/Unit/Cawg/X509RevocationTest.php`, SPEC-096 amendment 13, `CHANGELOG.md`, `notes/step-682-ca-from-certificate-status.md`, `NOTES.md`. Measured: red first (1 test); the corpus before/after, 3,915 and 2,610 runs a side (nothing moves); `composer check` (2,430 passed, 1 skipped).

@@ -307,6 +307,11 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **A revoked CA from a certificate-status assertion rejects an X.509
+  identity** (SPEC-096 amendment 13, step 682): before, only a response in
+  the identity's own `rVals` was read for a CA, so the identity stayed
+  `Trusted`. A wrong `Trusted`, found in review; no file in the corpus
+  moves.
 - **An empty array or map in an identity assertion's `signer_payload`**
   (SPEC-095 amendment 11). The binding to the credential's `c2paAsset`
   could not tell an empty CBOR array from an empty map: an empty array

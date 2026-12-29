@@ -1,2 +1,2 @@
 
-| 681 | 2026-12-28 | **A time-stamp assertion's token coded for an X.509 identity** (SPEC-096 amendment 12): `cawg.x509.time_stamp.trusted`/`.validated`, or the informational code of its fault; the claim signature's own stamp still none. Corpus: five runs of `x509-ingredient-stamped.png` move, no state | [`notes/step-681-time-stamp-assertion-codes.md`](notes/step-681-time-stamp-assertion-codes.md) |
+| 682 | 2026-12-29 | **Second review W1: a revoked CA from a certificate-status assertion** (SPEC-096 amendment 13) rejects the X.509 identity, as one in its `rVals` does; a wrong `Trusted` before. Corpus: nothing moves | [`notes/step-682-ca-from-certificate-status.md`](notes/step-682-ca-from-certificate-status.md) |

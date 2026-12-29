@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Provemark\C2paVerifier\Cawg;
 
+use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Cbor\CborDecoder;
 use Provemark\C2paVerifier\Cbor\CborException;
 use Provemark\C2paVerifier\Cose\CoseException;
@@ -126,7 +127,7 @@ final readonly class X509IdentityCheck
         $time = $stamped ?? $at ?? time();
         $source = $ownTime !== null ? "the identity's own trusted time stamp" : ($manifestTime !== null ? "the manifest's trusted time stamp" : null);
         $rVals = self::rVals($cose);
-        [$trust, $issuer, $anchored, $rejected] = $this->trust($chain, $settings, $url, $label, $time, $at ?? time(), $stamped, $rVals);
+        [$trust, $issuer, $anchored, $rejected] = $this->trust($chain, $settings, $url, $label, $time, $at ?? time(), $stamped, $rVals, $extra);
         $statuses = [
             ...$statuses, ...$stampStatuses, $trust, ...self::validity($chain, $url, $label, $time, $source),
             ...$this->revocation($chain, $trust->code === StatusCode::CawgX509CredentialTrusted, $issuer, $anchored, $rVals, $extra, $stamped, $at ?? time(), $url, $label),
@@ -209,11 +210,13 @@ final readonly class X509IdentityCheck
      * @param  int  $validation  the validation time
      * @param  int|null  $stamped  the trusted time stamp, if any
      * @param  array<string, mixed>  $rVals  the identity's rVals header, for a response about a CA (§8.2.2.3)
+     * @param  list<array{0: string, 1: string}>  $extra  the store's certificate-status responses, about a CA too
+     *                                                    (§8.2.2.3, §8.2.2.3.1; SPEC-096 amendment 13)
      * @return array{0: ValidationStatus, 1: Certificate|null, 2: bool, 3: bool} the status; for a trusted certificate
      *                                                                           the issuer the walk verified and whether a trust anchor binds it; whether
      *                                                                           a revoked CA rejects the assertion
      */
-    private function trust(array $chain, ?TrustSettings $settings, string $url, string $label, int $at, int $validation, ?int $stamped, array $rVals): array
+    private function trust(array $chain, ?TrustSettings $settings, string $url, string $label, int $at, int $validation, ?int $stamped, array $rVals, array $extra = []): array
     {
         $eku = self::EKU_DOCUMENT_SIGNING;
         $interim = null;   // why the interim model does not apply, when the leaf asks for it
@@ -263,6 +266,17 @@ final readonly class X509IdentityCheck
             [[$again]] = $this->chains->walk($chain, $anchorSettings, $url, $at, $rVals);
             if ($again->code !== StatusCode::SigningCredentialTrusted) {
                 return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the identity in %s is rejected: a CA certificate of its chain is revoked (CAWG 1.4 §8.2.2.3): %s', $label, (string) preg_replace('/^signing certificate untrusted: /', '', $again->explanation ?? ''))), null, false, true];
+            }
+        }
+        // and the responses the store's certificate-status assertions hold, as for the leaf (§8.2.2.3.1; amendment 13)
+        if ($extra !== []) {
+            $held = ['rVals' => ['ocspVals' => array_map(static fn (array $response): CborBytes => new CborBytes($response[0]), $extra)]];
+            [[$again]] = $this->chains->walk($chain, $anchorSettings, $url, $at, $held);
+            if ($again->code !== StatusCode::SigningCredentialTrusted) {
+                $holders = array_values(array_unique(array_map(static fn (array $response): string => self::shownUrl($response[1]), $extra)));
+                $named = implode(', ', array_slice($holders, 0, 4)).(count($holders) > 4 ? sprintf(' and %d more', count($holders) - 4) : '');
+
+                return [new ValidationStatus(StatusCode::CawgX509CredentialUntrusted, $url, sprintf('the identity in %s is rejected: a CA certificate of its chain is revoked (CAWG 1.4 §8.2.2.3): %s; the response is held by %s', $label, (string) preg_replace('/^signing certificate untrusted: /', '', $again->explanation ?? ''), $named)), null, false, true];
             }
         }
 

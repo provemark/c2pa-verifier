@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Provemark\C2paVerifier\Cawg\X509IdentityCheck;
+use Provemark\C2paVerifier\Cbor\CborBytes;
 use Provemark\C2paVerifier\Container\PngManifestStoreExtractor;
+use Provemark\C2paVerifier\Cose\CoseSign1;
 use Provemark\C2paVerifier\Jumbf\JumbfParser;
 use Provemark\C2paVerifier\Manifest\ManifestStore;
 use Provemark\C2paVerifier\Report\StatusCode;
@@ -173,4 +175,34 @@ it('does not take a good response as not_revoked at a validation time before its
 
     expect(spec096OcspCodes($report->result->statuses))->toContain('cawg.x509.ocsp.skipped')->and(spec096OcspCodes($report->result->statuses))->not->toContain('cawg.x509.ocsp.not_revoked')
         ->and(spec096OcspExplanation($report->result->statuses, StatusCode::CawgX509OcspSkipped))->toContain('not current');
+})->group('SPEC-096');
+
+it('rejects the identity when a certificate-status assertion holds the response revoking a CA of its chain (amendment 13, CAWG 1.4 §8.2.2.3)', function (): void {
+    $read = static function (string $file): array {
+        $stream = fopen(Corpus::fixtures().'/x509/'.$file, 'rb');
+        assert($stream !== false);
+        $extracted = (new PngManifestStoreExtractor)->extract($stream);
+        assert($extracted !== null);
+        $manifest = ManifestStore::fromTree((new JumbfParser)->parse($extracted->bytes))->active;
+        $signature = X509IdentityCheck::signatureOf($manifest->assertions['cawg.identity']->data);
+        assert($signature !== null);
+
+        return [$signature, X509IdentityCheck::signerPayloadBytes($manifest->assertions['cawg.identity']->box->contentBoxes()[0]->data)];
+    };
+    [$caSignature] = $read('x509-ocsp-ca.png');
+    $rVals = CoseSign1::fromBytes($caSignature)->unprotected['rVals'];
+    assert(is_array($rVals) && is_array($rVals['ocspVals']) && $rVals['ocspVals'][0] instanceof CborBytes);
+    $caRevoked = $rVals['ocspVals'][0]->bytes;
+    [$signature, $payload] = $read('x509-ocsp-nostamp.png');
+    $settings = TrustSettings::fromJson((string) file_get_contents(Corpus::fixtures().'/x509/x509-cawg.settings.json'));
+    $at = (new DateTimeImmutable(SPEC096_OCSP_AT))->getTimestamp();
+
+    $without = (new X509IdentityCheck)->check('u', 'cawg.identity', $payload, $signature, $settings, $at);
+    $with = (new X509IdentityCheck)->check('u', 'cawg.identity', $payload, $signature, $settings, $at, null, false, false, [[$caRevoked, 'self#jumbf=/c2pa/x/c2pa.assertions/c2pa.certificate-status']]);
+
+    expect(spec096OcspCodes($without))->toContain('cawg.identity.trusted')
+        ->and(spec096OcspCodes($with))->toContain('cawg.identity.credential_revoked')
+        ->and(spec096OcspCodes($with))->toContain('cawg.x509.credential.untrusted')
+        ->and(spec096OcspCodes($with))->not->toContain('cawg.identity.trusted')
+        ->and(spec096OcspExplanation($with, StatusCode::CawgIdentityCredentialRevoked))->toContain('c2pa.certificate-status');
 })->group('SPEC-096');
