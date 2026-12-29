@@ -357,6 +357,18 @@ final readonly class CoseSign1
    said. The `double-label` variant (different chains, both protected) is
    now refused.
 
+5. **2026-12-29, step 694, recorded: `crit` is not enforced** (the
+   second review after step 681, P1; on Maurice van Loon's word,
+   2026-12-28, record only). RFC 9052 §3.1 asks a recipient to reject a
+   COSE message whose `crit` header names a label it does not understand.
+   This reader leaves `crit` out of scope (above) and reads no header but
+   `alg`, the chain and the time stamp, so a `crit` naming another label
+   is not refused, for the claim signature and an identity's alike. This
+   was so from the first version. `c2pa-rs` 0.92.1 does not check `crit`
+   either (no use of it in `crypto/cose` or `identity`). No file in the
+   corpus carries one. Nothing is changed; refusing it would be its own
+   step.
+
 ## Traceability
 
 Filled when status becomes `implemented`. Every acceptance criterion maps to at

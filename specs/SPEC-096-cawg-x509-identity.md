@@ -484,6 +484,21 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     either header is still malformed, as before. Over the corpus nothing
     moves.
 
+16. **2026-12-29, step 694, recorded: an unreadable certificate is
+    untrusted, not invalid** (the second review after step 681, S5; on
+    Maurice van Loon's word, 2026-12-28, record only). A certificate in the
+    identity's `x5chain` that cannot be read, or a leaf that breaks the
+    certificate profile, is `cawg.x509.credential.untrusted` (AC5), the
+    code CAWG 1.4 §8.2.2.1 names for a credential that cannot be trusted,
+    and no signature is checked under it. By decision Q1 that failure keeps
+    the file's state at `Valid`, as an untrusted claim signer does, while
+    the identity's own state in `identities()` is `Invalid` when the
+    certificate could not be read, because nothing of it was verified.
+    Reasoned from the code (`X509IdentityCheck::checked`), not measured: a
+    file whose identity holds such a certificate cannot be made here
+    without a key, as every byte changed after signing breaks the claim's
+    hash first. Nothing is changed.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
