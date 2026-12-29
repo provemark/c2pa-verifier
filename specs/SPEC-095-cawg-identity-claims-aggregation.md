@@ -1534,6 +1534,23 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     still, as amendment 12 has it. The label rule for a verified
     identity's `type` and `method` (§8.1.2.5) is unchanged.
 
+43. **2026-12-29, step 701, a listed issuer whose key cannot be had is
+    untrusted** (the third review of the CAWG work, finding C3; on
+    Maurice van Loon's word, 2026-12-29: "ja, bouw eerst de OCSP-fix en
+    dan de rest"). Amendment 37 gave `cawg.ica.untrusted_issuer` to an
+    issuer that cannot be verified at all (not a DID, a DID method not
+    resolved), listed or not, because §8.1.5.2.3 issues it when "the
+    issuer is not verifiably trusted". A listed `did:web` whose document is
+    not given (`cawg.ica.did_unavailable`), and a listed issuer whose
+    did:jwk or document gives no usable key (`cawg.ica.invalid_did_document`),
+    cannot be verified either, yet they lacked the code that an unlisted
+    one got. Now they get it, after the code that says why. An issuer
+    whose key was read but does not fit the alg, or does not verify the
+    signature, is unchanged: verification was possible and failed, and
+    that has its own code. The verdicts do not change, as each was
+    already a failure. Over the corpus only `ica-did-web.png` under the
+    listed settings moves, by the one code.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

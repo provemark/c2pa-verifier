@@ -214,16 +214,16 @@ it('AC5: a did:web without its document stays did_unavailable, a document of ano
     [$jwk, $secret] = spec095WebEd25519();
     $cose = spec095WebCose($secret);
 
-    expect(spec095WebCodes($cose, []))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked'])   // amendment 27
-        ->and(spec095WebCodes($cose, ['did:web:example.com' => spec095WebJson(spec095WebDocument($jwk))]))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked']);
+    expect(spec095WebCodes($cose, []))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked', 'cawg.ica.untrusted_issuer'])   // amendments 27 and 43
+        ->and(spec095WebCodes($cose, ['did:web:example.com' => spec095WebJson(spec095WebDocument($jwk))]))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked', 'cawg.ica.untrusted_issuer']);
 })->group('SPEC-095');
 
-it('amendment 7: a broken document is invalid_did_document, with no signature code', function (): void {
+it('amendment 7: a broken document is invalid_did_document, with no signature code; and untrusted_issuer, as it cannot be verified (amendment 43)', function (): void {
     [$jwk, $secret] = spec095WebEd25519();
     $document = spec095WebDocument($jwk, ['type' => 'Multikey']);
     $statuses = spec095WebStatuses(spec095WebCose($secret), [SPEC095_WEB_DID => spec095WebJson($document)]);
 
-    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.invalid_did_document'])
+    expect(array_map(static fn (ValidationStatus $s): string => $s->code->value, $statuses))->toBe(['cawg.ica.invalid_did_document', 'cawg.ica.untrusted_issuer'])
         ->and($statuses[0]->explanation)->toContain('did:web');
 })->group('SPEC-095');
 

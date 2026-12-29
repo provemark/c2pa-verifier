@@ -132,26 +132,25 @@ final class IcaCredentialCheck
         } elseif ($m[1] === 'web' && ! isset($didDocuments[$issuer])) {
             $fail(StatusCode::CawgIcaDidUnavailable, 'the issuer is a did:web, whose DID document was not given; this verifier never fetched it, and never fetches anything (CAWG 1.4 §8.1.5.2.3; SPEC-095)');
             $fail(StatusCode::CawgIdentityNetworkTrafficBlocked, 'the issuer\'s did:web document can only be had from the Internet, and this verifier fetches nothing; give it with the trust settings (CAWG 1.4 §7.2; SPEC-095 amendment 27)');
-            $this->trust($issuer, $trustedIssuers, $fail);
+            $this->trust($issuer, $trustedIssuers, $fail, 'its DID document was not given');
         } else {
             // §8.1.5.2.3 the key (did:jwk) or keys (a given did:web document), §8.1.5.2.4 the signature; with no
             // valid alg there is nothing to verify with
             $jwk = $m[1] === 'jwk';
+            $keys = null;
             try {
-                try {
-                    $keys = $jwk ? [DidJwk::publicKey($m[2])] : DidWebDocument::assertionKeys($issuer, $didDocuments[$issuer]);
-                    $issuerKeys = $keys;
-                } finally {
-                    $this->trust($issuer, $trustedIssuers, $fail);   // the last of §8.1.5.2.3, the key read or not
-                }
-                if ($algValid) {
-                    $message = "\x84\x6aSignature1".self::bstr($protectedBytes).self::bstr('').self::bstr($payloadBytes);
-                    $this->verify($alg, $message, $coseSignature, $keys, $jwk ? 'the did:jwk key does not fit' : 'no key in the did:web document fits', $fail);
-                }
+                $keys = $jwk ? [DidJwk::publicKey($m[2])] : DidWebDocument::assertionKeys($issuer, $didDocuments[$issuer]);
+                $issuerKeys = $keys;
             } catch (CawgException $e) {
                 $fail(StatusCode::CawgIcaInvalidDidDocument, $jwk
                     ? 'the did:jwk carries no usable signing key (CAWG 1.4 §8.1.5.2.3): '.$e->getMessage()
                     : 'the did:web document gives no usable signing key (CAWG 1.4 §8.1.5.2.3, DID Core §5.3.2; SPEC-095 amendment 7): '.$e->getMessage());
+            }
+            // the last of §8.1.5.2.3, the key read or not: with none, listed or not, it cannot be verified (amendment 43)
+            $this->trust($issuer, $trustedIssuers, $fail, $keys !== null ? null : ($jwk ? 'its did:jwk carries no usable key' : 'its DID document gives no usable key'));
+            if ($keys !== null && $algValid) {
+                $message = "\x84\x6aSignature1".self::bstr($protectedBytes).self::bstr('').self::bstr($payloadBytes);
+                $this->verify($alg, $message, $coseSignature, $keys, $jwk ? 'the did:jwk key does not fit' : 'no key in the did:web document fits', $fail);
             }
         }
 
@@ -262,16 +261,20 @@ final class IcaCredentialCheck
     }
 
     /**
-     * §8.1.5.2.3's last check: the issuer's DID is one of the trusted aggregators', as the exact string.
+     * §8.1.5.2.3's last check: the issuer's DID is one of the trusted aggregators', as the exact string, and, when
+     * $unverifiable says why, one whose key could not be had is not verifiably trusted, listed or not (amendment 43,
+     * as amendment 37 for an issuer that is no DID or of a method not resolved).
      *
      * @param  list<string>  $trustedIssuers
      * @param  \Closure(StatusCode, string): void  $fail
      */
-    private function trust(string $issuer, array $trustedIssuers, \Closure $fail): void
+    private function trust(string $issuer, array $trustedIssuers, \Closure $fail, ?string $unverifiable = null): void
     {
+        // the DID passed the syntax check before this, so it holds no control or other unsafe character
         if (! in_array($issuer, $trustedIssuers, true)) {
-            // the DID passed the syntax check before this, so it holds no control or other unsafe character
             $fail(StatusCode::CawgIcaUntrustedIssuer, sprintf('the issuer %s is not among the trusted identity claims aggregators (the trusted_ica_issuers of a "cawg" trust entry; CAWG 1.4 §8.1.5.1, §8.1.5.2.3)', $issuer));
+        } elseif ($unverifiable !== null) {
+            $fail(StatusCode::CawgIcaUntrustedIssuer, sprintf('the issuer %s is listed among the trusted identity claims aggregators, but %s, so it cannot be verified and is not verifiably trusted (CAWG 1.4 §8.1.5.2.3)', $issuer, $unverifiable));
         }
     }
 

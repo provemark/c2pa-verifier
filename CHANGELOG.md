@@ -352,6 +352,11 @@ verdict and now name what is wrong with it.
   the protected header is ignored, as for the claim signature and in
   c2pa-rs. Found in review. (Step 691 did the same for an X.509 identity;
   step 699 takes that back.)
+- **A listed identity claims aggregator whose key cannot be had is
+  `cawg.ica.untrusted_issuer`** (SPEC-095 amendment 43, step 701; CAWG 1.4
+  §8.1.5.2.3), as an unlisted one and one that is no DID already were. This
+  covers a `did:web` whose document is not given, and a key that cannot be
+  used. No verdict moves. Found in review.
 - **A role outside the label rules of CAWG 1.4 §5.3 is no longer refused**
   (SPEC-095 amendment 42, step 700). `cawg.identity.cbor.invalid` is for
   an assertion that breaks the CDDL `identity` rule (§9), where a role is
