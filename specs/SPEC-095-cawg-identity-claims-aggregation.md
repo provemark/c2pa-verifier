@@ -455,6 +455,8 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
    string is taken; a map is `cawg.ica.verified_identities.invalid`, a wrong
    `Invalid`. c2pa-rs takes a plain string only, an absent case. *Open.*
    *Status 2026-12-29 (step 702):* open, for Maurice van Loon to decide.
+   *Status 2026-12-29 (step 703):* decided by Maurice van Loon: taken, the
+   two map forms; amendment 44.
 6. **A data model 1.1 credential's dates without a time zone** (step 702).
    XML Schema dateTime makes the time zone optional; read as RFC 3339 here,
    such a date is `valid_from.invalid` or `valid_until.invalid`. *Open.*
@@ -1565,6 +1567,26 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     that has its own code. The verdicts do not change, as each was
     already a failure. Over the corpus only `ica-did-web.png` under the
     listed settings moves, by the one code.
+
+44. **2026-12-29, step 703, `provider.name` as a natural language string**
+    (open question 5; decided by Maurice van Loon, 2026-12-29: "ja,
+    versoepel provider.name"). §8.1.2.5: `provider.name` "MUST be a
+    natural language string". The glossary: either a single string, or "a
+    JSON or CBOR map" read as VC data model §10.1 (2.0: §11.1, "Language
+    and Base Direction"), and it "MUST resolve to a non-empty sequence of
+    UTF-8 characters for all supported languages". Only a non-empty string
+    was taken. Now two maps are taken as well. A language value object has
+    only the keys `@value`, `@language` and `@direction`: `@value` a
+    non-empty string, `@language` if present a well-formed BCP 47 tag,
+    `@direction` if present `ltr` or `rtl`. A language map has one entry at
+    least, each key a well-formed BCP 47 tag and each value a non-empty
+    string. Anything else stays `cawg.ica.verified_identities.invalid`. That
+    includes an array of language value objects, which §11.1 allows but
+    which is no map, so the CAWG glossary does not name it. BCP 47 is
+    checked by its `langtag` and `privateuse` productions; the irregular
+    grandfathered tags are not taken. In `identities()` the provider's name
+    is the `@value`, or for a language map the value of its first entry; the
+    JSON report shows the credential as signed (amendment 1 of SPEC-097).
 
 ## Traceability
 

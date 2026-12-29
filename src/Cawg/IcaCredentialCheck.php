@@ -694,14 +694,51 @@ final class IcaCredentialCheck
             return 'has no provider object';
         }
         $details = get_object_vars($provider);
-        if (! isset($details['name']) || ! is_string($details['name']) || $details['name'] === '') {
-            return 'has a provider without a name';
+        if (! array_key_exists('name', $details) || ! self::naturalLanguage($details['name'])) {
+            return 'has a provider without a name that is a natural language string (CAWG 1.4 §8.1.2.5, §3)';
         }
         if (array_key_exists('id', $details) && ! self::isUri($details['id'])) {
             return 'has a provider id that is not a URI';
         }
 
         return null;
+    }
+
+    /** A well-formed BCP 47 tag: its `langtag` or `privateuse` production (RFC 5646 §2.1); no grandfathered tag. */
+    public const LANGUAGE_TAG = '/\A(?:(?:[A-Za-z]{2,3}(?:-[A-Za-z]{3}){0,3}|[A-Za-z]{4,8})(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?(?:-(?:[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(?:-[0-9A-WY-Za-wy-z](?:-[A-Za-z0-9]{2,8})+)*(?:-[Xx](?:-[A-Za-z0-9]{1,8})+)?|[Xx](?:-[A-Za-z0-9]{1,8})+)\z/';
+
+    /**
+     * A natural language string (CAWG 1.4 §3; SPEC-095 amendment 44): a non-empty string, or a map read as VC data
+     * model §11.1, non-empty for every language. A language value object has only `@value` (a non-empty string),
+     * `@language` (a BCP 47 tag) and `@direction` (`ltr` or `rtl`); a language map has one entry at least, each
+     * keyed by a BCP 47 tag and holding a non-empty string. An array is no map, and is not one.
+     */
+    private static function naturalLanguage(mixed $value): bool
+    {
+        if (is_string($value)) {
+            return $value !== '';
+        }
+        if (! $value instanceof \stdClass) {
+            return false;
+        }
+        $map = get_object_vars($value);
+        if ($map === []) {
+            return false;
+        }
+        $keys = array_map('strval', array_keys($map));
+        if (array_filter($keys, static fn (string $k): bool => str_starts_with($k, '@')) !== []) {
+            return array_diff($keys, ['@value', '@language', '@direction']) === []
+                && is_string($map['@value'] ?? null) && $map['@value'] !== ''
+                && (! array_key_exists('@language', $map) || (is_string($map['@language']) && preg_match(self::LANGUAGE_TAG, $map['@language']) === 1))
+                && (! array_key_exists('@direction', $map) || in_array($map['@direction'], ['ltr', 'rtl'], true));
+        }
+        foreach ($map as $tag => $text) {
+            if (preg_match(self::LANGUAGE_TAG, (string) $tag) !== 1 || ! is_string($text) || $text === '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** A URI by RFC 3986 §3: a scheme, a colon, and no whitespace. */

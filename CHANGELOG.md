@@ -352,6 +352,14 @@ verdict and now name what is wrong with it.
   the protected header is ignored, as for the claim signature and in
   c2pa-rs. Found in review. (Step 691 did the same for an X.509 identity;
   step 699 takes that back.)
+- **A verified identity's `provider.name` may be a language map** (SPEC-095
+  amendment 44, step 703; CAWG 1.4 §8.1.2.5 and its "natural language
+  string"). It can be one string, a language value object (`@value`,
+  `@language`, `@direction`), or a language map keyed by BCP 47 tags, each
+  non-empty. Before, only a string was taken and a map was
+  `cawg.ica.verified_identities.invalid`. An array of language value
+  objects is no map and stays refused. `identities()` shows the `@value`,
+  or the first value of a language map.
 - **A listed identity claims aggregator whose key cannot be had is
   `cawg.ica.untrusted_issuer`** (SPEC-095 amendment 43, step 701; CAWG 1.4
   §8.1.5.2.3), as an unlisted one and one that is no DID already were. This

@@ -144,7 +144,7 @@ final class IdentityReports
             $verified[] = new VerifiedIdentity(
                 self::text($entry->type ?? null), self::text($entry->name ?? null), self::text($entry->username ?? null),
                 self::text($entry->address ?? null), self::text($entry->uri ?? null), self::text($entry->verifiedAt ?? null),
-                self::text($entry->method ?? null), self::text($provider->id ?? null), self::text($provider->name ?? null),
+                self::text($entry->method ?? null), self::text($provider->id ?? null), self::providerName($provider->name ?? null),
             );
         }
 
@@ -175,6 +175,20 @@ final class IdentityReports
         $onlyUntrusted = array_filter($failures, static fn (StatusCode $c): bool => $c !== $untrusted) === [];
 
         return $onlyUntrusted && in_array(StatusCode::CawgIdentityWellFormed, $codes, true) ? ValidationState::Valid : ValidationState::Invalid;
+    }
+
+    /**
+     * A provider's name as one text (SPEC-095 amendment 44): the string, a language value object's `@value`, or the
+     * value of a language map's first entry; null for anything else. The JSON report shows the map as signed.
+     */
+    private static function providerName(mixed $value): ?string
+    {
+        if (! $value instanceof \stdClass) {
+            return self::text($value);
+        }
+        $map = get_object_vars($value);
+
+        return self::text(array_key_exists('@value', $map) ? $map['@value'] : ($map === [] ? null : reset($map)));
     }
 
     private static function text(mixed $value): ?string
