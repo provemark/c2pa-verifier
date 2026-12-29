@@ -53,6 +53,14 @@ final class IcaCredentialCheck
     public const TYPES = ['VerifiableCredential', 'IdentityClaimsAggregationCredential'];
 
     /** DID methods this verifier resolves (SPEC-095: did:jwk itself, did:web from a given document). */
+    /** The UTC days at whose end IERS inserted a leap second, 1972 to 2016 (none since; RFC 3339 §5.7). */
+    private const LEAP_SECOND_DAYS = [
+        '1972-06-30', '1972-12-31', '1973-12-31', '1974-12-31', '1975-12-31', '1976-12-31', '1977-12-31', '1978-12-31',
+        '1979-12-31', '1981-06-30', '1982-06-30', '1983-06-30', '1985-06-30', '1987-12-31', '1989-12-31', '1990-12-31',
+        '1992-06-30', '1993-06-30', '1994-06-30', '1995-12-31', '1997-06-30', '1998-12-31', '2005-12-31', '2008-12-31',
+        '2012-06-30', '2015-06-30', '2016-12-31',
+    ];
+
     public const DID_METHODS = ['jwk', 'web'];
 
     /** §8.1.2.5: the field a verified identity of each type must carry. */
@@ -551,9 +559,20 @@ final class IcaCredentialCheck
         if (! checkdate((int) $m[2], (int) $m[3], (int) $m[1]) || (int) $m[4] > 23 || (int) $m[5] > 59 || (int) $m[6] > 60) {
             return null;
         }
+        // RFC 3339 §5.6 time-numoffset: hour 00-23, minute 00-59 (amendment 40)
+        if (strtoupper($m[8]) !== 'Z' && ((int) substr($m[8], 1, 2) > 23 || (int) substr($m[8], 4, 2) > 59)) {
+            return null;
+        }
         $time = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s P', sprintf('%s-%s-%s %s:%s:%02d %s', $m[1], $m[2], $m[3], $m[4], $m[5], min(59, (int) $m[6]), strtoupper($m[8]) === 'Z' ? '+00:00' : $m[8]));
+        if ($time === false) {
+            return null;
+        }
+        // §5.6, §5.7: second 60 only at a leap second, 23:59:60 UTC on a day IERS inserted one; read as its 59th
+        if ((int) $m[6] === 60 && ! in_array(gmdate('Y-m-d H:i:s', $time->getTimestamp()), array_map(static fn (string $day): string => $day.' 23:59:59', self::LEAP_SECOND_DAYS), true)) {
+            return null;
+        }
 
-        return $time === false ? null : $time->getTimestamp();
+        return $time->getTimestamp();
     }
 
     /** CBOR to JSON as §8.1.2.6 says: byte strings as base64 text; null when a value has no JSON form. */

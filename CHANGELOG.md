@@ -307,6 +307,9 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **A credential's dates keep to the ranges of RFC 3339** (SPEC-095
+  amendment 40, step 692): an offset's hour 00–23 and minute 00–59; second
+  60 only at a leap second. Found in review.
 - **An identity's time stamp is read only from the unprotected header**
   (SPEC-095 amendment 39, SPEC-096 amendment 15, step 691; CAWG 1.4
   §8.1.5.2.5): one in the protected header is ignored, as for the claim

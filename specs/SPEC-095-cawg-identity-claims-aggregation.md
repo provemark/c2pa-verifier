@@ -1486,6 +1486,19 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     the unprotected one is judged. Ignoring it is the safe side: it adds
     no time and so no trust. Over the corpus nothing moves.
 
+40. **2026-12-29, step 692, RFC 3339 ranges** (the second review after
+    step 681, S4; on Maurice van Loon's word, 2026-12-28). A credential's
+    `validFrom`, `validUntil` and a verified identity's `verifiedAt` are RFC
+    3339 date-times (CAWG 1.4 §8.1.5.2.6, §8.1.2.5). The reader took an
+    offset such as `+99:99` and a second 60 at any minute. Now an offset's
+    hour is 00–23 and its minute 00–59 (RFC 3339 §5.6 `time-numoffset`),
+    and second 60 is read only at a leap second (§5.6, §5.7): 23:59:60 UTC
+    at the end of one of the 27 days on which IERS inserted one, 1972 to
+    2016, the list equal to the system's own `zoneinfo/leapseconds`. It is
+    read as its 59th second, as before. Should IERS insert another, a date
+    at it is refused until the list is updated: a wrong `Invalid`, never a
+    wrong `Valid`. Over the corpus nothing moves.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
