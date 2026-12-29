@@ -1435,6 +1435,20 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     amendment 35. The status codes are unchanged. Over the corpus nothing
     moves.
 
+37. **2026-12-29, step 689, an issuer that cannot be verified is
+    untrusted** (the second review after step 681, S1; on Maurice van
+    Loon's word, 2026-12-28). CAWG 1.4 §8.1.5.2.3: "If the issuer is not
+    verifiably trusted, the validator MUST issue" `cawg.ica.untrusted_issuer`.
+    An issuer that is not a DID (`cawg.ica.invalid_issuer`) or of a DID
+    method this verifier does not resolve (`cawg.ica.did_unsupported_method`)
+    gave only that code; it cannot be verified at all, so it now gives
+    `cawg.ica.untrusted_issuer` beside it, also when the caller lists it.
+    The verdicts do not change: each was already a failure. Measured:
+    c2patool 0.29.1 gives only `cawg.ica.invalid_issuer` on both c2pa-rs
+    test images, an absent check rather than a deliberate choice. Over the
+    corpus only those two images move, by the one code; their state is
+    Invalid before and after.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

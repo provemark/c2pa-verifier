@@ -144,9 +144,9 @@ it('AC6 (amendment 4): the trust check comes after the key, before the signature
         // a did:web: unavailable, and untrusted unless listed
         ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential('did:web:example.org'), $secret), []))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked', 'cawg.ica.untrusted_issuer'])
         ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential('did:web:example.org'), $secret), ['did:web:example.org']))->toBe(['cawg.ica.did_unavailable', 'cawg.identity.network_traffic_blocked'])
-        // no DID, or one of a method not supported: nothing to trust
-        ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential('example'), $secret), ['example']))->toBe(['cawg.ica.invalid_issuer'])
-        ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential('did:key:z6Mk'), $secret), ['did:key:z6Mk']))->toBe(['cawg.ica.did_unsupported_method'])
+        // no DID, or one of a method not supported: not verifiably trusted, even when listed (amendment 37)
+        ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential('example'), $secret), ['example']))->toBe(['cawg.ica.invalid_issuer', 'cawg.ica.untrusted_issuer'])
+        ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential('did:key:z6Mk'), $secret), ['did:key:z6Mk']))->toBe(['cawg.ica.did_unsupported_method', 'cawg.ica.untrusted_issuer'])
         // a failure on the assertion's envelope withholds the success too
         ->and(spec095TrustCodes(spec095TrustCose(spec095TrustCredential($did), $secret), [$did], true))->toBe([]);
 })->group('SPEC-095');

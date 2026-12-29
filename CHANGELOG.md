@@ -307,6 +307,9 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **An issuer that is not a DID, or of a DID method not resolved here,
+  is `cawg.ica.untrusted_issuer` too** (SPEC-095 amendment 37, step 689;
+  CAWG 1.4 §8.1.5.2.3 MUST). No verdict changes. Found in review.
 - **An identity check's explanation is at most 4,096 bytes** (SPEC-095
   amendment 36, step 688): an issuer or DID of 60 KB reached it whole.
   Found in review.

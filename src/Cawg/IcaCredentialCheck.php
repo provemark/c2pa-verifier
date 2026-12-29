@@ -116,8 +116,11 @@ final class IcaCredentialCheck
         $issuerKeys = null;
         if (preg_match('/\Adid:([a-z0-9]+):([A-Za-z0-9._%:-]*[A-Za-z0-9._%-])\z/', $issuer, $m) !== 1) {
             $fail(StatusCode::CawgIcaInvalidIssuer, 'the issuer is not a DID (CAWG 1.4 §8.1.5.2.3)');
+            // not verifiably trusted, listed or not (§8.1.5.2.3 MUST; SPEC-095 amendment 37)
+            $fail(StatusCode::CawgIcaUntrustedIssuer, 'the issuer is not a DID, so it cannot be verified, and is not verifiably trusted (CAWG 1.4 §8.1.5.2.3)');
         } elseif (! in_array($m[1], self::DID_METHODS, true)) {
             $fail(StatusCode::CawgIcaDidUnsupportedMethod, sprintf('the issuer uses did:%s; this verifier resolves did:jwk and did:web (CAWG 1.4 §8.1.5.2.3)', $m[1]));
+            $fail(StatusCode::CawgIcaUntrustedIssuer, sprintf('the issuer\'s DID method did:%s is not one this verifier resolves, so the issuer is not verifiably trusted (CAWG 1.4 §8.1.5.2.3)', $m[1]));
         } elseif ($m[1] === 'web' && ! isset($didDocuments[$issuer])) {
             $fail(StatusCode::CawgIcaDidUnavailable, 'the issuer is a did:web, whose DID document was not given; this verifier never fetched it, and never fetches anything (CAWG 1.4 §8.1.5.2.3; SPEC-095)');
             $fail(StatusCode::CawgIdentityNetworkTrafficBlocked, 'the issuer\'s did:web document can only be had from the Internet, and this verifier fetches nothing; give it with the trust settings (CAWG 1.4 §7.2; SPEC-095 amendment 27)');
