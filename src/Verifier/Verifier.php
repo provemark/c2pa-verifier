@@ -250,10 +250,9 @@ final readonly class Verifier
         $identities = [];   // SPEC-097 AC5: each identity checked, with the statuses its own checks gave
         // whether the C2PA validation failed, before any CAWG code, for the manifest an identity sits in (§7.1, §9.4.6;
         // SPEC-095 amendment 23): the file Invalid, or a failure of that manifest's own, acknowledged or not
-        $c2paFailed = static fn (string $manifest): bool => $result->state === ValidationState::Invalid
-            || array_filter($result->statuses, static fn (ValidationStatus $s): bool => $s->code->isFailure()
-                && $s->code !== StatusCode::SigningCredentialUntrusted   // untrusted is not failed, as for the active manifest
-                && str_starts_with($s->url, "self#jumbf=/c2pa/{$manifest}/")) !== [];
+        // (amendment 33: its url the manifest itself or a part of it, with or without the leading slash), found once
+        $failedManifests = IdentityReports::failedManifests($result->statuses);
+        $c2paFailed = static fn (string $manifest): bool => $result->state === ValidationState::Invalid || isset($failedManifests[$manifest]);
         // SPEC-095 amendment 4: the trusted identity claims aggregators, from the "cawg" entries; none without settings
         $icaIssuers = [];
         // verify_trust false judges no trust, an issuer's neither (SPEC-014 amendment 1, SPEC-095 amendment 25)

@@ -307,6 +307,10 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **A manifest's failure counts in every form of its url** (SPEC-095
+  amendment 33, step 684): a failure on the manifest itself, or written
+  without the leading slash, did not stop an identity in that manifest.
+  Found in review; nothing in the corpus moves.
 - **An identity that vouches for an assertion of a failed manifest is not
   interpreted** (SPEC-095 amendment 32, step 683): before, a reference into
   an ingredient manifest whose failure was acknowledged left the identity

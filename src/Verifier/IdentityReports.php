@@ -24,6 +24,28 @@ final class IdentityReports
     private const ICA = 'cawg.identity_claims_aggregation';
 
     /**
+     * The manifests a failure was found in, by label (SPEC-095 amendments 23, 33): every failure but an untrusted
+     * signer (as for the active manifest) whose url names a manifest, the manifest itself or a part of it, with or
+     * without the leading slash (C2PA 2.4 §8.3). Acknowledged failures count: an identity is not interpreted in a
+     * manifest that failed, whoever accepted it (§9.4.6).
+     *
+     * @param  list<ValidationStatus>  $statuses
+     * @return array<string, true>
+     */
+    public static function failedManifests(array $statuses): array
+    {
+        $failed = [];
+        foreach ($statuses as $status) {
+            if ($status->code->isFailure() && $status->code !== StatusCode::SigningCredentialUntrusted
+                && preg_match('#^self\#jumbf=/?c2pa/([^/]+)(?:/|\z)#', $status->url, $m) === 1) {
+                $failed[$m[1]] = true;
+            }
+        }
+
+        return $failed;
+    }
+
+    /**
      * @param  list<ValidationStatus>  $statuses  the identity's own: its envelope's and its credential's
      * @param  bool  $c2paFailed  whether the C2PA validation failed before any CAWG code (§9.4.6)
      */

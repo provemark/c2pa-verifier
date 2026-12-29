@@ -1379,6 +1379,20 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     under all three ICA settings. Over the corpus only that file moves, its
     identity only; regenerating the ICA files moved nothing.
 
+33. **2026-12-29, step 684, every form of a manifest's url** (AC11; the
+    second review after step 681, W3; on Maurice van Loon's word,
+    2026-12-28). Amendment 23 asks whether an identity's manifest failed by
+    the url of each failure. It matched `self#jumbf=/c2pa/<label>/` only, so
+    a failure whose url is the manifest itself (`ingredient.manifest.mismatch`,
+    `ingredient.claimSignature.mismatch`, as this verifier and `c2patool`
+    write them) or is written without the leading slash, as an ingredient
+    record may write it, did not count. The ingredient check already
+    accepts both forms when it matches an acknowledgment (SPEC-070). Now
+    the manifest itself, or a part of it, in either form, counts; the set
+    of failed manifests is found once per file. Reasoned, not reproduced
+    end to end: the case needs an attacker's signature. Over the corpus
+    nothing moves.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
