@@ -644,6 +644,11 @@ final class IcaCredentialCheck
         if (! isset($fields['type']) || ! is_string($fields['type']) || $fields['type'] === '') {
             return 'has no non-empty type';
         }
+        // §8.1.2.5.1, §8.1.2.5.6: other values only "subject to the restrictions described in" §5.3 (amendment 38)
+        $label = Labels::fault($fields['type'], Labels::TYPES);
+        if ($label !== null) {
+            return 'has a type that '.$label;
+        }
         foreach (['name', 'username', 'address', 'method'] as $field) {
             if (array_key_exists($field, $fields) && (! is_string($fields[$field]) || $fields[$field] === '')) {
                 return sprintf('has a %s that is not a non-empty string', $field);
@@ -652,9 +657,16 @@ final class IcaCredentialCheck
         if (array_key_exists('uri', $fields) && ! self::isUri($fields['uri'])) {
             return 'has a uri that is not a URI';
         }
+        if (isset($fields['method']) && is_string($fields['method']) && ($label = Labels::fault($fields['method'], Labels::METHODS)) !== null) {
+            return 'has a method that '.$label;
+        }
         $required = self::REQUIRED_BY_TYPE[$fields['type']] ?? null;
         if ($required !== null && ! array_key_exists($required, $fields)) {
             return sprintf('is of type %s without a %s', $fields['type'], $required);
+        }
+        // §8.1.2.5.3, §8.1.2.5.4: "MUST be the unique alphanumeric string" (amendment 38)
+        if (in_array($required, ['username', 'address'], true) && (! is_string($fields[$required]) || preg_match('/\A[A-Za-z0-9]+\z/', $fields[$required]) !== 1)) {
+            return sprintf('is of type %s with a %s that is not alphanumeric (CAWG 1.4 §8.1.2.5)', $fields['type'], $required);
         }
         if (! array_key_exists('verifiedAt', $fields) || self::dateTime($fields['verifiedAt']) === null) {
             return 'has no verifiedAt that is an RFC 3339 date-time';

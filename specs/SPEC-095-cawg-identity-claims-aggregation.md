@@ -1449,6 +1449,31 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     corpus only those two images move, by the one code; their state is
     Invalid before and after.
 
+38. **2026-12-29, step 690, labels and alphanumeric names** (the second
+    review after step 681, S2; on Maurice van Loon's word, 2026-12-28).
+    CAWG 1.4 lets other values than its own be used for a verified
+    identity's `type` (§8.1.2.5.1) and `method` (§8.1.2.5.6) and for a
+    role (§5.1.2), "subject to the restrictions described in" §5.3. The
+    verifier took any non-empty text. Now each such value is one CAWG 1.4
+    defines or a label by the ABNF of §5.3: two components at least,
+    separated by `.`, each a letter or digit followed by letters, digits,
+    `-` and `_`; `__` is reserved for labelling assertions; a label of the
+    `cawg` namespace (any case, an ABNF string being case-insensitive) that
+    CAWG 1.4 does not define is reserved and "MUST NOT be assigned by any
+    other entity". And the `username` of a `cawg.social_media` identity and
+    the `address` of a `cawg.crypto_wallet` one "MUST be the unique
+    alphanumeric string" (§8.1.2.5.3, §8.1.2.5.4): A–Z, a–z, 0–9. A bad
+    type, method, username or address is `cawg.ica.verified_identities.invalid`;
+    a bad role makes the assertion malformed, as the other role faults of
+    amendment 12 do (a role of one character, accepted there as the CDDL's
+    minimum, is no label). Two readings, put to Maurice: *alphanumeric* is
+    ASCII (the strictest, and no look-alike characters); a component may
+    begin with a digit, as the ABNF says, where the prose names the POSIX
+    convention that begins with a letter. c2pa-rs checks only that each is
+    non-empty, an absent check. The text of §5.3 and §5.1.2 was read from
+    the specification's source at its `v1.4` tag. Over the corpus nothing
+    moves: every value in it is one CAWG defines.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

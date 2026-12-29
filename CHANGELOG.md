@@ -307,6 +307,11 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **Verified identity types and methods, and roles, follow the label
+  rules of CAWG 1.4 §5.3; a social media username and a crypto wallet
+  address are alphanumeric (§8.1.2.5)** (SPEC-095 amendment 38, step
+  690). A `cawg.` value CAWG 1.4 does not define is reserved. Found in
+  review.
 - **An issuer that is not a DID, or of a DID method not resolved here,
   is `cawg.ica.untrusted_issuer` too** (SPEC-095 amendment 37, step 689;
   CAWG 1.4 §8.1.5.2.3 MUST). No verdict changes. Found in review.

@@ -423,12 +423,15 @@ it('AC7 (amendment 12): a minimum of the CDDL of §5.2 broken is not the identit
     }],
 ])->group('SPEC-095');
 
-it('AC7 (amendment 12): one role of one character, and no role at all, are the shape', function (): void {
+it('AC7 (amendments 12 and 38): the shortest role that is a §5.3 label, and no role at all, are the shape; one character is not a label', function (): void {
     $one = spec095EnvelopeData();
-    $one['signer_payload']['role'] = ['x'];
+    $one['signer_payload']['role'] = ['a.b'];
+    $short = spec095EnvelopeData();
+    $short['signer_payload']['role'] = ['x'];
 
-    expect(IdentityAssertion::fromData($one)->roles)->toBe(['x'])
-        ->and(IdentityAssertion::fromData(spec095EnvelopeData())->roles)->toBe([]);
+    expect(IdentityAssertion::fromData($one)->roles)->toBe(['a.b'])
+        ->and(IdentityAssertion::fromData(spec095EnvelopeData())->roles)->toBe([])
+        ->and(static fn () => IdentityAssertion::fromData($short))->toThrow(CawgException::class, 'namespaced label');
 })->group('SPEC-095');
 
 it('AC7 (amendment 31): a URL from the file is shown printable in every explanation, bounded', function (): void {

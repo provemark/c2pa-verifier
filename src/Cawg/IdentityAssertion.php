@@ -65,6 +65,11 @@ final readonly class IdentityAssertion
             if (! is_string($role) || $role === '') {
                 throw new CawgException('signer_payload.role holds something that is not text of one byte at least');
             }
+            // §5.1.2: other values "subject to the restrictions described in" §5.3 (SPEC-095 amendment 38)
+            $label = Labels::fault($role, Labels::ROLES);
+            if ($label !== null) {
+                throw new CawgException('signer_payload.role holds a role that '.$label);
+            }
         }
 
         // ? "pad2": bstr: absent, or a byte string (null is neither)
