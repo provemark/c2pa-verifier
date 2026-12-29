@@ -127,7 +127,7 @@ it('AC8 (amendment 13): a sigTst2 is no longer refused; c2pa-rs\'s images get th
         ->and(implode(' ', array_map(static fn (ValidationStatus $s): string => $s->explanation, $statuses)))->not->toContain('sigTst2 time-stamp in its COSE unprotected header');
 })->with(['valid_time_stamp.jpg', 'invalid_time_stamp.jpg', 'valid_from_after_time_stamp.jpg'])->group('SPEC-095');
 
-it('AC16: a sigTst2 in both headers is invalid, and nothing of it is used', function (): void {
+it('AC16 (amendment 39): with a sigTst2 in both headers the protected one is ignored; the unprotected one, over the changed header, is invalid', function (): void {
     $stream = fopen(Corpus::fixtures().'/ica/ica-tst.png', 'rb');
     assert($stream !== false);
     $extracted = (new PngManifestStoreExtractor)->extract($stream);
@@ -152,5 +152,5 @@ it('AC16: a sigTst2 in both headers is invalid, and nothing of it is used', func
 
     expect(spec095TstCodes($statuses))->toContain('cawg.ica.time_stamp.invalid')
         ->and(spec095TstCodes($statuses))->not->toContain('cawg.ica.time_stamp.validated')
-        ->and(spec095TstExplanation($statuses, StatusCode::CawgIcaTimeStampInvalid))->toContain('both');
+        ->and(spec095TstExplanation($statuses, StatusCode::CawgIcaTimeStampInvalid))->toContain('imprint does not match');
 })->group('SPEC-095');

@@ -474,6 +474,16 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     choice made for CAWG. Over the corpus nothing moves: every identity
     measured has its chain protected.
 
+15. **2026-12-29, step 691, a time stamp only in the unprotected header**
+    (the second review after step 681, S3). The X.509 identity is signed
+    as a C2PA claim is (CAWG 1.4 §8.2.1), whose `sigTst2` is an
+    unprotected header (C2PA 2.4 §10.3.2.5). AC7 took one from either
+    header, and one in both as `cawg.x509.time_stamp.malformed`. One in
+    the protected header is now ignored, as for the ICA (SPEC-095
+    amendment 39), the claim signature and c2pa-rs. A v1 `sigTst` in
+    either header is still malformed, as before. Over the corpus nothing
+    moves.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

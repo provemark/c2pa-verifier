@@ -268,7 +268,7 @@ final class IcaCredentialCheck
     }
 
     /**
-     * §8.1.5.2.5: the credential's own time stamp (SPEC-095 amendment 13). A sigTst2 in either header, one token,
+     * §8.1.5.2.5: the credential's own time stamp (SPEC-095 amendment 13). A sigTst2 in the unprotected header (amendment 39), one token,
      * judged as a claim's is (SPEC-017: the CMS signature, the imprint over the COSE_Sign1's signature, the TSA's
      * validity and its chain to a "tsa" anchor). Trusted and validated: cawg.ica.time_stamp.validated and its time.
      * Anything else: cawg.ica.time_stamp.invalid, a failure, and no time; a TSA that is not trusted too (point 1,
@@ -284,17 +284,13 @@ final class IcaCredentialCheck
         $invalid = static function (string $why) use (&$codes, $url, $label): void {
             $codes[StatusCode::CawgIcaTimeStampInvalid->value] ??= new ValidationStatus(StatusCode::CawgIcaTimeStampInvalid, $url, sprintf('%s: the time stamp of the credential is not used (CAWG 1.4 §8.1.5.2.5): %s', $label, $why));
         };
-        $buckets = array_values(array_filter([$protected, $unprotected], static fn (array $bucket): bool => array_key_exists('sigTst2', $bucket)));
-        if ($buckets === []) {
-            return null;
-        }
-        if (count($buckets) === 2) {
-            $invalid('sigTst2 is in both the protected and the unprotected header');
-
+        // "stored in a COSE unprotected header named sigTst2": one in the protected header is no such header, and
+        // is ignored, as C2PA's claim signature and c2pa-rs read it (SPEC-095 amendment 39)
+        if (! array_key_exists('sigTst2', $unprotected)) {
             return null;
         }
         try {
-            $header = TimestampHeader::fromUnprotected(['sigTst2' => $buckets[0]['sigTst2']]);
+            $header = TimestampHeader::fromUnprotected(['sigTst2' => $unprotected['sigTst2']]);
         } catch (TimestampException $e) {
             $invalid($e->getMessage());
 

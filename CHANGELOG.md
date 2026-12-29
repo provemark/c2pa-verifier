@@ -307,6 +307,10 @@ verdict and now name what is wrong with it.
 
 ### Fixed
 
+- **An identity's time stamp is read only from the unprotected header**
+  (SPEC-095 amendment 39, SPEC-096 amendment 15, step 691; CAWG 1.4
+  §8.1.5.2.5): one in the protected header is ignored, as for the claim
+  signature and in c2pa-rs. Found in review.
 - **Verified identity types and methods, and roles, follow the label
   rules of CAWG 1.4 §5.3; a social media username and a crypto wallet
   address are alphanumeric (§8.1.2.5)** (SPEC-095 amendment 38, step

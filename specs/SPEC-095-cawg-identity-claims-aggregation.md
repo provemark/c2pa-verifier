@@ -1474,6 +1474,18 @@ A new Deptrac layer `Cawg` may use `Cbor`, `Cose`, `Trust` and `Report`.
     the specification's source at its `v1.4` tag. Over the corpus nothing
     moves: every value in it is one CAWG defines.
 
+39. **2026-12-29, step 691, a time stamp only in the unprotected header**
+    (the second review after step 681, S3; on Maurice van Loon's word,
+    2026-12-28). CAWG 1.4 §8.1.5.2.5: the credential's time stamp "will be
+    stored in a COSE unprotected header named `sigTst2`". Amendment 13
+    took a `sigTst2` from either header, and one in both as
+    `cawg.ica.time_stamp.invalid`. A `sigTst2` in the protected header is
+    no such header: it is now ignored, giving no code and no time, as the
+    claim signature's own check (SPEC-017) and c2pa-rs 0.92.1 read it
+    (`sigtst.rs`, the unprotected header only). With one in both headers
+    the unprotected one is judged. Ignoring it is the safe side: it adds
+    no time and so no trust. Over the corpus nothing moves.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
