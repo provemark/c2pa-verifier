@@ -558,6 +558,24 @@ the claim signature's chain, profile, time-stamp and OCSP checks.
     issuer is the x5chain's second certificate, whose key the file's author
     may hold. That cost is open; the size of the file bounds it.
 
+20. **2026-12-29, step 699, an X.509 identity's sigTst2 in either bucket**
+    (the third review of the CAWG work, finding C1; on Maurice van Loon's
+    word, 2026-12-29: "ja, bouw eerst de OCSP-fix en dan de rest"). This
+    takes back amendment 15. For the X.509 identity, CAWG 1.4 §8.2.1 says
+    that "headers" are "the union of the set of protected and unprotected
+    header parameters", and that unless otherwise specified "a header MAY
+    appear in either bucket". Nothing in §8.2 specifies otherwise for
+    `sigTst2`. Amendment 15 had read the ICA rule of §8.1.5.2.5 ("a COSE
+    unprotected header") into the X.509 identity, which has its own rule.
+    The `sigTst2` is read from either bucket again, as before step 691, and
+    one in both is `cawg.x509.time_stamp.malformed`. A v2 token covers the
+    signature's protected header (C2PA 2.4 §10.3.2.5), so a token stored
+    there covers itself and cannot match: it is judged, and it is
+    `cawg.x509.time_stamp.mismatch`, informational, no longer silent.
+    c2pa-rs reads `sigTst2` from the unprotected header only, in its
+    general time-stamp code. That is not a choice made for CAWG, so it is
+    not followed. The ICA rule (SPEC-095 amendment 39) stands.
+
 ## Traceability
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |

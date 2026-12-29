@@ -343,10 +343,15 @@ verdict and now name what is wrong with it.
 - **A credential's dates keep to the ranges of RFC 3339** (SPEC-095
   amendment 40, step 692): an offset's hour 00–23 and minute 00–59; second
   60 only at a leap second. Found in review.
-- **An identity's time stamp is read only from the unprotected header**
-  (SPEC-095 amendment 39, SPEC-096 amendment 15, step 691; CAWG 1.4
-  §8.1.5.2.5): one in the protected header is ignored, as for the claim
-  signature and in c2pa-rs. Found in review.
+- **An X.509 identity's time stamp is read from either header bucket
+  again** (SPEC-096 amendment 20, step 699; CAWG 1.4 §8.2.1: "a header
+  MAY appear in either bucket"). This takes back the X.509 half of step
+  691. One in both buckets is malformed. Found in review.
+- **An ICA credential's time stamp is read only from the unprotected
+  header** (SPEC-095 amendment 39, step 691; CAWG 1.4 §8.1.5.2.5): one in
+  the protected header is ignored, as for the claim signature and in
+  c2pa-rs. Found in review. (Step 691 did the same for an X.509 identity;
+  step 699 takes that back.)
 - **Verified identity types and methods, and roles, follow the label
   rules of CAWG 1.4 §5.3; a social media username and a crypto wallet
   address are alphanumeric (§8.1.2.5)** (SPEC-095 amendment 38, step

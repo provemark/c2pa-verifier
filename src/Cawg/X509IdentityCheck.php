@@ -463,7 +463,7 @@ final readonly class X509IdentityCheck
     }
 
     /**
-     * The identity's own time stamp (CAWG 1.4 §8.2.2.2): a sigTst2 in the unprotected header (amendment 15), one token, judged as the
+     * The identity's own time stamp (CAWG 1.4 §8.2.2.2): a sigTst2 header in either bucket (§8.2.1; amendment 20), one token, judged as the
      * claim's is (SPEC-017: the CMS signature, the imprint over the identity's signature, the TSA's validity and
      * its chain to a TSA anchor), its codes renamed cawg.x509.time_stamp.*, all informational. Its time counts only
      * when it is trusted and validated; otherwise neither of those two codes is given and the stamp is ignored. A
@@ -478,13 +478,17 @@ final readonly class X509IdentityCheck
         if (array_key_exists('sigTst', $cose->protected) || array_key_exists('sigTst', $cose->unprotected)) {
             $statuses[] = $malformed('it carries a v1 time stamp (sigTst), which an identity assertion must not (CAWG 1.4 §8.2.1) and a validator holds invalid (§8.2.2.2)');
         }
-        // C2PA's sigTst2 is an unprotected header (C2PA 2.4 §10.3.2.5): one in the protected header is ignored, as the
-        // claim signature's own check and c2pa-rs read it (SPEC-096 amendment 15)
-        if (! array_key_exists('sigTst2', $cose->unprotected)) {
+        // "headers" are the union of both buckets, and a header MAY appear in either (CAWG 1.4 §8.2.1; amendment 20,
+        // which takes back amendment 15): one in both is malformed, for no rule says which counts
+        $buckets = array_values(array_filter([$cose->protected, $cose->unprotected], static fn (array $bucket): bool => array_key_exists('sigTst2', $bucket)));
+        if ($buckets === []) {
             return [$statuses, null];
         }
+        if (count($buckets) === 2) {
+            return [[...$statuses, $malformed('sigTst2 is in both the protected and the unprotected header')], null];
+        }
         try {
-            $header = TimestampHeader::fromUnprotected(['sigTst2' => $cose->unprotected['sigTst2']]);
+            $header = TimestampHeader::fromUnprotected(['sigTst2' => $buckets[0]['sigTst2']]);
         } catch (TimestampException $e) {
             return [[...$statuses, $malformed($e->getMessage())], null];
         }
