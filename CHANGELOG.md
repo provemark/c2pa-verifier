@@ -5,7 +5,7 @@ below names the milestone, the specs that closed it and the day it was
 measured against `c2patool` 0.27.22. Dates are the day the work was
 committed.
 
-## 0.14.0 — 2026-12-29
+## 0.14.0 — 2026-12-30
 
 A minor: all of CAWG is validated here, by CAWG Identity Assertion 1.4.
 Up to `0.13.2` every manifest with an identity assertion was refused. Both
